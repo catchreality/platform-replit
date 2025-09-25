@@ -71,20 +71,27 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    checkUser();
+    // Demo mode - create a mock user and check for profiles
+    checkDemoProfile();
   }, []);
 
-  const checkUser = async () => {
+  const checkDemoProfile = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
+      // Check if there are any profiles in demo mode
+      const { data: profiles, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .limit(1);
       
-      if (user) {
-        await loadProfile(user.id);
-        await loadUserPosts(user.id);
+      if (profiles && profiles.length > 0) {
+        // Use the first profile as demo user
+        const demoProfile = profiles[0];
+        setUser({ id: demoProfile.user_id });
+        setProfile(demoProfile);
+        await loadUserPosts(demoProfile.user_id);
       }
     } catch (error) {
-      console.error('Error checking user:', error);
+      console.error('Error checking demo profile:', error);
     } finally {
       setLoading(false);
     }
@@ -114,10 +121,10 @@ export default function Profile() {
     }
   };
 
-  const handleProfileCreated = () => {
-    if (user) {
-      loadProfile(user.id);
-    }
+  const handleProfileCreated = async (newProfile: any) => {
+    setUser({ id: newProfile.user_id });
+    setProfile(newProfile);
+    await loadUserPosts(newProfile.user_id);
   };
 
   const handlePostCreated = () => {
@@ -187,20 +194,18 @@ export default function Profile() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="max-w-4xl mx-auto text-center py-12">
-        <h2 className="text-2xl font-bold mb-4">Please log in to view your profile</h2>
-        <p className="text-muted-foreground">You need to be authenticated to access this page.</p>
-      </div>
-    );
-  }
-
   if (!profile) {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
-        <h2 className="text-2xl font-bold text-gradient mb-4">Welcome to Digital Self!</h2>
-        <p className="text-muted-foreground mb-6">Create your profile to get started on your digital journey.</p>
+        <div className="flex justify-center mb-6">
+          <img 
+            src="/src/assets/digitalself-logo.png" 
+            alt="Digital Self" 
+            className="h-16 w-auto"
+          />
+        </div>
+        <h2 className="text-2xl font-bold text-gradient mb-4">Create Your Digital Profile</h2>
+        <p className="text-muted-foreground mb-6">Start your digital journey by creating your profile.</p>
         <Button 
           onClick={() => setIsCreateProfileOpen(true)} 
           className="bg-gradient-orb"

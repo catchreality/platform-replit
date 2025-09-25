@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 interface CreateProfileDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onProfileCreated: () => void;
+  onProfileCreated: (profile: any) => void;
 }
 
 export default function CreateProfileDialog({ open, onOpenChange, onProfileCreated }: CreateProfileDialogProps) {
@@ -70,37 +70,42 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
     setLoading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      // Generate a demo user ID for profile creation
+      const demoUserId = crypto.randomUUID();
 
       let avatarUrl = null;
       let bannerUrl = null;
 
       // Upload avatar if selected
       if (avatarFile) {
-        const avatarPath = `${user.id}/avatar-${Date.now()}.${avatarFile.name.split('.').pop()}`;
+        const avatarPath = `${demoUserId}/avatar-${Date.now()}.${avatarFile.name.split('.').pop()}`;
         avatarUrl = await uploadFile(avatarFile, 'avatars', avatarPath);
       }
 
       // Upload banner if selected
       if (bannerFile) {
-        const bannerPath = `${user.id}/banner-${Date.now()}.${bannerFile.name.split('.').pop()}`;
+        const bannerPath = `${demoUserId}/banner-${Date.now()}.${bannerFile.name.split('.').pop()}`;
         bannerUrl = await uploadFile(bannerFile, 'banners', bannerPath);
       }
 
-      // Create profile
-      const { error } = await supabase
+      // Create profile data
+      const profileData = {
+        user_id: demoUserId,
+        handle: formData.handle,
+        display_name: formData.displayName,
+        bio: formData.bio,
+        website_url: formData.websiteUrl,
+        location: formData.location,
+        avatar_url: avatarUrl,
+        banner_url: bannerUrl
+      };
+
+      // Insert profile
+      const { data, error } = await supabase
         .from('profiles')
-        .insert({
-          user_id: user.id,
-          handle: formData.handle,
-          display_name: formData.displayName,
-          bio: formData.bio,
-          website_url: formData.websiteUrl,
-          location: formData.location,
-          avatar_url: avatarUrl,
-          banner_url: bannerUrl
-        });
+        .insert(profileData)
+        .select()
+        .single();
 
       if (error) throw error;
 
@@ -109,7 +114,7 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
         description: "Your Digital Self profile is now active."
       });
 
-      onProfileCreated();
+      onProfileCreated(data);
       onOpenChange(false);
     } catch (error: any) {
       toast({
