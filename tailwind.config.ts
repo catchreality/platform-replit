@@ -47,16 +47,35 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
+        // Holographic palette
+        cyan: {
+          DEFAULT: "hsl(180 100% 60%)",
+          light: "hsl(180 100% 80%)",
+          dark: "hsl(180 100% 40%)",
         },
+        magenta: {
+          DEFAULT: "hsl(320 100% 70%)",
+          light: "hsl(320 100% 85%)",
+          dark: "hsl(320 100% 55%)",
+        },
+        purple: {
+          DEFAULT: "hsl(270 100% 70%)",
+          light: "hsl(270 100% 85%)",
+          dark: "hsl(270 100% 55%)",
+        },
+        orange: {
+          DEFAULT: "hsl(30 100% 60%)",
+          light: "hsl(30 100% 75%)",
+          dark: "hsl(30 100% 45%)",
+        },
+      },
+      backgroundImage: {
+        'gradient-orb': 'var(--gradient-orb)',
+        'gradient-subtle': 'var(--gradient-subtle)',
+        'gradient-hover': 'var(--gradient-hover)',
+      },
+      backdropBlur: {
+        xs: '2px',
       },
       borderRadius: {
         lg: "var(--radius)",

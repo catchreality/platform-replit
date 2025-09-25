@@ -1,0 +1,283 @@
+import { useState } from 'react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
+// Mock video data
+const videos = [
+  {
+    id: 1,
+    title: 'Holographic Art: The Future of Digital Expression',
+    creator: {
+      name: 'Alex Chen',
+      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face',
+      verified: true,
+    },
+    thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&h=400&fit=crop',
+    duration: '12:34',
+    views: 45200,
+    rating: 4.8,
+    category: 'Art',
+    price: 0, // Free
+    isSubscriptionRequired: false,
+    uploadDate: '2 days ago',
+  },
+  {
+    id: 2,
+    title: 'AI-Generated Music: Breaking Creative Boundaries',
+    creator: {
+      name: 'Maya Rodriguez',
+      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b723b6d3?w=400&h=400&fit=crop&crop=face',
+      verified: false,
+    },
+    thumbnail: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop',
+    duration: '8:45',
+    views: 23100,
+    rating: 4.6,
+    category: 'Music',
+    price: 299, // $2.99
+    isSubscriptionRequired: false,
+    uploadDate: '5 days ago',
+  },
+  {
+    id: 3,
+    title: 'Virtual Reality Storytelling Workshop',
+    creator: {
+      name: 'Digital Collective',
+      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop&crop=face',
+      verified: true,
+    },
+    thumbnail: 'https://images.unsplash.com/photo-1592478411213-6153e4ebc696?w=600&h=400&fit=crop',
+    duration: '25:12',
+    views: 15600,
+    rating: 4.9,
+    category: 'Education',
+    price: 0,
+    isSubscriptionRequired: true,
+    uploadDate: '1 week ago',
+  },
+];
+
+const categories = ['All', 'Art', 'Music', 'Technology', 'Education', 'Entertainment'];
+
+export default function Watch() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('recent');
+  const [durationRange, setDurationRange] = useState([0, 60]);
+  const [showFreeOnly, setShowFreeOnly] = useState(false);
+  const [showSubscriptionOnly, setShowSubscriptionOnly] = useState(false);
+
+  const formatViews = (views: number) => {
+    if (views >= 1000000) {
+      return (views / 1000000).toFixed(1) + 'M';
+    } else if (views >= 1000) {
+      return (views / 1000).toFixed(1) + 'K';
+    }
+    return views.toString();
+  };
+
+  const formatPrice = (cents: number) => {
+    if (cents === 0) return 'Free';
+    return `$${(cents / 100).toFixed(2)}`;
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gradient mb-2">
+          Watch
+        </h1>
+        <p className="text-muted-foreground">
+          Discover amazing content from creators around the world
+        </p>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Filters Sidebar */}
+        <div className="lg:w-80">
+          <Card className="glass-card sticky top-24">
+            <CardHeader>
+              <div className="flex items-center space-x-2">
+                <Filter className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold">Filters</h3>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Categories */}
+              <div>
+                <label className="text-sm font-medium mb-3 block">Category</label>
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((category) => (
+                    <Badge
+                      key={category}
+                      variant={selectedCategory === category ? "default" : "outline"}
+                      className={`cursor-pointer interactive ${
+                        selectedCategory === category 
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'hover:bg-primary hover:text-primary-foreground'
+                      }`}
+                      onClick={() => setSelectedCategory(category)}
+                    >
+                      {category}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sort By */}
+              <div>
+                <label className="text-sm font-medium mb-3 block">Sort By</label>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="glass-card border-border/50">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recent">Most Recent</SelectItem>
+                    <SelectItem value="popular">Most Popular</SelectItem>
+                    <SelectItem value="trending">Trending</SelectItem>
+                    <SelectItem value="rating">Highest Rated</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Duration */}
+              <div>
+                <label className="text-sm font-medium mb-3 block">
+                  Duration (minutes): {durationRange[0]} - {durationRange[1]}
+                </label>
+                <Slider
+                  value={durationRange}
+                  onValueChange={setDurationRange}
+                  max={60}
+                  min={0}
+                  step={5}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Price Filters */}
+              <div>
+                <label className="text-sm font-medium mb-3 block">Price</label>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="free-only" 
+                      checked={showFreeOnly}
+                      onCheckedChange={(checked) => setShowFreeOnly(checked === true)}
+                    />
+                    <label htmlFor="free-only" className="text-sm">Free only</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="subscription-only" 
+                      checked={showSubscriptionOnly}
+                      onCheckedChange={(checked) => setShowSubscriptionOnly(checked === true)}
+                    />
+                    <label htmlFor="subscription-only" className="text-sm">Subscription content</label>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Videos Grid */}
+        <div className="flex-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {videos.map((video) => (
+              <Card key={video.id} className="glass-card glow-hover group cursor-pointer">
+                <div className="relative">
+                  <img
+                    src={video.thumbnail}
+                    alt={video.title}
+                    className="w-full h-48 object-cover rounded-t-2xl"
+                  />
+                  
+                  {/* Overlay */}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
+                    <Button size="lg" className="bg-white text-black hover:bg-white/90">
+                      <Play className="h-6 w-6 mr-2" />
+                      Play
+                    </Button>
+                  </div>
+
+                  {/* Duration */}
+                  <Badge className="absolute bottom-2 right-2 bg-black/70 text-white">
+                    {video.duration}
+                  </Badge>
+
+                  {/* Price/Subscription indicators */}
+                  {video.price > 0 && (
+                    <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
+                      <Lock className="h-3 w-3 mr-1" />
+                      {formatPrice(video.price)}
+                    </Badge>
+                  )}
+                  {video.isSubscriptionRequired && (
+                    <Badge className="absolute top-2 left-2 bg-secondary text-secondary-foreground">
+                      <Crown className="h-3 w-3 mr-1" />
+                      Sub
+                    </Badge>
+                  )}
+                </div>
+
+                <CardContent className="p-4">
+                  <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                    {video.title}
+                  </h3>
+                  
+                  <div className="flex items-center space-x-2 mb-2">
+                    <Avatar className="h-6 w-6">
+                      <AvatarImage src={video.creator.avatar} alt={video.creator.name} />
+                      <AvatarFallback className="text-xs">
+                        {video.creator.name.split(' ').map(n => n[0]).join('')}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm font-medium">{video.creator.name}</span>
+                    {video.creator.verified && (
+                      <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-1">
+                        <Users className="h-3 w-3" />
+                        <span>{formatViews(video.views)}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span>{video.rating}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      <Clock className="h-3 w-3" />
+                      <span>{video.uploadDate}</span>
+                    </div>
+                  </div>
+
+                  <Badge variant="outline" className="mt-2 text-xs">
+                    {video.category}
+                  </Badge>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Load More */}
+          <div className="text-center mt-8">
+            <Button variant="outline" size="lg" className="glass-card border-border/50">
+              Load More Videos
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

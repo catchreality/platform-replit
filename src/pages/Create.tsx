@@ -1,0 +1,457 @@
+import { useState } from 'react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+
+const categories = [
+  'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
+];
+
+export default function Create() {
+  const [activeTab, setActiveTab] = useState('video');
+  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
+  const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gradient mb-2">
+          Create
+        </h1>
+        <p className="text-muted-foreground">
+          Share your creativity with the world
+        </p>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="glass-card w-full">
+          <TabsTrigger value="video" className="flex items-center space-x-2">
+            <Video className="h-4 w-4" />
+            <span>Upload Video</span>
+          </TabsTrigger>
+          <TabsTrigger value="music" className="flex items-center space-x-2">
+            <Music className="h-4 w-4" />
+            <span>Upload Music</span>
+          </TabsTrigger>
+          <TabsTrigger value="livestream" className="flex items-center space-x-2">
+            <Radio className="h-4 w-4" />
+            <span>Live Stream</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Video Upload */}
+        <TabsContent value="video" className="space-y-6 mt-6">
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Video className="h-5 w-5 text-primary" />
+                <span>Upload Video</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* File Upload */}
+              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group">
+                <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
+                <p className="text-muted-foreground mb-4">or click to browse files</p>
+                <Button className="bg-gradient-orb">
+                  Choose File
+                </Button>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Supported formats: MP4, MOV, AVI • Max size: 2GB
+                </p>
+              </div>
+
+              {/* Video Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="video-title">Title</Label>
+                    <Input id="video-title" placeholder="Give your video a catchy title" />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="video-category">Category</Label>
+                    <Select>
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category.toLowerCase()}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="video-tags">Tags</Label>
+                    <Input id="video-tags" placeholder="Add tags separated by commas" />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="video-description">Description</Label>
+                    <Textarea 
+                      id="video-description" 
+                      placeholder="Describe your video..."
+                      className="h-32"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Monetization */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <DollarSign className="h-5 w-5 text-accent" />
+                    <span>Monetization</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Free Content</Label>
+                      <p className="text-sm text-muted-foreground">Anyone can watch</p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Pay-per-view</Label>
+                      <p className="text-sm text-muted-foreground">Charge viewers to watch</p>
+                    </div>
+                    <Switch />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Subscription Required</Label>
+                      <p className="text-sm text-muted-foreground">Only subscribers can watch</p>
+                    </div>
+                    <Switch />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="price">Price ($)</Label>
+                      <Input id="price" type="number" placeholder="0.00" step="0.01" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Privacy & Scheduling */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <Eye className="h-5 w-5 text-secondary" />
+                    <span>Privacy & Publishing</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label>Visibility</Label>
+                    <Select defaultValue="public">
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="public">
+                          <div className="flex items-center space-x-2">
+                            <Users className="h-4 w-4" />
+                            <span>Public - Anyone can see</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="followers">
+                          <div className="flex items-center space-x-2">
+                            <Eye className="h-4 w-4" />
+                            <span>Followers only</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="private">
+                          <div className="flex items-center space-x-2">
+                            <Lock className="h-4 w-4" />
+                            <span>Private - Only you</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" className="w-full glass-card border-border/50">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Schedule for Later
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="glass-card">
+                      <DialogHeader>
+                        <DialogTitle>Schedule Video</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Publish Date</Label>
+                          <Input type="date" />
+                        </div>
+                        <div>
+                          <Label>Publish Time</Label>
+                          <Input type="time" />
+                        </div>
+                        <Button className="w-full bg-gradient-orb">
+                          Schedule Video
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </CardContent>
+              </Card>
+
+              {/* Upload Button */}
+              <div className="flex justify-end space-x-4">
+                <Button variant="outline" className="glass-card border-border/50">
+                  Save Draft
+                </Button>
+                <Button className="bg-gradient-orb">
+                  Upload Video
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Music Upload */}
+        <TabsContent value="music" className="space-y-6 mt-6">
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Music className="h-5 w-5 text-primary" />
+                <span>Upload Music</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* File Upload */}
+              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group">
+                <Music className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                <h3 className="text-lg font-semibold mb-2">Drop your music file here</h3>
+                <p className="text-muted-foreground mb-4">or click to browse files</p>
+                <Button className="bg-gradient-orb">
+                  Choose File
+                </Button>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Supported formats: MP3, WAV, FLAC • Max size: 200MB
+                </p>
+              </div>
+
+              {/* Music Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="music-title">Track Title</Label>
+                    <Input id="music-title" placeholder="Enter track title" />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="music-artist">Artist</Label>
+                    <Input id="music-artist" placeholder="Artist name" />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="music-album">Album</Label>
+                    <Input id="music-album" placeholder="Album name (optional)" />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="music-genre">Genre</Label>
+                    <Select>
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue placeholder="Select genre" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="electronic">Electronic</SelectItem>
+                        <SelectItem value="ambient">Ambient</SelectItem>
+                        <SelectItem value="experimental">Experimental</SelectItem>
+                        <SelectItem value="synthwave">Synthwave</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="music-description">Description</Label>
+                    <Textarea 
+                      id="music-description" 
+                      placeholder="Tell us about your track..."
+                      className="h-32"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="music-tags">Tags</Label>
+                    <Input id="music-tags" placeholder="Add tags separated by commas" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Upload Button */}
+              <div className="flex justify-end space-x-4">
+                <Button variant="outline" className="glass-card border-border/50">
+                  Save Draft
+                </Button>
+                <Button className="bg-gradient-orb">
+                  Upload Music
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Live Stream */}
+        <TabsContent value="livestream" className="space-y-6 mt-6">
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Radio className="h-5 w-5 text-primary" />
+                <span>Live Stream</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="text-center py-8">
+                <Radio className="h-16 w-16 mx-auto mb-4 text-primary animate-pulse" />
+                <h3 className="text-xl font-semibold mb-2">Go Live Now</h3>
+                <p className="text-muted-foreground mb-6">
+                  Start streaming instantly or schedule for later
+                </p>
+                
+                <div className="flex justify-center space-x-4">
+                  <Button className="bg-gradient-orb" size="lg">
+                    <Radio className="h-5 w-5 mr-2" />
+                    Start Live Stream
+                  </Button>
+                  
+                  <Dialog open={isLiveStreamDialogOpen} onOpenChange={setIsLiveStreamDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="lg" className="glass-card border-border/50">
+                        <Calendar className="h-5 w-5 mr-2" />
+                        Schedule Stream
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="glass-card">
+                      <DialogHeader>
+                        <DialogTitle>Schedule Live Stream</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Stream Title</Label>
+                          <Input placeholder="What's your stream about?" />
+                        </div>
+                        <div>
+                          <Label>Stream Date</Label>
+                          <Input type="date" />
+                        </div>
+                        <div>
+                          <Label>Stream Time</Label>
+                          <Input type="time" />
+                        </div>
+                        <div>
+                          <Label>Description</Label>
+                          <Textarea placeholder="Tell viewers what to expect..." />
+                        </div>
+                        <Button className="w-full bg-gradient-orb">
+                          Schedule Stream
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+
+              {/* Stream Settings */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg">Stream Settings</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>Quality</Label>
+                      <Select defaultValue="1080p">
+                        <SelectTrigger className="glass-card border-border/50">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="720p">720p HD</SelectItem>
+                          <SelectItem value="1080p">1080p Full HD</SelectItem>
+                          <SelectItem value="4k">4K Ultra HD</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label>Category</Label>
+                      <Select>
+                        <SelectTrigger className="glass-card border-border/50">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category} value={category.toLowerCase()}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Chat Enabled</Label>
+                      <p className="text-sm text-muted-foreground">Allow viewers to chat</p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Save Recording</Label>
+                      <p className="text-sm text-muted-foreground">Save stream as VOD</p>
+                    </div>
+                    <Switch defaultChecked />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="bg-muted/30 rounded-2xl p-4">
+                <h4 className="font-semibold mb-2 flex items-center">
+                  <Badge className="mr-2 bg-orange-500">⚠️</Badge>
+                  Backend Required
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  Live streaming requires Supabase integration and LiveKit setup for real-time video streaming capabilities.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
