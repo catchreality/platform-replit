@@ -134,11 +134,11 @@ export default function Profile() {
   };
 
   const uploadProfilePicture = async (file: File) => {
-    if (!user) return;
+    if (!profile) return;
     
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
+      const fileName = `${profile.user_id}/avatar-${Date.now()}.${fileExt}`;
       
       const { data, error } = await supabase.storage
         .from('avatars')
@@ -154,7 +154,7 @@ export default function Profile() {
       const { error: updateError } = await supabase
         .from('profiles')
         .update({ avatar_url: urlData.publicUrl })
-        .eq('user_id', user.id);
+        .eq('user_id', profile.user_id);
       
       if (updateError) throw updateError;
       
@@ -163,7 +163,7 @@ export default function Profile() {
         description: "Your new profile picture has been uploaded."
       });
       
-      await loadProfile(user.id);
+      await loadProfile(profile.user_id);
     } catch (error: any) {
       toast({
         title: "Upload failed",
@@ -174,11 +174,11 @@ export default function Profile() {
   };
 
   const uploadBanner = async (file: File) => {
-    if (!user) return;
+    if (!profile) return;
     
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/banner-${Date.now()}.${fileExt}`;
+      const fileName = `${profile.user_id}/banner-${Date.now()}.${fileExt}`;
       
       const { data, error } = await supabase.storage
         .from('banners')
@@ -194,7 +194,7 @@ export default function Profile() {
       const { error: updateError } = await supabase
         .from('profiles')
         .update({ banner_url: urlData.publicUrl })
-        .eq('user_id', user.id);
+        .eq('user_id', profile.user_id);
       
       if (updateError) throw updateError;
       
@@ -203,7 +203,7 @@ export default function Profile() {
         description: "Your new banner has been uploaded."
       });
       
-      await loadProfile(user.id);
+      await loadProfile(profile.user_id);
     } catch (error: any) {
       toast({
         title: "Banner upload failed",
