@@ -156,7 +156,10 @@ export default function Profile() {
         .update({ avatar_url: urlData.publicUrl })
         .eq('user_id', profile.user_id);
       
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('Profile update error:', updateError);
+        throw updateError;
+      }
       
       toast({
         title: "Profile picture updated!",
@@ -196,7 +199,10 @@ export default function Profile() {
         .update({ banner_url: urlData.publicUrl })
         .eq('user_id', profile.user_id);
       
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('Banner update error:', updateError);
+        throw updateError;
+      }
       
       toast({
         title: "Banner updated!",
