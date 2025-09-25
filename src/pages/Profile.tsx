@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal, Plus, Edit, Music } from 'lucide-react';
-import digitalSelfLogo from '@/assets/digitalself-logo.png';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -200,11 +199,7 @@ export default function Profile() {
   if (!profile) {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
-        <img 
-          src={digitalSelfLogo} 
-          alt="Digital Self Logo" 
-          className="h-24 w-auto mx-auto mb-6"
-        />
+        <h2 className="text-2xl font-bold text-gradient mb-4">Welcome to Digital Self!</h2>
         <p className="text-muted-foreground mb-6">Create your profile to get started on your digital journey.</p>
         <Button 
           onClick={() => setIsCreateProfileOpen(true)} 
