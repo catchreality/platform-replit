@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal, Plus, Edit, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,6 +9,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import CreateProfileDialog from '@/components/CreateProfileDialog';
+import CreatePostDialog from '@/components/CreatePostDialog';
 
 // Mock user data
 const user = {
@@ -51,6 +55,13 @@ const posts = [
 export default function Profile() {
   const [activeTab, setActiveTab] = useState('posts');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isCreateProfileOpen, setIsCreateProfileOpen] = useState(false);
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [profile, setProfile] = useState<any>(null);
+  const [userPosts, setUserPosts] = useState<any[]>([]);
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -58,6 +69,155 @@ export default function Profile() {
     }
     return num.toString();
   };
+
+  useEffect(() => {
+    checkUser();
+  }, []);
+
+  const checkUser = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+      
+      if (user) {
+        await loadProfile(user.id);
+        await loadUserPosts(user.id);
+      }
+    } catch (error) {
+      console.error('Error checking user:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadProfile = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .single();
+    
+    if (data) {
+      setProfile(data);
+    }
+  };
+
+  const loadUserPosts = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .eq('author_id', userId)
+      .order('created_at', { ascending: false });
+    
+    if (data) {
+      setUserPosts(data);
+    }
+  };
+
+  const handleProfileCreated = () => {
+    if (user) {
+      loadProfile(user.id);
+    }
+  };
+
+  const handlePostCreated = () => {
+    if (user) {
+      loadUserPosts(user.id);
+    }
+  };
+
+  const uploadProfilePicture = async (file: File) => {
+    if (!user) return;
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, { upsert: true });
+      
+      if (error) throw error;
+      
+      const { data: urlData } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+      
+      // Update profile with new avatar URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: urlData.publicUrl })
+        .eq('user_id', user.id);
+      
+      if (updateError) throw updateError;
+      
+      toast({
+        title: "Profile picture updated!",
+        description: "Your new profile picture has been uploaded."
+      });
+      
+      await loadProfile(user.id);
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <Card className="glass-card glow-hover mb-6">
+          <CardContent className="pt-6">
+            <div className="animate-pulse">
+              <div className="h-48 bg-muted rounded-t-2xl mb-4"></div>
+              <div className="flex items-center space-x-4">
+                <div className="h-32 w-32 bg-muted rounded-full"></div>
+                <div className="space-y-2">
+                  <div className="h-6 bg-muted rounded w-48"></div>
+                  <div className="h-4 bg-muted rounded w-32"></div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-4xl mx-auto text-center py-12">
+        <h2 className="text-2xl font-bold mb-4">Please log in to view your profile</h2>
+        <p className="text-muted-foreground">You need to be authenticated to access this page.</p>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="max-w-4xl mx-auto text-center py-12">
+        <h2 className="text-2xl font-bold text-gradient mb-4">Welcome to Digital Self!</h2>
+        <p className="text-muted-foreground mb-6">Create your profile to get started on your digital journey.</p>
+        <Button 
+          onClick={() => setIsCreateProfileOpen(true)} 
+          className="bg-gradient-orb"
+          size="lg"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Create Profile
+        </Button>
+        
+        <CreateProfileDialog
+          open={isCreateProfileOpen}
+          onOpenChange={setIsCreateProfileOpen}
+          onProfileCreated={handleProfileCreated}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -74,9 +234,22 @@ export default function Profile() {
           <Button
             size="icon"
             className="absolute top-4 right-4 bg-background/80 backdrop-blur-sm"
+            onClick={() => document.getElementById('banner-upload')?.click()}
           >
             <Camera className="h-4 w-4" />
           </Button>
+          <input
+            id="banner-upload"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                console.log('Banner upload:', file.name);
+              }
+            }}
+          />
         </div>
 
         <CardContent className="pt-0">
@@ -85,25 +258,40 @@ export default function Profile() {
             <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-4">
               <div className="relative">
                 <Avatar className="h-32 w-32 border-4 border-background">
-                  <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="text-xl">{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                  <AvatarImage src={profile.avatar_url || undefined} alt={profile.display_name || profile.handle} />
+                  <AvatarFallback className="text-xl">
+                    {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                  </AvatarFallback>
                 </Avatar>
                 <Button
                   size="icon"
                   className="absolute bottom-2 right-2 h-8 w-8 bg-primary"
+                  onClick={() => document.getElementById('avatar-upload')?.click()}
                 >
                   <Camera className="h-4 w-4" />
                 </Button>
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      uploadProfilePicture(file);
+                    }
+                  }}
+                />
               </div>
               
               <div className="mt-4 sm:mt-0 sm:mb-4">
                 <div className="flex items-center space-x-2">
-                  <h1 className="text-2xl font-bold">{user.name}</h1>
-                  {user.verified && (
+                  <h1 className="text-2xl font-bold">{profile.display_name || profile.handle}</h1>
+                  {profile.is_verified && (
                     <Badge className="bg-primary">✓</Badge>
                   )}
                 </div>
-                <p className="text-muted-foreground">@{user.handle}</p>
+                <p className="text-muted-foreground">@{profile.handle}</p>
               </div>
             </div>
 
@@ -122,19 +310,19 @@ export default function Profile() {
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="name">Display Name</Label>
-                      <Input id="name" defaultValue={user.name} />
+                      <Input id="name" defaultValue={profile.display_name} />
                     </div>
                     <div>
                       <Label htmlFor="bio">Bio</Label>
-                      <Textarea id="bio" defaultValue={user.bio} />
+                      <Textarea id="bio" defaultValue={profile.bio} />
                     </div>
                     <div>
                       <Label htmlFor="location">Location</Label>
-                      <Input id="location" defaultValue={user.location} />
+                      <Input id="location" defaultValue={profile.location} />
                     </div>
                     <div>
                       <Label htmlFor="website">Website</Label>
-                      <Input id="website" defaultValue={user.website} />
+                      <Input id="website" defaultValue={profile.website_url} />
                     </div>
                     <Button className="w-full bg-gradient-orb">
                       Save Changes
@@ -156,47 +344,58 @@ export default function Profile() {
 
           {/* Bio & Details */}
           <div className="mt-6 space-y-4">
-            <p className="text-foreground">{user.bio}</p>
+            {profile.bio && <p className="text-foreground">{profile.bio}</p>}
             
             <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-              {user.location && (
+              {profile.location && (
                 <div className="flex items-center space-x-1">
                   <MapPin className="h-4 w-4" />
-                  <span>{user.location}</span>
+                  <span>{profile.location}</span>
                 </div>
               )}
-              {user.website && (
+              {profile.website_url && (
                 <div className="flex items-center space-x-1">
                   <LinkIcon className="h-4 w-4" />
-                  <a href={`https://${user.website}`} className="text-primary hover:underline">
-                    {user.website}
+                  <a href={profile.website_url.startsWith('http') ? profile.website_url : `https://${profile.website_url}`} className="text-primary hover:underline">
+                    {profile.website_url}
                   </a>
                 </div>
               )}
               <div className="flex items-center space-x-1">
                 <Calendar className="h-4 w-4" />
-                <span>Joined {user.joinDate}</span>
+                <span>Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
               </div>
             </div>
 
             {/* Stats */}
             <div className="flex space-x-6 pt-4 border-t border-border/30">
               <div className="text-center">
-                <div className="font-bold text-lg">{formatNumber(user.posts)}</div>
+                <div className="font-bold text-lg">{formatNumber(userPosts.length)}</div>
                 <div className="text-sm text-muted-foreground">Posts</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">{formatNumber(user.followers)}</div>
+                <div className="font-bold text-lg">0</div>
                 <div className="text-sm text-muted-foreground">Followers</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">{formatNumber(user.following)}</div>
+                <div className="font-bold text-lg">0</div>
                 <div className="text-sm text-muted-foreground">Following</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">{formatNumber(user.connections)}</div>
+                <div className="font-bold text-lg">0</div>
                 <div className="text-sm text-muted-foreground">Connections</div>
               </div>
+            </div>
+            
+            {/* Create Post Button */}
+            <div className="pt-4">
+              <Button 
+                onClick={() => setIsCreatePostOpen(true)} 
+                className="w-full bg-gradient-orb"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Create New Post
+              </Button>
             </div>
           </div>
         </CardContent>
@@ -214,52 +413,97 @@ export default function Profile() {
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
-          {posts.map((post) => (
-            <Card key={post.id} className="glass-card glow-hover">
-              <CardContent className="pt-6">
-                <div className="flex items-start space-x-3">
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-semibold">{user.name}</h4>
-                        <p className="text-sm text-muted-foreground">@{user.handle} • {post.timestamp}</p>
+          {userPosts.length > 0 ? (
+            userPosts.map((post) => (
+              <Card key={post.id} className="glass-card glow-hover">
+                <CardContent className="pt-6">
+                  <div className="flex items-start space-x-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={profile.avatar_url || undefined} alt={profile.display_name || profile.handle} />
+                      <AvatarFallback>{(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
+                          <p className="text-sm text-muted-foreground">@{profile.handle} • {new Date(post.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <p className="mt-2 mb-4">{post.content}</p>
-                    <div className="rounded-xl overflow-hidden mb-4">
-                      <img
-                        src={post.media}
-                        alt="Post media"
-                        className="w-full h-64 object-cover interactive"
-                      />
-                    </div>
-                    <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                      <span>{formatNumber(post.likes)} likes</span>
-                      <span>{formatNumber(post.comments)} comments</span>
+                      {post.body && <p className="mt-2 mb-4">{post.body}</p>}
+                      {post.media_url && (
+                        <div className="rounded-xl overflow-hidden mb-4">
+                          {post.type === 'image' ? (
+                            <img
+                              src={post.media_url}
+                              alt="Post media"
+                              className="w-full h-64 object-cover interactive"
+                            />
+                          ) : post.type === 'video' ? (
+                            <video
+                              src={post.media_url}
+                              className="w-full h-64 object-cover interactive"
+                              controls
+                            />
+                          ) : post.type === 'music' ? (
+                            <audio
+                              src={post.media_url}
+                              className="w-full"
+                              controls
+                            />
+                          ) : null}
+                        </div>
+                      )}
+                      {post.category && (
+                        <Badge variant="outline" className="mb-2">
+                          {post.category}
+                        </Badge>
+                      )}
+                      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                        <span>{formatNumber(post.like_count)} likes</span>
+                        <span>{formatNumber(post.comment_count)} comments</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <Card className="glass-card text-center py-12">
+              <CardContent>
+                <p className="text-muted-foreground mb-4">No posts yet</p>
+                <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Your First Post
+                </Button>
               </CardContent>
             </Card>
-          ))}
+          )}
         </TabsContent>
 
         <TabsContent value="media" className="mt-6">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {posts.map((post) => (
+            {userPosts.filter(post => post.media_url).map((post) => (
               <Card key={post.id} className="glass-card glow-hover aspect-square overflow-hidden">
-                <img
-                  src={post.media}
-                  alt="Media post"
-                  className="w-full h-full object-cover interactive"
-                />
+                {post.type === 'image' ? (
+                  <img
+                    src={post.media_url}
+                    alt="Media post"
+                    className="w-full h-full object-cover interactive"
+                  />
+                ) : post.type === 'video' ? (
+                  <video
+                    src={post.media_url}
+                    className="w-full h-full object-cover interactive"
+                    muted
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                    <Music className="h-12 w-12 text-white" />
+                  </div>
+                )}
               </Card>
             ))}
           </div>
@@ -301,6 +545,19 @@ export default function Profile() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Dialogs */}
+      <CreateProfileDialog
+        open={isCreateProfileOpen}
+        onOpenChange={setIsCreateProfileOpen}
+        onProfileCreated={handleProfileCreated}
+      />
+      
+      <CreatePostDialog
+        open={isCreatePostOpen}
+        onOpenChange={setIsCreatePostOpen}
+        onPostCreated={handlePostCreated}
+      />
     </div>
   );
 }

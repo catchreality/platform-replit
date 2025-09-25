@@ -1,0 +1,375 @@
+import { useState } from 'react';
+import { Image, Video, Music, Type, Upload, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface CreatePostDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onPostCreated: () => void;
+}
+
+const categories = [
+  'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
+];
+
+export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: CreatePostDialogProps) {
+  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('text');
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const [formData, setFormData] = useState({
+    body: '',
+    category: '',
+    tags: '',
+    embedUrl: '',
+    visibility: 'public'
+  });
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setMediaFile(file);
+      
+      if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => setMediaPreview(e.target?.result as string);
+        reader.readAsDataURL(file);
+      } else {
+        setMediaPreview(null);
+      }
+    }
+  };
+
+  const removeMedia = () => {
+    setMediaFile(null);
+    setMediaPreview(null);
+  };
+
+  const uploadMedia = async (file: File) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Not authenticated');
+
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${user.id}/post-${Date.now()}.${fileExt}`;
+    
+    const { data, error } = await supabase.storage
+      .from('posts-media')
+      .upload(fileName, file);
+    
+    if (error) throw error;
+    
+    const { data: urlData } = supabase.storage
+      .from('posts-media')
+      .getPublicUrl(fileName);
+    
+    return urlData.publicUrl;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      let mediaUrl = null;
+      if (mediaFile) {
+        mediaUrl = await uploadMedia(mediaFile);
+      }
+
+      const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
+
+      const { error } = await supabase
+        .from('posts')
+        .insert({
+          author_id: user.id,
+          type: activeTab,
+          body: formData.body,
+          media_url: mediaUrl,
+          embed_url: formData.embedUrl || null,
+          category: formData.category,
+          tags: tagsArray,
+          visibility: formData.visibility
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Post created successfully!",
+        description: "Your post is now live on your profile."
+      });
+
+      // Reset form
+      setFormData({
+        body: '',
+        category: '',
+        tags: '',
+        embedUrl: '',
+        visibility: 'public'
+      });
+      setMediaFile(null);
+      setMediaPreview(null);
+      setActiveTab('text');
+      
+      onPostCreated();
+      onOpenChange(false);
+    } catch (error: any) {
+      toast({
+        title: "Error creating post",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="glass-card max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-xl text-gradient">Create New Post</DialogTitle>
+        </DialogHeader>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="glass-card w-full">
+              <TabsTrigger value="text" className="flex items-center space-x-2">
+                <Type className="h-4 w-4" />
+                <span>Text</span>
+              </TabsTrigger>
+              <TabsTrigger value="image" className="flex items-center space-x-2">
+                <Image className="h-4 w-4" />
+                <span>Image</span>
+              </TabsTrigger>
+              <TabsTrigger value="video" className="flex items-center space-x-2">
+                <Video className="h-4 w-4" />
+                <span>Video</span>
+              </TabsTrigger>
+              <TabsTrigger value="music" className="flex items-center space-x-2">
+                <Music className="h-4 w-4" />
+                <span>Music</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="text" className="space-y-4">
+              <div>
+                <Label htmlFor="body">What's on your mind?</Label>
+                <Textarea
+                  id="body"
+                  placeholder="Share your thoughts..."
+                  value={formData.body}
+                  onChange={(e) => setFormData({...formData, body: e.target.value})}
+                  className="h-32"
+                  required
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="image" className="space-y-4">
+              <div>
+                <Label htmlFor="body">Caption</Label>
+                <Textarea
+                  id="body"
+                  placeholder="Add a caption to your image..."
+                  value={formData.body}
+                  onChange={(e) => setFormData({...formData, body: e.target.value})}
+                  className="h-24"
+                />
+              </div>
+              
+              {/* File Upload */}
+              <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                {mediaPreview ? (
+                  <div className="relative">
+                    <img src={mediaPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="destructive"
+                      className="absolute top-2 right-2"
+                      onClick={removeMedia}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div>
+                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-muted-foreground mb-2">Upload an image</p>
+                    <Button type="button" onClick={() => document.getElementById('image-upload')?.click()}>
+                      Choose Image
+                    </Button>
+                    <input
+                      id="image-upload"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="video" className="space-y-4">
+              <div>
+                <Label htmlFor="body">Video Description</Label>
+                <Textarea
+                  id="body"
+                  placeholder="Describe your video..."
+                  value={formData.body}
+                  onChange={(e) => setFormData({...formData, body: e.target.value})}
+                  className="h-24"
+                />
+              </div>
+              
+              {/* File Upload or Embed */}
+              <div className="space-y-4">
+                <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                  {mediaFile ? (
+                    <div className="flex items-center justify-between p-2 bg-muted rounded">
+                      <span className="text-sm">{mediaFile.name}</span>
+                      <Button type="button" size="icon" variant="ghost" onClick={removeMedia}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div>
+                      <Video className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                      <p className="text-muted-foreground mb-2">Upload a video</p>
+                      <Button type="button" onClick={() => document.getElementById('video-upload')?.click()}>
+                        Choose Video
+                      </Button>
+                      <input
+                        id="video-upload"
+                        type="file"
+                        accept="video/*"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                    </div>
+                  )}
+                </div>
+                
+                <div className="text-center text-muted-foreground">or</div>
+                
+                <div>
+                  <Label htmlFor="embedUrl">Embed URL (YouTube, Vimeo, etc.)</Label>
+                  <Input
+                    id="embedUrl"
+                    placeholder="https://youtube.com/watch?v=..."
+                    value={formData.embedUrl}
+                    onChange={(e) => setFormData({...formData, embedUrl: e.target.value})}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="music" className="space-y-4">
+              <div>
+                <Label htmlFor="body">Track Description</Label>
+                <Textarea
+                  id="body"
+                  placeholder="Tell us about your music..."
+                  value={formData.body}
+                  onChange={(e) => setFormData({...formData, body: e.target.value})}
+                  className="h-24"
+                />
+              </div>
+              
+              <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                {mediaFile ? (
+                  <div className="flex items-center justify-between p-2 bg-muted rounded">
+                    <span className="text-sm">{mediaFile.name}</span>
+                    <Button type="button" size="icon" variant="ghost" onClick={removeMedia}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div>
+                    <Music className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-muted-foreground mb-2">Upload music file</p>
+                    <Button type="button" onClick={() => document.getElementById('music-upload')?.click()}>
+                      Choose Music
+                    </Button>
+                    <input
+                      id="music-upload"
+                      type="file"
+                      accept="audio/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {/* Category and Tags */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="category">Category</Label>
+              <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                <SelectTrigger className="glass-card border-border/50">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category} value={category.toLowerCase()}>
+                      {category}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="tags">Tags</Label>
+              <Input
+                id="tags"
+                placeholder="tag1, tag2, tag3"
+                value={formData.tags}
+                onChange={(e) => setFormData({...formData, tags: e.target.value})}
+              />
+            </div>
+          </div>
+
+          {/* Visibility */}
+          <div>
+            <Label htmlFor="visibility">Visibility</Label>
+            <Select value={formData.visibility} onValueChange={(value) => setFormData({...formData, visibility: value})}>
+              <SelectTrigger className="glass-card border-border/50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">Public - Anyone can see</SelectItem>
+                <SelectItem value="followers">Followers only</SelectItem>
+                <SelectItem value="connections">Connections only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button 
+            type="submit" 
+            className="w-full bg-gradient-orb" 
+            disabled={loading || (!formData.body && !mediaFile && !formData.embedUrl)}
+          >
+            {loading ? 'Creating Post...' : 'Create Post'}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

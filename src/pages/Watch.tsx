@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 
 // Mock video data
 const videos = [
@@ -67,10 +68,11 @@ const categories = ['All', 'Art', 'Music', 'Technology', 'Education', 'Entertain
 
 export default function Watch() {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [customCategory, setCustomCategory] = useState('');
   const [sortBy, setSortBy] = useState('recent');
-  const [durationRange, setDurationRange] = useState([0, 60]);
+  const [durationRange, setDurationRange] = useState([0, 180]); // Changed to 3 hours (180 minutes)
   const [showFreeOnly, setShowFreeOnly] = useState(false);
-  const [showSubscriptionOnly, setShowSubscriptionOnly] = useState(false);
+  const [includeSubscriptionContent, setIncludeSubscriptionContent] = useState(true);
 
   const formatViews = (views: number) => {
     if (views >= 1000000) {
@@ -112,7 +114,7 @@ export default function Watch() {
               {/* Categories */}
               <div>
                 <label className="text-sm font-medium mb-3 block">Category</label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 mb-3">
                   {categories.map((category) => (
                     <Badge
                       key={category}
@@ -128,6 +130,17 @@ export default function Watch() {
                     </Badge>
                   ))}
                 </div>
+                <Input
+                  placeholder="Or type custom category..."
+                  value={customCategory}
+                  onChange={(e) => {
+                    setCustomCategory(e.target.value);
+                    if (e.target.value) {
+                      setSelectedCategory(e.target.value);
+                    }
+                  }}
+                  className="glass-card border-border/50"
+                />
               </div>
 
               {/* Sort By */}
@@ -149,12 +162,12 @@ export default function Watch() {
               {/* Duration */}
               <div>
                 <label className="text-sm font-medium mb-3 block">
-                  Duration (minutes): {durationRange[0]} - {durationRange[1]}
+                  Duration (minutes): {durationRange[0]} - {durationRange[1] === 180 ? '3+ hours' : durationRange[1]}
                 </label>
                 <Slider
                   value={durationRange}
                   onValueChange={setDurationRange}
-                  max={60}
+                  max={180}
                   min={0}
                   step={5}
                   className="w-full"
@@ -175,11 +188,11 @@ export default function Watch() {
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox 
-                      id="subscription-only" 
-                      checked={showSubscriptionOnly}
-                      onCheckedChange={(checked) => setShowSubscriptionOnly(checked === true)}
+                      id="include-subscription" 
+                      checked={includeSubscriptionContent}
+                      onCheckedChange={(checked) => setIncludeSubscriptionContent(checked === true)}
                     />
-                    <label htmlFor="subscription-only" className="text-sm">Subscription content</label>
+                    <label htmlFor="include-subscription" className="text-sm">Include subscription content</label>
                   </div>
                 </div>
               </div>

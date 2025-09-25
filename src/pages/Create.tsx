@@ -59,13 +59,28 @@ export default function Create() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* File Upload */}
-              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group">
+              <div 
+                className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group"
+                onClick={() => document.getElementById('video-file-input')?.click()}
+              >
                 <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
                 <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
                 <p className="text-muted-foreground mb-4">or click to browse files</p>
-                <Button className="bg-gradient-orb">
+                <Button className="bg-gradient-orb" type="button">
                   Choose File
                 </Button>
+                <input
+                  id="video-file-input"
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      console.log('Video file selected:', file.name);
+                    }
+                  }}
+                />
                 <p className="text-xs text-muted-foreground mt-2">
                   Supported formats: MP4, MOV, AVI • Max size: 2GB
                 </p>
@@ -246,13 +261,28 @@ export default function Create() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* File Upload */}
-              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group">
+              <div 
+                className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group"
+                onClick={() => document.getElementById('music-file-input')?.click()}
+              >
                 <Music className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
                 <h3 className="text-lg font-semibold mb-2">Drop your music file here</h3>
                 <p className="text-muted-foreground mb-4">or click to browse files</p>
-                <Button className="bg-gradient-orb">
+                <Button className="bg-gradient-orb" type="button">
                   Choose File
                 </Button>
+                <input
+                  id="music-file-input"
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      console.log('Music file selected:', file.name);
+                    }
+                  }}
+                />
                 <p className="text-xs text-muted-foreground mt-2">
                   Supported formats: MP3, WAV, FLAC • Max size: 200MB
                 </p>
@@ -341,10 +371,26 @@ export default function Create() {
                 </p>
                 
                 <div className="flex justify-center space-x-4">
-                  <Button className="bg-gradient-orb" size="lg">
+                  <Button 
+                    className="bg-gradient-orb" 
+                    size="lg"
+                    onClick={() => document.getElementById('livestream-placeholder-input')?.click()}
+                  >
                     <Radio className="h-5 w-5 mr-2" />
                     Start Live Stream
                   </Button>
+                  <input
+                    id="livestream-placeholder-input"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        console.log('Livestream placeholder image selected:', file.name);
+                      }
+                    }}
+                  />
                   
                   <Dialog open={isLiveStreamDialogOpen} onOpenChange={setIsLiveStreamDialogOpen}>
                     <DialogTrigger asChild>
