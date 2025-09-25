@@ -173,6 +173,46 @@ export default function Profile() {
     }
   };
 
+  const uploadBanner = async (file: File) => {
+    if (!user) return;
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/banner-${Date.now()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, file, { upsert: true });
+      
+      if (error) throw error;
+      
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+      
+      // Update profile with new banner URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ banner_url: urlData.publicUrl })
+        .eq('user_id', user.id);
+      
+      if (updateError) throw updateError;
+      
+      toast({
+        title: "Banner updated!",
+        description: "Your new banner has been uploaded."
+      });
+      
+      await loadProfile(user.id);
+    } catch (error: any) {
+      toast({
+        title: "Banner upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto">
@@ -231,7 +271,7 @@ export default function Profile() {
         {/* Banner */}
         <div className="relative h-48 rounded-t-2xl overflow-hidden">
           <img
-            src={user.banner}
+            src={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
             alt="Profile banner"
             className="w-full h-full object-cover"
           />
@@ -251,7 +291,7 @@ export default function Profile() {
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) {
-                console.log('Banner upload:', file.name);
+                uploadBanner(file);
               }
             }}
           />

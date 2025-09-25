@@ -80,8 +80,24 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
     setLoading(true);
 
     try {
+      // Try to get authenticated user first
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      let authorId = user?.id;
+      
+      // If no authenticated user, try to get demo profile
+      if (!authorId) {
+        const { data: demoProfile } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .limit(1)
+          .single();
+        
+        if (demoProfile) {
+          authorId = demoProfile.user_id;
+        } else {
+          throw new Error('No profile found. Please create a profile first.');
+        }
+      }
 
       let mediaUrl = null;
       if (mediaFile) {
@@ -93,7 +109,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
       const { error } = await supabase
         .from('posts')
         .insert({
-          author_id: user.id,
+          author_id: authorId,
           type: activeTab,
           body: formData.body,
           media_url: mediaUrl,
