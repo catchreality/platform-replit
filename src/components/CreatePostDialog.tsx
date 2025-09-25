@@ -56,11 +56,27 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   };
 
   const uploadMedia = async (file: File) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('Not authenticated');
+    // Try to get authenticated user first
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+    let userId = authUser?.id;
+    
+    // If no authenticated user, try to get demo profile
+    if (!userId) {
+      const { data: demoProfile } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .limit(1)
+        .maybeSingle();
+      
+      if (demoProfile) {
+        userId = demoProfile.user_id;
+      } else {
+        throw new Error('No profile found. Please create a profile first.');
+      }
+    }
 
     const fileExt = file.name.split('.').pop();
-    const fileName = `${user.id}/post-${Date.now()}.${fileExt}`;
+    const fileName = `${userId}/post-${Date.now()}.${fileExt}`;
     
     const { data, error } = await supabase.storage
       .from('posts-media')
