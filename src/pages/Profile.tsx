@@ -150,16 +150,19 @@ export default function Profile() {
         .from('avatars')
         .getPublicUrl(fileName);
       
-      // Update profile with new avatar URL
+       // Update profile with new avatar URL
       const { error: updateError } = await supabase
         .from('profiles')
         .update({ avatar_url: urlData.publicUrl })
-        .eq('user_id', profile.user_id);
+        .eq('id', profile.id);
       
       if (updateError) {
         console.error('Profile update error:', updateError);
         throw updateError;
       }
+      
+      // Update local state immediately
+      setProfile(prev => prev ? { ...prev, avatar_url: urlData.publicUrl } : prev);
       
       toast({
         title: "Profile picture updated!",
@@ -197,12 +200,15 @@ export default function Profile() {
       const { error: updateError } = await supabase
         .from('profiles')
         .update({ banner_url: urlData.publicUrl })
-        .eq('user_id', profile.user_id);
+        .eq('id', profile.id);
       
       if (updateError) {
         console.error('Banner update error:', updateError);
         throw updateError;
       }
+      
+      // Update local state immediately
+      setProfile(prev => prev ? { ...prev, banner_url: urlData.publicUrl } : prev);
       
       toast({
         title: "Banner updated!",
