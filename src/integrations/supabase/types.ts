@@ -14,7 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      posts: {
+        Row: {
+          author_id: string
+          body: string | null
+          category: string | null
+          comment_count: number | null
+          created_at: string
+          duration_seconds: number | null
+          embed_url: string | null
+          id: string
+          like_count: number | null
+          media_url: string | null
+          price_cents: number | null
+          published_at: string | null
+          scheduled_at: string | null
+          subscription_required: boolean | null
+          tags: string[] | null
+          type: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          author_id: string
+          body?: string | null
+          category?: string | null
+          comment_count?: number | null
+          created_at?: string
+          duration_seconds?: number | null
+          embed_url?: string | null
+          id?: string
+          like_count?: number | null
+          media_url?: string | null
+          price_cents?: number | null
+          published_at?: string | null
+          scheduled_at?: string | null
+          subscription_required?: boolean | null
+          tags?: string[] | null
+          type: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string | null
+          category?: string | null
+          comment_count?: number | null
+          created_at?: string
+          duration_seconds?: number | null
+          embed_url?: string | null
+          id?: string
+          like_count?: number | null
+          media_url?: string | null
+          price_cents?: number | null
+          published_at?: string | null
+          scheduled_at?: string | null
+          subscription_required?: boolean | null
+          tags?: string[] | null
+          type?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          banner_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          handle: string
+          id: string
+          is_verified: boolean | null
+          location: string | null
+          updated_at: string
+          user_id: string
+          website_url: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          handle: string
+          id?: string
+          is_verified?: boolean | null
+          location?: string | null
+          updated_at?: string
+          user_id: string
+          website_url?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          handle?: string
+          id?: string
+          is_verified?: boolean | null
+          location?: string | null
+          updated_at?: string
+          user_id?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
