@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
+import { useImageGeneration } from '@/hooks/useImageGeneration';
+import { useImageProcessor } from '@/hooks/useImageProcessor';
 import { supabase } from '@/integrations/supabase/client';
 
 const categories = [
@@ -24,6 +26,9 @@ export default function Create() {
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File>>({});
   const [filePreviews, setFilePreviews] = useState<Record<string, string>>({});
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string>('');
+  const [thumbnailPrompt, setThumbnailPrompt] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -36,6 +41,8 @@ export default function Create() {
   });
   
   const { uploadFile, uploading } = useFileUpload();
+  const { generateThumbnail, generating } = useImageGeneration();
+  const { createThumbnailFromBlob } = useImageProcessor();
   const { toast } = useToast();
 
   const handleFileSelect = (type: string, file: File) => {
@@ -61,6 +68,41 @@ export default function Create() {
       delete newPreviews[type];
       return newPreviews;
     });
+  };
+
+  const handleThumbnailSelect = (file: File) => {
+    setThumbnailFile(file);
+    
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setThumbnailPreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeThumbnail = () => {
+    setThumbnailFile(null);
+    setThumbnailPreview('');
+  };
+
+  const handleGenerateThumbnail = async () => {
+    if (!thumbnailPrompt.trim()) {
+      toast({
+        title: "Prompt required",
+        description: "Please enter a description for the thumbnail",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const blob = await generateThumbnail(thumbnailPrompt);
+      const file = await createThumbnailFromBlob(blob);
+      handleThumbnailSelect(file);
+    } catch (error) {
+      // Error is already handled in the hook
+    }
   };
 
   const handleUpload = async (type: 'video' | 'music') => {
@@ -152,6 +194,9 @@ export default function Create() {
         price: '',
         subscriptionPrice: ''
       });
+      setThumbnailFile(null);
+      setThumbnailPreview('');
+      setThumbnailPrompt('');
       removeFile(type);
 
     } catch (error: any) {
@@ -254,6 +299,108 @@ export default function Create() {
                   </div>
                 )}
               </div>
+
+              {/* Thumbnail Upload */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <ImageIcon className="h-5 w-5 text-accent" />
+                    <span>Thumbnail</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {thumbnailFile ? (
+                    <div className="relative">
+                      <img 
+                        src={thumbnailPreview} 
+                        alt="Thumbnail preview"
+                        className="w-full max-h-48 object-cover rounded-lg mb-4" 
+                      />
+                      <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
+                        <span className="text-sm font-medium">{thumbnailFile.name}</span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={removeThumbnail}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {/* Upload thumbnail */}
+                      <div 
+                        className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group"
+                        onClick={() => document.getElementById('thumbnail-file-input')?.click()}
+                      >
+                        <ImageIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <h4 className="text-lg font-medium mb-2">Upload Thumbnail</h4>
+                        <p className="text-muted-foreground mb-3">Choose an existing image</p>
+                        <Button variant="outline" type="button" className="glass-card">
+                          Browse Files
+                        </Button>
+                        <input
+                          id="thumbnail-file-input"
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleThumbnailSelect(file);
+                            }
+                          }}
+                        />
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Any image format • Auto-converted to optimal thumbnail
+                        </p>
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-border/30" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-card px-2 text-muted-foreground">Or</span>
+                        </div>
+                      </div>
+
+                      {/* AI Generate thumbnail */}
+                      <div className="space-y-3">
+                        <h4 className="text-lg font-medium flex items-center space-x-2">
+                          <Wand2 className="h-5 w-5 text-secondary" />
+                          <span>Generate with AI</span>
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          Describe your content and AI will create a custom thumbnail
+                        </p>
+                        <div className="flex space-x-2">
+                          <Input
+                            placeholder="Describe your thumbnail (e.g., 'energetic gaming content with neon colors')"
+                            value={thumbnailPrompt}
+                            onChange={(e) => setThumbnailPrompt(e.target.value)}
+                            className="flex-1"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !generating) {
+                                handleGenerateThumbnail();
+                              }
+                            }}
+                          />
+                          <Button 
+                            onClick={handleGenerateThumbnail}
+                            disabled={generating || !thumbnailPrompt.trim()}
+                            className="bg-gradient-orb"
+                          >
+                            {generating ? 'Generating...' : 'Generate'}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Video Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -523,6 +670,108 @@ export default function Create() {
                   </div>
                 )}
               </div>
+
+              {/* Thumbnail Upload for Music */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <ImageIcon className="h-5 w-5 text-accent" />
+                    <span>Album Art / Thumbnail</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {thumbnailFile ? (
+                    <div className="relative">
+                      <img 
+                        src={thumbnailPreview} 
+                        alt="Album art preview"
+                        className="w-full max-h-48 object-cover rounded-lg mb-4" 
+                      />
+                      <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
+                        <span className="text-sm font-medium">{thumbnailFile.name}</span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={removeThumbnail}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {/* Upload album art */}
+                      <div 
+                        className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group"
+                        onClick={() => document.getElementById('music-thumbnail-file-input')?.click()}
+                      >
+                        <ImageIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <h4 className="text-lg font-medium mb-2">Upload Album Art</h4>
+                        <p className="text-muted-foreground mb-3">Choose an existing image</p>
+                        <Button variant="outline" type="button" className="glass-card">
+                          Browse Files
+                        </Button>
+                        <input
+                          id="music-thumbnail-file-input"
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleThumbnailSelect(file);
+                            }
+                          }}
+                        />
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Any image format • Auto-converted to optimal album art
+                        </p>
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-border/30" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-card px-2 text-muted-foreground">Or</span>
+                        </div>
+                      </div>
+
+                      {/* AI Generate album art */}
+                      <div className="space-y-3">
+                        <h4 className="text-lg font-medium flex items-center space-x-2">
+                          <Wand2 className="h-5 w-5 text-secondary" />
+                          <span>Generate with AI</span>
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          Describe your music and AI will create custom album art
+                        </p>
+                        <div className="flex space-x-2">
+                          <Input
+                            placeholder="Describe your album art (e.g., 'dreamy synthwave with neon city skyline')"
+                            value={thumbnailPrompt}
+                            onChange={(e) => setThumbnailPrompt(e.target.value)}
+                            className="flex-1"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !generating) {
+                                handleGenerateThumbnail();
+                              }
+                            }}
+                          />
+                          <Button 
+                            onClick={handleGenerateThumbnail}
+                            disabled={generating || !thumbnailPrompt.trim()}
+                            className="bg-gradient-orb"
+                          >
+                            {generating ? 'Generating...' : 'Generate'}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Music Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
