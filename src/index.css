@@ -16,20 +16,20 @@
     --popover: 0 0% 10%;
     --popover-foreground: 0 0% 98%;
     
-    /* Cool Blue Primary */
-    --primary: 207 90% 54%;
+    /* Cool Teal Primary */
+    --primary: 180 85% 55%;
     --primary-foreground: 0 0% 98%;
     
-    /* Secondary - Purple */
-    --secondary: 270 100% 70%;
+    /* Secondary - Ocean Blue */
+    --secondary: 200 90% 60%;
     --secondary-foreground: 0 0% 98%;
     
     /* Muted tones */
     --muted: 0 0% 14%;
     --muted-foreground: 0 0% 60%;
     
-    /* Accent - Magenta */
-    --accent: 320 100% 70%;
+    /* Accent - Cyan */
+    --accent: 190 100% 65%;
     --accent-foreground: 0 0% 4%;
     
     --destructive: 0 84% 60%;
@@ -41,8 +41,9 @@
     
     --radius: 1rem;
     
-    /* Holographic gradients */
-    --gradient-orb: linear-gradient(135deg, hsl(180 100% 60%), hsl(320 100% 70%), hsl(270 100% 70%), hsl(30 100% 60%));
+    /* Holographic gradients - Cool Tones */
+    --gradient-orb: linear-gradient(135deg, hsl(180 85% 55%), hsl(200 90% 60%), hsl(190 100% 65%), hsl(170 80% 50%));
+    --gradient-flow: linear-gradient(45deg, hsl(180 85% 55%), hsl(200 90% 60%), hsl(190 100% 65%), hsl(170 80% 50%));
     --gradient-subtle: linear-gradient(135deg, hsl(0 0% 10%) 0%, hsl(0 0% 12%) 100%);
     --gradient-hover: linear-gradient(135deg, hsl(0 0% 12%) 0%, hsl(0 0% 16%) 100%);
     
@@ -128,6 +129,31 @@
   50% { background-position: 100% 50%; }
 }
 
+@keyframes color-flow {
+  0%, 100% { 
+    background-position: 0% 50%;
+    transform: translateX(0);
+  }
+  25% { 
+    background-position: 100% 0%;
+    transform: translateX(2px);
+  }
+  50% { 
+    background-position: 100% 100%;
+    transform: translateX(0);
+  }
+  75% { 
+    background-position: 0% 100%;
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  33% { background-position: 100% 0%; }
+  66% { background-position: 0% 100%; }
+}
+
 @layer components {
   /* Glass morphism card */
   .glass-card {
@@ -171,6 +197,31 @@
   .interactive:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-hover);
+  }
+  
+  /* Dynamic button animations */
+  .btn-flow {
+    background: var(--gradient-flow);
+    background-size: 300% 300%;
+    animation: color-flow 4s ease-in-out infinite;
+    transition: all 0.3s ease;
+  }
+  
+  .btn-flow:hover {
+    animation-duration: 2s;
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: var(--shadow-hover);
+  }
+  
+  .btn-gradient-shift {
+    background: var(--gradient-orb);
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease-in-out infinite;
+  }
+  
+  .btn-gradient-shift:hover {
+    animation-duration: 1.5s;
+    transform: translateY(-1px);
   }
 }
 
