@@ -323,33 +323,45 @@ export default function Home() {
                     <CardContent>
                       {post.body && <p className="text-foreground mb-4">{post.body}</p>}
                       
-                      {post.media_url && (
-                        <div className="rounded-xl overflow-hidden mb-4">
-                          {post.type === 'video' ? (
-                            <video
-                              src={post.media_url}
-                              controls
-                              className="w-full h-64 object-cover interactive"
-                              preload="metadata"
-                            />
-                          ) : post.type === 'music' ? (
-                            <audio
-                              src={post.media_url}
-                              controls
-                              className="w-full"
-                              preload="metadata"
-                            />
-                          ) : (
-                            <img
-                              src={post.media_url}
-                              alt="Post media"
-                              className="w-full h-64 object-cover interactive"
-                            />
-                          )}
+                      {post.media_url ? (
+                        <div className="flex gap-4 items-start">
+                          {/* Media Section - Half width, maintaining 16:9 aspect ratio */}
+                          <div className="flex-1 max-w-md">
+                            <div className="rounded-xl overflow-hidden aspect-video">
+                              {post.type === 'video' ? (
+                                <video
+                                  src={post.media_url}
+                                  controls
+                                  className="w-full h-full object-cover interactive"
+                                  preload="metadata"
+                                />
+                              ) : post.type === 'music' ? (
+                                <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                  <audio
+                                    src={post.media_url}
+                                    controls
+                                    className="w-full"
+                                    preload="metadata"
+                                  />
+                                </div>
+                              ) : (
+                                <img
+                                  src={post.media_url}
+                                  alt="Post media"
+                                  className="w-full h-full object-cover interactive"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Social Functions Section - Right side */}
+                          <div className="flex-1 min-w-0">
+                            <PostActions post={post} user={user} />
+                          </div>
                         </div>
+                      ) : (
+                        <PostActions post={post} user={user} />
                       )}
-
-                      <PostActions post={post} user={user} />
                     </CardContent>
                   </Card>
                 );
