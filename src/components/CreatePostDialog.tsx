@@ -106,7 +106,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           .from('profiles')
           .select('user_id')
           .limit(1)
-          .single();
+          .maybeSingle();
         
         if (demoProfile) {
           authorId = demoProfile.user_id;

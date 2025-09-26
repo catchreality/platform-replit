@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,9 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useFileUpload } from '@/hooks/useFileUpload';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const categories = [
   'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
@@ -19,6 +22,132 @@ export default function Create() {
   const [activeTab, setActiveTab] = useState('video');
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<Record<string, File>>({});
+  const [filePreviews, setFilePreviews] = useState<Record<string, string>>({});
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    category: '',
+    tags: '',
+    visibility: 'public',
+    monetization: 'free',
+    price: ''
+  });
+  
+  const { uploadFile, uploading } = useFileUpload();
+  const { toast } = useToast();
+
+  const handleFileSelect = (type: string, file: File) => {
+    setSelectedFiles(prev => ({ ...prev, [type]: file }));
+    
+    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setFilePreviews(prev => ({ ...prev, [type]: e.target?.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeFile = (type: string) => {
+    setSelectedFiles(prev => {
+      const newFiles = { ...prev };
+      delete newFiles[type];
+      return newFiles;
+    });
+    setFilePreviews(prev => {
+      const newPreviews = { ...prev };
+      delete newPreviews[type];
+      return newPreviews;
+    });
+  };
+
+  const handleUpload = async (type: 'video' | 'music') => {
+    const file = selectedFiles[type];
+    if (!file) {
+      toast({
+        title: "No file selected",
+        description: "Please select a file to upload",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const bucket = type === 'video' ? 'videos' : 'posts-media';
+      const allowedTypes = type === 'video' ? ['video/'] : ['audio/'];
+      const maxSize = type === 'video' ? 2000 : 200; // MB
+      
+      const result = await uploadFile(file, {
+        bucket,
+        folder: type,
+        allowedTypes,
+        maxSize
+      });
+
+      // Try to get authenticated user first
+      const { data: { user } } = await supabase.auth.getUser();
+      let authorId = user?.id;
+      
+      // If no authenticated user, try to get demo profile
+      if (!authorId) {
+        const { data: demoProfile } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .limit(1)
+          .maybeSingle();
+        
+        if (demoProfile) {
+          authorId = demoProfile.user_id;
+        } else {
+          throw new Error('No profile found. Please create a profile first.');
+        }
+      }
+
+      const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
+
+      const { error } = await supabase
+        .from('posts')
+        .insert({
+          author_id: authorId,
+          type,
+          body: formData.description,
+          media_url: result.url,
+          category: formData.category,
+          tags: tagsArray,
+          visibility: formData.visibility,
+          price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
+          subscription_required: formData.monetization === 'subscription'
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Upload successful!",
+        description: `Your ${type} has been uploaded and posted.`
+      });
+
+      // Reset form
+      setFormData({
+        title: '',
+        description: '',
+        category: '',
+        tags: '',
+        visibility: 'public',
+        monetization: 'free',
+        price: ''
+      });
+      removeFile(type);
+
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -59,31 +188,56 @@ export default function Create() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* File Upload */}
-              <div 
-                className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group"
-                onClick={() => document.getElementById('video-file-input')?.click()}
-              >
-                <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
-                <p className="text-muted-foreground mb-4">or click to browse files</p>
-                <Button className="bg-gradient-orb" type="button">
-                  Choose File
-                </Button>
-                <input
-                  id="video-file-input"
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      console.log('Video file selected:', file.name);
-                    }
-                  }}
-                />
-                <p className="text-xs text-muted-foreground mt-2">
-                  Supported formats: MP4, MOV, AVI • Max size: 2GB
-                </p>
+              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
+                {selectedFiles.video ? (
+                  <div className="relative">
+                    {filePreviews.video && (
+                      <video 
+                        src={filePreviews.video} 
+                        className="max-h-48 mx-auto rounded-lg mb-4" 
+                        controls
+                      />
+                    )}
+                    <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
+                      <span className="text-sm font-medium">{selectedFiles.video.name}</span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => removeFile('video')}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    className="cursor-pointer group"
+                    onClick={() => document.getElementById('video-file-input')?.click()}
+                  >
+                    <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
+                    <p className="text-muted-foreground mb-4">or click to browse files</p>
+                    <Button className="bg-gradient-orb" type="button">
+                      Choose File
+                    </Button>
+                    <input
+                      id="video-file-input"
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          handleFileSelect('video', file);
+                        }
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Supported formats: MP4, MOV, AVI • Max size: 2GB
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Video Details */}
@@ -91,12 +245,17 @@ export default function Create() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="video-title">Title</Label>
-                    <Input id="video-title" placeholder="Give your video a catchy title" />
+                    <Input 
+                      id="video-title" 
+                      placeholder="Give your video a catchy title"
+                      value={formData.title}
+                      onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    />
                   </div>
                   
                   <div>
                     <Label htmlFor="video-category">Category</Label>
-                    <Select>
+                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
@@ -112,7 +271,12 @@ export default function Create() {
 
                   <div>
                     <Label htmlFor="video-tags">Tags</Label>
-                    <Input id="video-tags" placeholder="Add tags separated by commas" />
+                    <Input 
+                      id="video-tags" 
+                      placeholder="Add tags separated by commas"
+                      value={formData.tags}
+                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                    />
                   </div>
                 </div>
 
@@ -123,6 +287,8 @@ export default function Create() {
                       id="video-description" 
                       placeholder="Describe your video..."
                       className="h-32"
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
                     />
                   </div>
                 </div>
@@ -181,7 +347,7 @@ export default function Create() {
                 <CardContent className="space-y-4">
                   <div>
                     <Label>Visibility</Label>
-                    <Select defaultValue="public">
+                    <Select value={formData.visibility} onValueChange={(value) => setFormData({...formData, visibility: value})}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue />
                       </SelectTrigger>
@@ -242,8 +408,12 @@ export default function Create() {
                 <Button variant="outline" className="glass-card border-border/50">
                   Save Draft
                 </Button>
-                <Button className="bg-gradient-orb">
-                  Upload Video
+                <Button 
+                  className="bg-gradient-orb" 
+                  onClick={() => handleUpload('video')}
+                  disabled={!selectedFiles.video || uploading}
+                >
+                  {uploading ? 'Uploading...' : 'Upload Video'}
                 </Button>
               </div>
             </CardContent>
@@ -261,31 +431,49 @@ export default function Create() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* File Upload */}
-              <div 
-                className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors cursor-pointer group"
-                onClick={() => document.getElementById('music-file-input')?.click()}
-              >
-                <Music className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                <h3 className="text-lg font-semibold mb-2">Drop your music file here</h3>
-                <p className="text-muted-foreground mb-4">or click to browse files</p>
-                <Button className="bg-gradient-orb" type="button">
-                  Choose File
-                </Button>
-                <input
-                  id="music-file-input"
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      console.log('Music file selected:', file.name);
-                    }
-                  }}
-                />
-                <p className="text-xs text-muted-foreground mt-2">
-                  Supported formats: MP3, WAV, FLAC • Max size: 200MB
-                </p>
+              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
+                {selectedFiles.music ? (
+                  <div className="relative">
+                    <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
+                      <span className="text-sm font-medium">{selectedFiles.music.name}</span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => removeFile('music')}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    className="cursor-pointer group"
+                    onClick={() => document.getElementById('music-file-input')?.click()}
+                  >
+                    <Music className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <h3 className="text-lg font-semibold mb-2">Drop your music file here</h3>
+                    <p className="text-muted-foreground mb-4">or click to browse files</p>
+                    <Button className="bg-gradient-orb" type="button">
+                      Choose File
+                    </Button>
+                    <input
+                      id="music-file-input"
+                      type="file"
+                      accept="audio/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          handleFileSelect('music', file);
+                        }
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Supported formats: MP3, WAV, FLAC • Max size: 200MB
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Music Details */}
@@ -345,8 +533,12 @@ export default function Create() {
                 <Button variant="outline" className="glass-card border-border/50">
                   Save Draft
                 </Button>
-                <Button className="bg-gradient-orb">
-                  Upload Music
+                <Button 
+                  className="bg-gradient-orb"
+                  onClick={() => handleUpload('music')}
+                  disabled={!selectedFiles.music || uploading}
+                >
+                  {uploading ? 'Uploading...' : 'Upload Music'}
                 </Button>
               </div>
             </CardContent>
