@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -329,20 +329,59 @@ export default function Home() {
                           <div className="flex-1 max-w-md">
                             <div className="rounded-xl overflow-hidden aspect-video">
                               {post.type === 'video' ? (
-                                <video
-                                  src={post.media_url}
-                                  controls
-                                  className="w-full h-full object-cover interactive"
-                                  preload="metadata"
-                                />
-                              ) : post.type === 'music' ? (
-                                <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
-                                  <audio
+                                post.thumbnail_url ? (
+                                  <div className="relative w-full h-full">
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Video thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                                      <Button
+                                        size="lg"
+                                        className="bg-white text-black hover:bg-white/90"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const container = e.currentTarget.parentElement?.parentElement;
+                                          if (container) {
+                                            container.innerHTML = `<video src="${post.media_url}" controls autoplay className="w-full h-full object-cover interactive" preload="metadata"></video>`;
+                                          }
+                                        }}
+                                      >
+                                        <Play className="h-6 w-6 mr-2" />
+                                        Play
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <video
                                     src={post.media_url}
                                     controls
-                                    className="w-full"
+                                    className="w-full h-full object-cover interactive"
                                     preload="metadata"
                                   />
+                                )
+                              ) : post.type === 'music' ? (
+                                <div className="w-full h-full relative">
+                                  {post.thumbnail_url ? (
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Music thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                      <Music className="h-16 w-16 text-white" />
+                                    </div>
+                                  )}
+                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                                    <audio
+                                      src={post.media_url}
+                                      controls
+                                      className="w-full"
+                                      preload="metadata"
+                                    />
+                                  </div>
                                 </div>
                               ) : (
                                 <img

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2 } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -789,6 +789,35 @@ export default function Create() {
                             {generating ? 'Generating...' : 'Generate'}
                           </Button>
                         </div>
+                      </div>
+
+                      {/* AI Remix Track */}
+                      <div className="space-y-3 mt-6">
+                        <h4 className="text-lg font-medium flex items-center space-x-2">
+                          <Zap className="h-5 w-5 text-accent" />
+                          <span>Remix Your Track</span>
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          Upload your track and AI will create unique remixes in different styles
+                        </p>
+                        <div className="flex space-x-2">
+                          <Input
+                            placeholder="Describe remix style (e.g., 'jazz fusion', 'electronic dance', 'lo-fi chill')"
+                            className="flex-1"
+                          />
+                          <Button 
+                            disabled={!selectedFiles.music}
+                            className="bg-gradient-to-r from-accent to-secondary"
+                          >
+                            <Zap className="h-4 w-4 mr-2" />
+                            Remix Track
+                          </Button>
+                        </div>
+                        {!selectedFiles.music && (
+                          <p className="text-xs text-muted-foreground">
+                            Upload an audio file first to enable AI remixing
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}

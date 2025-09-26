@@ -288,19 +288,26 @@ export default function Watch() {
                 return (
                 <Card key={post.id} className="glass-card glow-hover group cursor-pointer">
                   <div className="relative">
-                    {post.type === 'video' ? (
+                     {post.type === 'video' ? (
                       <div className="relative">
-                        <video
-                          src={post.media_url}
-                          className="w-full h-48 object-cover rounded-t-2xl"
-                          muted
-                          poster=""
-                          onLoadedMetadata={(e) => {
-                            // Set a poster frame from the video
-                            const video = e.currentTarget;
-                            video.currentTime = 1; // Seek to 1 second for poster
-                          }}
-                        />
+                        {post.thumbnail_url ? (
+                          <img
+                            src={post.thumbnail_url}
+                            alt="Video thumbnail"
+                            className="w-full h-48 object-cover rounded-t-2xl"
+                          />
+                        ) : (
+                          <video
+                            src={post.media_url}
+                            className="w-full h-48 object-cover rounded-t-2xl"
+                            muted
+                            poster=""
+                            onLoadedMetadata={(e) => {
+                              const video = e.currentTarget;
+                              video.currentTime = 1;
+                            }}
+                          />
+                        )}
                         
                         {/* Overlay */}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
@@ -310,34 +317,48 @@ export default function Watch() {
                               className="bg-white text-black hover:bg-white/90"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                const video = e.currentTarget.parentElement?.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
-                                if (video) {
-                                  if (video.paused) {
-                                    video.play();
-                                  } else {
-                                    video.pause();
-                                  }
+                                // Create and show video player
+                                const video = document.createElement('video');
+                                video.src = post.media_url;
+                                video.controls = true;
+                                video.autoplay = true;
+                                video.className = 'w-full h-48 object-cover rounded-t-2xl';
+                                
+                                const container = e.currentTarget.parentElement?.parentElement;
+                                if (container) {
+                                  container.innerHTML = '';
+                                  container.appendChild(video);
                                 }
                               }}
                             >
                               <Play className="h-6 w-6 mr-2" />
                               Play
                             </Button>
-                            <Button
-                              size="lg"
-                              className="bg-white text-black hover:bg-white/90"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const video = e.currentTarget.parentElement?.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
-                                if (video) {
-                                  video.requestFullscreen();
-                                }
-                              }}
-                            >
-                              <Maximize className="h-6 w-6 mr-2" />
-                              Fullscreen
-                            </Button>
                           </div>
+                        </div>
+                      </div>
+                    ) : post.type === 'music' ? (
+                      <div className="relative">
+                        {post.thumbnail_url ? (
+                          <img
+                            src={post.thumbnail_url}
+                            alt="Music thumbnail"
+                            className="w-full h-48 object-cover rounded-t-2xl"
+                          />
+                        ) : (
+                          <div className="w-full h-48 bg-gradient-orb rounded-t-2xl flex items-center justify-center">
+                            <Music className="h-16 w-16 text-white" />
+                          </div>
+                        )}
+                        
+                        {/* Audio Controls Overlay */}
+                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent rounded-b-2xl">
+                          <audio
+                            src={post.media_url}
+                            controls
+                            className="w-full"
+                            preload="metadata"
+                          />
                         </div>
                       </div>
                     ) : (
