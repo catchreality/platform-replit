@@ -128,6 +128,27 @@ export default function Create() {
         maxSize
       });
 
+      // Upload thumbnail if available
+      let thumbnailUrl = null;
+      if (thumbnailFile) {
+        try {
+          const thumbnailResult = await uploadFile(thumbnailFile, {
+            bucket: 'posts-media',
+            folder: 'thumbnails',
+            allowedTypes: ['image/'],
+            maxSize: 10 // MB
+          });
+          thumbnailUrl = thumbnailResult.url;
+        } catch (thumbnailError) {
+          console.warn('Thumbnail upload failed:', thumbnailError);
+          toast({
+            title: "Thumbnail upload failed",
+            description: "Content uploaded successfully but thumbnail failed to upload",
+            variant: "destructive"
+          });
+        }
+      }
+
       // Try to get authenticated user first
       const { data: { user } } = await supabase.auth.getUser();
       let authorId = user?.id;
@@ -168,6 +189,7 @@ export default function Create() {
           type: mediaType,
           body: formData.description,
           media_url: result.url,
+          thumbnail_url: thumbnailUrl,
           category: formData.category,
           tags: tagsArray,
           visibility: formData.visibility,
