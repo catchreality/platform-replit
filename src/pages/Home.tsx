@@ -178,7 +178,7 @@ export default function Home() {
           Welcome to Digital Self
         </h1>
         <p className="text-muted-foreground mb-4">
-          Discover, create, and connect in the digital frontier
+          the future of social entertainment
         </p>
         <div className="flex items-center space-x-4">
           <Link to="/auth">
@@ -336,10 +336,10 @@ export default function Home() {
                                       alt="Video thumbnail"
                                       className="w-full h-full object-cover"
                                     />
-                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-colors">
+                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center group-hover:bg-black/10 transition-colors">
                                       <Button
-                                        size="lg"
-                                        className="bg-white text-black hover:bg-white/90"
+                                        size="sm"
+                                        className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           const container = e.currentTarget.parentElement?.parentElement;
@@ -348,7 +348,7 @@ export default function Home() {
                                           }
                                         }}
                                       >
-                                        <Play className="h-6 w-6 mr-2" />
+                                        <Play className="h-3 w-3 mr-1" />
                                         Play
                                       </Button>
                                     </div>
@@ -374,11 +374,12 @@ export default function Home() {
                                       <Music className="h-16 w-16 text-white" />
                                     </div>
                                   )}
-                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent">
                                     <audio
                                       src={post.media_url}
                                       controls
-                                      className="w-full"
+                                      className="w-full opacity-80"
+                                      style={{ filter: 'opacity(0.8)' }}
                                       preload="metadata"
                                     />
                                   </div>

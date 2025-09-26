@@ -309,12 +309,12 @@ export default function Watch() {
                           />
                         )}
                         
-                        {/* Overlay */}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
-                          <div className="flex space-x-2">
+                        {/* Video Controls Overlay */}
+                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
+                          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
                             <Button 
-                              size="lg" 
-                              className="bg-white text-black hover:bg-white/90"
+                              size="sm" 
+                              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 // Create and show video player
@@ -324,15 +324,25 @@ export default function Watch() {
                                 video.autoplay = true;
                                 video.className = 'w-full h-48 object-cover rounded-t-2xl';
                                 
-                                const container = e.currentTarget.parentElement?.parentElement;
+                                const container = e.currentTarget.parentElement?.parentElement?.parentElement;
                                 if (container) {
                                   container.innerHTML = '';
                                   container.appendChild(video);
                                 }
                               }}
                             >
-                              <Play className="h-6 w-6 mr-2" />
+                              <Play className="h-3 w-3 mr-1" />
                               Play
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Fullscreen functionality would go here
+                              }}
+                            >
+                              <Maximize className="h-3 w-3" />
                             </Button>
                           </div>
                         </div>
@@ -352,11 +362,12 @@ export default function Watch() {
                         )}
                         
                         {/* Audio Controls Overlay */}
-                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent rounded-b-2xl">
+                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl">
                           <audio
                             src={post.media_url}
                             controls
-                            className="w-full"
+                            className="w-full opacity-80"
+                            style={{ filter: 'opacity(0.8)' }}
                             preload="metadata"
                           />
                         </div>
