@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star } from 'lucide-react';
+import MapboxMap from '@/components/MapboxMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -248,39 +249,18 @@ export default function Spatial() {
         <div className="flex-1">
           {mapView === 'map' ? (
             /* Map View */
-            <Card className="glass-card h-[600px]">
-              <div 
-                ref={mapContainerRef}
-                className="w-full h-full rounded-2xl bg-gradient-to-br from-muted/50 to-muted/30 flex items-center justify-center relative overflow-hidden"
-              >
-                <div className="text-center">
-                  <Globe className="h-16 w-16 mx-auto mb-4 text-primary animate-pulse" />
-                  <h3 className="text-xl font-semibold mb-2">Interactive Map</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Spatial content visualization requires MapLibre integration
-                  </p>
-                  <Badge variant="outline" className="bg-muted/50">
-                    Connect backend to enable maps
-                  </Badge>
-                </div>
-                
-                {/* Mock Map Pins */}
-                <div className="absolute inset-0 pointer-events-none">
-                  <div className="absolute top-1/4 left-1/3 transform -translate-x-1/2 -translate-y-1/2">
-                    <div className="w-6 h-6 bg-primary rounded-full animate-ping" />
-                    <div className="w-6 h-6 bg-primary rounded-full absolute top-0 left-0" />
-                  </div>
-                  <div className="absolute top-2/3 right-1/4 transform -translate-x-1/2 -translate-y-1/2">
-                    <div className="w-6 h-6 bg-accent rounded-full animate-ping" />
-                    <div className="w-6 h-6 bg-accent rounded-full absolute top-0 left-0" />
-                  </div>
-                  <div className="absolute bottom-1/4 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                    <div className="w-6 h-6 bg-secondary rounded-full animate-ping" />
-                    <div className="w-6 h-6 bg-secondary rounded-full absolute top-0 left-0" />
-                  </div>
-                </div>
-              </div>
-            </Card>
+            <MapboxMap 
+              markers={spatialContent.map(content => ({
+                id: content.id.toString(),
+                lat: content.location.lat,
+                lng: content.location.lng,
+                title: content.title,
+                color: '#0EA5E9' // Cool blue color
+              }))}
+              onLocationSelect={(lat, lng) => {
+                console.log('Selected location:', lat, lng);
+              }}
+            />
           ) : (
             /* 3D Room View */
             <Card className="glass-card h-[600px]">
