@@ -204,6 +204,7 @@ export type Database = {
           scheduled_at: string | null
           subscription_required: boolean | null
           tags: string[] | null
+          thumbnail_url: string | null
           type: string
           updated_at: string
           visibility: string
@@ -225,6 +226,7 @@ export type Database = {
           scheduled_at?: string | null
           subscription_required?: boolean | null
           tags?: string[] | null
+          thumbnail_url?: string | null
           type: string
           updated_at?: string
           visibility?: string
@@ -246,6 +248,7 @@ export type Database = {
           scheduled_at?: string | null
           subscription_required?: boolean | null
           tags?: string[] | null
+          thumbnail_url?: string | null
           type?: string
           updated_at?: string
           visibility?: string
