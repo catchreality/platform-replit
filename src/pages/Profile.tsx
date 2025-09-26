@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import CreateProfileDialog from '@/components/CreateProfileDialog';
 import CreatePostDialog from '@/components/CreatePostDialog';
 import EditPostDialog from '@/components/EditPostDialog';
+import FollowButton from '@/components/FollowButton';
 
 // Mock user data
 const user = {
@@ -76,6 +77,8 @@ export default function Profile() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { handle } = useParams();
@@ -133,6 +136,7 @@ export default function Profile() {
       if (data) {
         setProfile(data);
         await loadUserPosts(userId);
+        await loadFollowCounts(userId);
       } else if (error && error.code !== 'PGRST116') {
         console.error('Error loading profile:', error);
       }
@@ -154,6 +158,7 @@ export default function Profile() {
       if (data) {
         setProfile(data);
         await loadUserPosts(data.user_id);
+        await loadFollowCounts(data.user_id);
       }
     } catch (error) {
       console.error('Error loading profile by handle:', error);
@@ -184,6 +189,23 @@ export default function Profile() {
     if (data) {
       setUserPosts(data);
     }
+  };
+
+  const loadFollowCounts = async (userId: string) => {
+    // Get follower count
+    const { data: followers } = await supabase
+      .from('follows')
+      .select('id')
+      .eq('following_id', userId);
+    
+    // Get following count
+    const { data: following } = await supabase
+      .from('follows')
+      .select('id')
+      .eq('follower_id', userId);
+    
+    setFollowerCount(followers?.length || 0);
+    setFollowingCount(following?.length || 0);
   };
 
   const handleProfileCreated = async (newProfile: any) => {
@@ -606,10 +628,12 @@ export default function Profile() {
                 </DialogContent>
               </Dialog>
               
-              <Button className="bg-gradient-orb text-primary-foreground">
-                <UserPlus className="h-4 w-4 mr-2" />
-                Follow
-              </Button>
+              <FollowButton 
+                targetUserId={profile.user_id} 
+                currentUser={user}
+                variant="default"
+                className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90"
+              />
               
               <Button variant="outline" className="glass-card border-border/50">
                 <MessageCircle className="h-4 w-4" />
@@ -649,11 +673,11 @@ export default function Profile() {
                 <div className="text-sm text-muted-foreground">Posts</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">0</div>
+                <div className="font-bold text-lg">{formatNumber(followerCount)}</div>
                 <div className="text-sm text-muted-foreground">Followers</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">0</div>
+                <div className="font-bold text-lg">{formatNumber(followingCount)}</div>
                 <div className="text-sm text-muted-foreground">Following</div>
               </div>
               <div className="text-center">
