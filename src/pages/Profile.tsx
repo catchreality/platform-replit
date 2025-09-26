@@ -103,19 +103,20 @@ export default function Profile() {
       setUser(session?.user ?? null);
     });
 
-    // Check for existing session
+    // Check for existing session and load appropriate profile
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       
-      // Load profile based on handle parameter or current user
+      // Always prioritize handle parameter if present
       if (handle) {
-        // Load profile by handle for public viewing
+        // Load specific user's profile by handle
         loadProfileByHandle(handle);
       } else if (session?.user) {
-        // No handle specified, load current user's profile
+        // No handle specified, load current user's own profile
         loadUserProfile(session.user.id);
       } else {
+        // No session and no handle - show empty state
         setLoading(false);
       }
     });

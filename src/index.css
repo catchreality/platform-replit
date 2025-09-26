@@ -6,14 +6,14 @@
 
 @layer base {
   :root {
-    /* Base colors - Dark theme default */
-    --background: 0 0% 4%;
+    /* Base colors - Dark theme with texture */
+    --background: 0 0% 8%;
     --foreground: 0 0% 98%;
     
-    --card: 0 0% 6%;
+    --card: 0 0% 10%;
     --card-foreground: 0 0% 98%;
     
-    --popover: 0 0% 6%;
+    --popover: 0 0% 10%;
     --popover-foreground: 0 0% 98%;
     
     /* Holographic Primary - Cyan */
@@ -25,7 +25,7 @@
     --secondary-foreground: 0 0% 98%;
     
     /* Muted tones */
-    --muted: 0 0% 10%;
+    --muted: 0 0% 14%;
     --muted-foreground: 0 0% 60%;
     
     /* Accent - Magenta */
@@ -35,19 +35,19 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     
-    --border: 0 0% 15%;
-    --input: 0 0% 8%;
+    --border: 0 0% 18%;
+    --input: 0 0% 12%;
     --ring: 180 100% 60%;
     
     --radius: 1rem;
     
     /* Holographic gradients */
     --gradient-orb: linear-gradient(135deg, hsl(180 100% 60%), hsl(320 100% 70%), hsl(270 100% 70%), hsl(30 100% 60%));
-    --gradient-subtle: linear-gradient(135deg, hsl(0 0% 6%) 0%, hsl(0 0% 8%) 100%);
-    --gradient-hover: linear-gradient(135deg, hsl(0 0% 8%) 0%, hsl(0 0% 12%) 100%);
+    --gradient-subtle: linear-gradient(135deg, hsl(0 0% 10%) 0%, hsl(0 0% 12%) 100%);
+    --gradient-hover: linear-gradient(135deg, hsl(0 0% 12%) 0%, hsl(0 0% 16%) 100%);
     
     /* Glass morphism */
-    --glass-bg: hsla(0, 0%, 10%, 0.8);
+    --glass-bg: hsla(0, 0%, 12%, 0.85);
     --glass-border: hsla(0, 0%, 100%, 0.1);
     
     /* Shadows */
@@ -65,15 +65,15 @@
   }
 
   .light {
-    --background: 0 0% 98%;
+    --background: 0 0% 95%;
     --foreground: 0 0% 4%;
-    --card: 0 0% 100%;
+    --card: 0 0% 98%;
     --card-foreground: 0 0% 4%;
-    --muted: 0 0% 94%;
+    --muted: 0 0% 90%;
     --muted-foreground: 0 0% 40%;
-    --border: 0 0% 90%;
-    --input: 0 0% 96%;
-    --glass-bg: hsla(0, 0%, 100%, 0.8);
+    --border: 0 0% 85%;
+    --input: 0 0% 92%;
+    --glass-bg: hsla(0, 0%, 98%, 0.85);
     --glass-border: hsla(0, 0%, 0%, 0.1);
     --shadow-card: 0 8px 32px hsla(0, 0%, 0%, 0.1);
   }
@@ -88,8 +88,21 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    background-image: radial-gradient(circle at 20% 80%, hsla(180, 100%, 60%, 0.1) 0%, transparent 50%),
-                      radial-gradient(circle at 80% 20%, hsla(320, 100%, 70%, 0.1) 0%, transparent 50%);
+    background-image: 
+      radial-gradient(circle at 20% 80%, hsla(180, 100%, 60%, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsla(320, 100%, 70%, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsla(270, 100%, 70%, 0.05) 0%, transparent 40%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23ffffff' fill-opacity='0.02' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
+    background-size: auto, auto, auto, 40px 40px;
+  }
+  
+  .light body {
+    background-image: 
+      radial-gradient(circle at 20% 80%, hsla(180, 100%, 60%, 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsla(320, 100%, 70%, 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsla(270, 100%, 70%, 0.03) 0%, transparent 40%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23000000' fill-opacity='0.02' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
+    background-size: auto, auto, auto, 40px 40px;
   }
   
   /* Custom scrollbar */
