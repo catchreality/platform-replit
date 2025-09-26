@@ -70,27 +70,33 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
     setLoading(true);
 
     try {
-      // Generate a demo user ID for profile creation
-      const demoUserId = crypto.randomUUID();
+      // Get the current authenticated user
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        throw new Error('You must be logged in to create a profile');
+      }
+      
+      const userId = user.id;
 
       let avatarUrl = null;
       let bannerUrl = null;
 
       // Upload avatar if selected
       if (avatarFile) {
-        const avatarPath = `${demoUserId}/avatar-${Date.now()}.${avatarFile.name.split('.').pop()}`;
+        const avatarPath = `${userId}/avatar-${Date.now()}.${avatarFile.name.split('.').pop()}`;
         avatarUrl = await uploadFile(avatarFile, 'avatars', avatarPath);
       }
 
       // Upload banner if selected
       if (bannerFile) {
-        const bannerPath = `${demoUserId}/banner-${Date.now()}.${bannerFile.name.split('.').pop()}`;
+        const bannerPath = `${userId}/banner-${Date.now()}.${bannerFile.name.split('.').pop()}`;
         bannerUrl = await uploadFile(bannerFile, 'banners', bannerPath);
       }
 
       // Create profile data
       const profileData = {
-        user_id: demoUserId,
+        user_id: userId,
         handle: formData.handle,
         display_name: formData.displayName,
         bio: formData.bio,
