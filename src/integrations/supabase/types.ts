@@ -20,6 +20,7 @@ export type Database = {
           body: string | null
           category: string | null
           comment_count: number | null
+          content_type: string | null
           created_at: string
           duration_seconds: number | null
           embed_url: string | null
@@ -40,6 +41,7 @@ export type Database = {
           body?: string | null
           category?: string | null
           comment_count?: number | null
+          content_type?: string | null
           created_at?: string
           duration_seconds?: number | null
           embed_url?: string | null
@@ -60,6 +62,7 @@ export type Database = {
           body?: string | null
           category?: string | null
           comment_count?: number | null
+          content_type?: string | null
           created_at?: string
           duration_seconds?: number | null
           embed_url?: string | null

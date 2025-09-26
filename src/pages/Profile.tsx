@@ -1,5 +1,8 @@
+import { formatDistanceToNow } from 'date-fns';
 import { useState, useEffect } from 'react';
-import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal, Plus, Edit, Trash, Music } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,7 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import CreateProfileDialog from '@/components/CreateProfileDialog';
@@ -790,108 +792,150 @@ export default function Profile() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="channel" className="mt-6 space-y-6">
-          {/* Channel Header */}
-          <Card className="glass-card glow-hover">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-xl font-bold">{profile?.display_name || profile?.handle}'s Channel</h3>
-                  <p className="text-muted-foreground">
-                    {userPosts.some(post => post.subscription_required) ? 'Premium Channel' : 'Free Channel'}
-                    {userPosts.some(post => post.price_cents > 0) && ' • Pay-per-view content available'}
-                  </p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button 
-                    variant={isSubscribed ? "outline" : "default"}
-                    className={isSubscribed ? "glass-card border-border/50" : "bg-gradient-orb"}
-                    onClick={() => setIsSubscribed(!isSubscribed)}
-                  >
-                    {isSubscribed ? 'Subscribed' : 'Subscribe'}
-                  </Button>
-                  <Button variant="outline" className="glass-card border-border/50">
-                    ♥ Like
-                  </Button>
-                </div>
+        <TabsContent value="channel" className="space-y-6">
+          <div className="text-center">
+            <div className="flex items-center justify-center space-x-4 mb-6">
+              <Button 
+                variant="default" 
+                size="lg"
+                className="bg-gradient-orb px-8"
+              >
+                <Heart className="h-4 w-4 mr-2" />
+                Like Channel
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg"
+                className="border-primary/20 hover:bg-primary/10"
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                Subscribe
+              </Button>
+            </div>
+            
+            <div className="glass-card p-6 max-w-md mx-auto mb-8">
+              <h3 className="font-semibold mb-2">Channel Type</h3>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                {userPosts.some(post => post.subscription_required) ? (
+                  <>
+                    <p>Subscription Channel</p>
+                    <p>Cost: ${Math.max(...userPosts.filter(post => post.subscription_required).map(post => post.price_cents || 0)) / 100}/month</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Free Channel</p>
+                    <p>No subscription required</p>
+                  </>
+                )}
               </div>
-              
-              {/* Pricing Info */}
-              {(userPosts.some(post => post.subscription_required) || userPosts.some(post => post.price_cents > 0)) && (
-                <div className="border-t border-border/30 pt-4">
-                  <h4 className="font-medium mb-2">Channel Pricing</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {userPosts.some(post => post.subscription_required) && (
-                      <Badge className="bg-secondary text-secondary-foreground">
-                        Subscription Content Available
-                      </Badge>
-                    )}
-                    {userPosts.some(post => post.price_cents > 0) && (
-                      <Badge className="bg-accent text-accent-foreground">
-                        Pay-per-view from ${Math.min(...userPosts.filter(p => p.price_cents > 0).map(p => p.price_cents / 100)).toFixed(2)}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Channel Videos */}
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Videos</h4>
-            {userPosts.filter(post => post.type === 'video').length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {userPosts.filter(post => post.type === 'video').map((post) => (
-                  <Card key={post.id} className="glass-card glow-hover">
-                    <CardContent className="p-0">
-                      <div className="rounded-xl overflow-hidden">
-                        <video
-                          src={post.media_url}
-                          className="w-full aspect-video object-cover"
-                          controls
-                        />
+            {/* Channel Content Tabs */}
+            <Tabs defaultValue="video" className="w-full">
+              <TabsList className="glass-card w-full max-w-md mx-auto mb-6">
+                <TabsTrigger value="video" className="flex-1">
+                  <Video className="h-4 w-4 mr-2" />
+                  Video
+                </TabsTrigger>
+                <TabsTrigger value="music" className="flex-1">
+                  <Music className="h-4 w-4 mr-2" />
+                  Music
+                </TabsTrigger>
+                <TabsTrigger value="immersive" className="flex-1">
+                  <Zap className="h-4 w-4 mr-2" />
+                  Immersive
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="video">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {userPosts.filter(post => post.content_type === 'video').map((post) => (
+                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                      <div className="aspect-video bg-muted relative">
+                        {post.media_url ? (
+                          <video 
+                            src={post.media_url} 
+                            className="w-full h-full object-cover"
+                            controls={false}
+                          />
+                        ) : (
+                          <div className="flex items-center justify-center h-full">
+                            <Play className="h-12 w-12 text-primary" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                          <Play className="h-8 w-8 text-white" />
+                        </div>
                       </div>
                       <div className="p-4">
-                        <h5 className="font-medium mb-2">{post.body || 'Untitled Video'}</h5>
-                        <div className="flex items-center justify-between text-sm text-muted-foreground mb-3">
-                          <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                          <div className="flex items-center space-x-4">
-                            <span>{formatNumber(post.like_count)} likes</span>
-                            <span>{formatNumber(post.comment_count)} comments</span>
-                          </div>
+                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(post.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="music">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {userPosts.filter(post => post.content_type === 'music').map((post) => (
+                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                      <div className="aspect-video bg-muted relative">
+                        <div className="flex items-center justify-center h-full">
+                          <Music className="h-12 w-12 text-primary" />
                         </div>
-                        {(post.price_cents > 0 || post.subscription_required) && (
-                          <div className="flex flex-wrap gap-1 mb-3">
-                            {post.price_cents > 0 && (
-                              <Badge className="bg-accent text-accent-foreground text-xs">
-                                ${(post.price_cents / 100).toFixed(2)}
-                              </Badge>
-                            )}
-                            {post.subscription_required && (
-                              <Badge className="bg-secondary text-secondary-foreground text-xs">
-                                Premium
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-                        {post.category && (
-                          <Badge variant="outline" className="text-xs">
-                            {post.category}
-                          </Badge>
+                        {post.media_url && (
+                          <audio 
+                            src={post.media_url} 
+                            className="absolute bottom-2 left-2 right-2 h-8"
+                            controls
+                          />
                         )}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <Card className="glass-card text-center py-8">
-                <CardContent>
-                  <p className="text-muted-foreground">No videos uploaded yet</p>
-                </CardContent>
-              </Card>
-            )}
+                      <div className="p-4">
+                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(post.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="immersive">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {userPosts.filter(post => post.content_type === 'immersive').map((post) => (
+                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                      <div className="aspect-video bg-muted relative">
+                        {post.media_url ? (
+                          <video 
+                            src={post.media_url} 
+                            className="w-full h-full object-cover"
+                            controls={false}
+                          />
+                        ) : (
+                          <div className="flex items-center justify-center h-full">
+                            <Zap className="h-12 w-12 text-primary" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                          <Zap className="h-8 w-8 text-white" />
+                        </div>
+                      </div>
+                      <div className="p-4">
+                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(post.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </TabsContent>
       </Tabs>

@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Home, User, Play, Plus, Globe, Bell, Search, Menu, X } from 'lucide-react';
+import { Search, Bell, Home, User, Play, PlusCircle, Zap, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import digitalSelfLogo from '@/assets/digitalself-logo.png';
+import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import logo from '@/assets/digitalself-logo.png';
 
 const navigation = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Watch', href: '/watch', icon: Play },
-  { name: 'Create', href: '/create', icon: Plus },
-  { name: 'Spatial', href: '/spatial', icon: Globe },
+  { name: 'Create', href: '/create', icon: PlusCircle },
+  { name: 'Spatial', href: '/spatial', icon: Zap },
 ];
 
 interface LayoutProps {
@@ -36,7 +36,7 @@ export default function Layout({ children }: LayoutProps) {
             {/* Logo */}
             <Link to="/" className="flex items-center space-x-3 interactive">
               <img 
-                src={digitalSelfLogo} 
+                src={logo} 
                 alt="Digital Self" 
                 className="h-8 w-auto"
               />
@@ -78,12 +78,12 @@ export default function Layout({ children }: LayoutProps) {
                 />
               </div>
 
+              {/* Theme Toggle */}
+              <ThemeToggle />
+
               {/* Notifications */}
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-4 w-4" />
-                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center bg-accent text-accent-foreground text-xs">
-                  3
-                </Badge>
               </Button>
 
               {/* Mobile menu button */}
@@ -93,7 +93,7 @@ export default function Layout({ children }: LayoutProps) {
                 className="md:hidden"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               >
-                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
               </Button>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="text-center">
             <div className="flex items-center justify-center space-x-3 mb-4">
               <img 
-                src={digitalSelfLogo} 
+                src={logo} 
                 alt="Digital Self" 
                 className="h-6 w-auto"
               />

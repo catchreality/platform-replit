@@ -122,6 +122,20 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
 
       const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
 
+      // Determine content type based on media file or activeTab
+      let contentType = 'text';
+      if (mediaFile) {
+        if (mediaFile.type.startsWith('video/')) {
+          contentType = 'video';
+        } else if (mediaFile.type.startsWith('audio/')) {
+          contentType = 'music';
+        } else if (mediaFile.type.startsWith('image/')) {
+          contentType = 'image';
+        }
+      } else if (activeTab !== 'text') {
+        contentType = activeTab;
+      }
+
       const { error } = await supabase
         .from('posts')
         .insert({
@@ -132,7 +146,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           embed_url: formData.embedUrl || null,
           category: formData.category,
           tags: tagsArray,
-          visibility: formData.visibility
+          visibility: formData.visibility,
+          content_type: contentType
         });
 
       if (error) throw error;

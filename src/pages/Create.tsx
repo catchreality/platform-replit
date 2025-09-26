@@ -107,18 +107,31 @@ export default function Create() {
 
       const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
 
+      // Determine media type and content type
+      let mediaType = 'other';
+      let contentType = 'video'; // default for Create page uploads
+      
+      if (file.type.startsWith('video/')) {
+        mediaType = 'video';
+        contentType = 'video';
+      } else if (file.type.startsWith('audio/')) {
+        mediaType = 'music';
+        contentType = 'music';
+      }
+
       const { error } = await supabase
         .from('posts')
         .insert({
           author_id: authorId,
-          type,
+          type: mediaType,
           body: formData.description,
           media_url: result.url,
           category: formData.category,
           tags: tagsArray,
           visibility: formData.visibility,
           price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
-          subscription_required: formData.monetization === 'subscription'
+          subscription_required: formData.monetization === 'subscription',
+          content_type: contentType
         });
 
       if (error) throw error;
