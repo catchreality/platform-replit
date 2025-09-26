@@ -101,16 +101,6 @@ export default function Profile() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        // User is authenticated, load their profile
-        setTimeout(() => {
-          loadUserProfile(session.user.id);
-        }, 0);
-      } else if (!handle) {
-        // No user and no specific handle requested
-        setLoading(false);
-      }
     });
 
     // Check for existing session
@@ -118,11 +108,13 @@ export default function Profile() {
       setSession(session);
       setUser(session?.user ?? null);
       
-      if (session?.user) {
-        loadUserProfile(session.user.id);
-      } else if (handle) {
+      // Load profile based on handle parameter or current user
+      if (handle) {
         // Load profile by handle for public viewing
         loadProfileByHandle(handle);
+      } else if (session?.user) {
+        // No handle specified, load current user's profile
+        loadUserProfile(session.user.id);
       } else {
         setLoading(false);
       }
