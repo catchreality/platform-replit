@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Play, Filter, Clock, Star, Users, Lock, Crown, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -9,6 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
+import type { User, Session } from '@supabase/supabase-js';
+import PostActions from '@/components/PostActions';
+import FollowButton from '@/components/FollowButton';
 
 // Mock video data
 const videos = [
@@ -77,9 +81,25 @@ export default function Watch() {
   const [posts, setPosts] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
+    // Set up auth listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
     loadPosts();
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const loadPosts = async () => {
@@ -269,25 +289,46 @@ export default function Watch() {
                 <Card key={post.id} className="glass-card glow-hover group cursor-pointer">
                   <div className="relative">
                     {post.type === 'video' ? (
-                      <video
-                        src={post.media_url}
-                        className="w-full h-48 object-cover rounded-t-2xl"
-                        muted
-                        poster=""
-                      />
+                      <div className="relative">
+                        <video
+                          src={post.media_url}
+                          className="w-full h-48 object-cover rounded-t-2xl"
+                          muted
+                          poster=""
+                          onLoadedMetadata={(e) => {
+                            // Set a poster frame from the video
+                            const video = e.currentTarget;
+                            video.currentTime = 1; // Seek to 1 second for poster
+                          }}
+                        />
+                        
+                        {/* Overlay */}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
+                          <Button 
+                            size="lg" 
+                            className="bg-white text-black hover:bg-white/90"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const video = e.currentTarget.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
+                              if (video) {
+                                if (video.paused) {
+                                  video.play();
+                                } else {
+                                  video.pause();
+                                }
+                              }
+                            }}
+                          >
+                            <Play className="h-6 w-6 mr-2" />
+                            Play
+                          </Button>
+                        </div>
+                      </div>
                     ) : (
                       <div className="w-full h-48 bg-gradient-orb rounded-t-2xl flex items-center justify-center">
                         <Music className="h-16 w-16 text-white" />
                       </div>
                     )}
-                    
-                    {/* Overlay */}
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
-                      <Button size="lg" className="bg-white text-black hover:bg-white/90">
-                        <Play className="h-6 w-6 mr-2" />
-                        Play
-                      </Button>
-                    </div>
 
                     {/* Price/Subscription indicators */}
                     {post.price_cents > 0 && (
@@ -310,19 +351,29 @@ export default function Watch() {
                     </h3>
                     
                     <div className="flex items-center space-x-2 mb-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
-                        <AvatarFallback className="text-xs">
-                          {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-sm font-medium">{profile.display_name || profile.handle}</span>
+                      <Link to={`/profile/${profile.handle}`}>
+                        <Avatar className="h-6 w-6 cursor-pointer">
+                          <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                          <AvatarFallback className="text-xs">
+                            {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                      </Link>
+                      <Link to={`/profile/${profile.handle}`} className="hover:underline">
+                        <span className="text-sm font-medium">{profile.display_name || profile.handle}</span>
+                      </Link>
                       {profile.is_verified && (
                         <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
                       )}
+                      <FollowButton 
+                        targetUserId={profile.user_id} 
+                        currentUser={user}
+                        variant="ghost"
+                        size="sm"
+                      />
                     </div>
 
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-2">
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1">
                           <Users className="h-3 w-3" />
@@ -336,10 +387,12 @@ export default function Watch() {
                     </div>
 
                     {post.category && (
-                      <Badge variant="outline" className="mt-2 text-xs">
+                      <Badge variant="outline" className="text-xs mb-2">
                         {post.category}
                       </Badge>
                     )}
+
+                    <PostActions post={post} user={user} />
                   </CardContent>
                 </Card>
                 );

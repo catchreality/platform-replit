@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { supabase } from '@/integrations/supabase/client';
+import type { User, Session } from '@supabase/supabase-js';
+import PostActions from '@/components/PostActions';
+import FollowButton from '@/components/FollowButton';
 
 // Mock data for the feed
 const feedPosts = [
@@ -74,12 +78,96 @@ const trendingTopics = [
 export default function Home() {
   const [activeTab, setActiveTab] = useState('for-you');
   const [sortBy, setSortBy] = useState('recent');
+  const [posts, setPosts] = useState<any[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
       return (num / 1000).toFixed(1) + 'k';
     }
     return num.toString();
+  };
+
+  useEffect(() => {
+    // Set up auth listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
+    // Load posts
+    loadPosts();
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    loadPosts();
+  }, [sortBy]);
+
+  const loadPosts = async () => {
+    try {
+      setLoading(true);
+      
+      let query = supabase
+        .from('posts')
+        .select('*')
+        .eq('visibility', 'public');
+
+      // Apply sorting
+      switch (sortBy) {
+        case 'popular':
+          query = query.order('like_count', { ascending: false });
+          break;
+        case 'trending':
+          // For trending, we could use a combination of recent + engagement
+          query = query
+            .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+            .order('like_count', { ascending: false });
+          break;
+        case 'recent':
+        default:
+          query = query.order('created_at', { ascending: false });
+          break;
+      }
+
+      const { data: postsData, error: postsError } = await query.limit(20);
+
+      if (postsError) throw postsError;
+
+      // Get unique author IDs
+      const authorIds = [...new Set(postsData?.map(post => post.author_id) || [])];
+      
+      // Fetch profiles for these authors
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('user_id', authorIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create profiles lookup
+      const profilesLookup = profilesData?.reduce((acc, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {} as Record<string, any>) || {};
+
+      setPosts(postsData || []);
+      setProfiles(profilesLookup);
+    } catch (error) {
+      console.error('Error loading posts:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -166,68 +254,107 @@ export default function Home() {
             </Card>
 
             {/* Feed Posts */}
-            {feedPosts.map((post) => (
-              <Card key={post.id} className="glass-card glow-hover">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage src={post.author.avatar} alt={post.author.name} />
-                        <AvatarFallback>{post.author.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <h4 className="font-semibold">{post.author.name}</h4>
-                          {post.author.verified && (
-                            <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
-                          )}
-                        </div>
-                        <p className="text-sm text-muted-foreground">{post.author.handle} • {post.timestamp}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline" className="text-xs">
-                        {post.category}
-                      </Badge>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
+            {loading ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Loading posts...</p>
+              </div>
+            ) : posts.length === 0 ? (
+              <Card className="glass-card text-center py-12">
                 <CardContent>
-                  <p className="text-foreground mb-4">{post.content}</p>
-                  
-                  {post.media && (
-                    <div className="rounded-xl overflow-hidden mb-4">
-                      <img
-                        src={post.media}
-                        alt="Post media"
-                        className="w-full h-64 object-cover interactive"
-                      />
-                    </div>
-                  )}
-
-                  {/* Post Actions */}
-                  <div className="flex items-center justify-between pt-4 border-t border-border/30">
-                    <div className="flex items-center space-x-6">
-                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500 transition-colors">
-                        <Heart className="h-4 w-4 mr-2" />
-                        {formatNumber(post.likes)}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary transition-colors">
-                        <MessageCircle className="h-4 w-4 mr-2" />
-                        {formatNumber(post.comments)}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-secondary transition-colors">
-                        <Share className="h-4 w-4 mr-2" />
-                        {formatNumber(post.shares)}
-                      </Button>
-                    </div>
-                  </div>
+                  <p className="text-muted-foreground mb-4">No posts found</p>
+                  <p className="text-sm text-muted-foreground">Be the first to create some content!</p>
+                  <Link to="/profile">
+                    <Button className="mt-4 bg-gradient-orb">
+                      Create Your First Post
+                    </Button>
+                  </Link>
                 </CardContent>
               </Card>
-            ))}
+            ) : (
+              posts.map((post) => {
+                const profile = profiles[post.author_id];
+                if (!profile) return null;
+
+                return (
+                  <Card key={post.id} className="glass-card glow-hover">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center space-x-3">
+                          <Link to={`/profile/${profile.handle}`}>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                              <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                              <AvatarFallback>
+                                {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <Link to={`/profile/${profile.handle}`} className="hover:underline">
+                                <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
+                              </Link>
+                              {profile.is_verified && (
+                                <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                              )}
+                              <FollowButton 
+                                targetUserId={profile.user_id} 
+                                currentUser={user}
+                                variant="ghost"
+                                size="sm"
+                              />
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              @{profile.handle} • {new Date(post.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          {post.category && (
+                            <Badge variant="outline" className="text-xs">
+                              {post.category}
+                            </Badge>
+                          )}
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {post.body && <p className="text-foreground mb-4">{post.body}</p>}
+                      
+                      {post.media_url && (
+                        <div className="rounded-xl overflow-hidden mb-4">
+                          {post.type === 'video' ? (
+                            <video
+                              src={post.media_url}
+                              controls
+                              className="w-full h-64 object-cover interactive"
+                              preload="metadata"
+                            />
+                          ) : post.type === 'music' ? (
+                            <audio
+                              src={post.media_url}
+                              controls
+                              className="w-full"
+                              preload="metadata"
+                            />
+                          ) : (
+                            <img
+                              src={post.media_url}
+                              alt="Post media"
+                              className="w-full h-64 object-cover interactive"
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      <PostActions post={post} user={user} />
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
           </TabsContent>
 
           <TabsContent value="following" className="space-y-6">
