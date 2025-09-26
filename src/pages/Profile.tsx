@@ -84,6 +84,7 @@ export default function Profile() {
   const [followingUsers, setFollowingUsers] = useState<any[]>([]);
   const [followerUsers, setFollowerUsers] = useState<any[]>([]);
   const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
+  const [connectionMessages, setConnectionMessages] = useState<any[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { handle } = useParams();
@@ -217,9 +218,18 @@ export default function Profile() {
         .eq('status', 'accepted')
         .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
       
+      // Get all connection messages (sent and received) for the current user
+      const { data: messages } = await supabase
+        .from('connections')
+        .select('*, requester:profiles!connections_requester_id_fkey(user_id, handle, display_name, avatar_url, is_verified), recipient:profiles!connections_recipient_id_fkey(user_id, handle, display_name, avatar_url, is_verified)')
+        .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
+        .not('message', 'is', null)
+        .order('created_at', { ascending: false });
+      
       setFollowerCount(followers?.length || 0);
       setFollowingCount(following?.length || 0);
       setConnectionCount(connections?.length || 0);
+      setConnectionMessages(messages || []);
       
       // Get follower profiles
       if (followers && followers.length > 0) {
@@ -266,6 +276,7 @@ export default function Profile() {
       setFollowerUsers([]);
       setFollowingUsers([]);
       setConnectionUsers([]);
+      setConnectionMessages([]);
     }
   };
 
@@ -628,84 +639,90 @@ export default function Profile() {
             </div>
 
             <div className="flex items-center space-x-2 mt-4 sm:mt-0 sm:mb-4">
-              <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
-                setIsEditDialogOpen(open);
-                if (open) {
-                  setEditFormData({
-                    displayName: profile?.display_name || '',
-                    bio: profile?.bio || '',
-                    location: profile?.location || '',
-                    websiteUrl: profile?.website_url || ''
-                  });
-                }
-              }}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="glass-card border-border/50">
-                    <Settings className="h-4 w-4 mr-2" />
-                    Edit Profile
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="glass-card">
-                  <DialogHeader>
-                    <DialogTitle>Edit Profile</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="name">Display Name</Label>
-                      <Input 
-                        id="name" 
-                        value={editFormData.displayName}
-                        onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="bio">Bio</Label>
-                      <Textarea 
-                        id="bio" 
-                        value={editFormData.bio}
-                        onChange={(e) => setEditFormData(prev => ({...prev, bio: e.target.value}))}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="location">Location</Label>
-                      <Input 
-                        id="location" 
-                        value={editFormData.location}
-                        onChange={(e) => setEditFormData(prev => ({...prev, location: e.target.value}))}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="website">Website</Label>
-                      <Input 
-                        id="website" 
-                        value={editFormData.websiteUrl}
-                        onChange={(e) => setEditFormData(prev => ({...prev, websiteUrl: e.target.value}))}
-                      />
-                    </div>
-                    <Button className="w-full bg-gradient-orb" onClick={handleSaveProfile}>
-                      Save Changes
+              {user && profile && user.id === profile.user_id && (
+                <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+                  setIsEditDialogOpen(open);
+                  if (open) {
+                    setEditFormData({
+                      displayName: profile?.display_name || '',
+                      bio: profile?.bio || '',
+                      location: profile?.location || '',
+                      websiteUrl: profile?.website_url || ''
+                    });
+                  }
+                }}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="glass-card border-border/50">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Edit Profile
                     </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
+                  </DialogTrigger>
+                  <DialogContent className="glass-card">
+                    <DialogHeader>
+                      <DialogTitle>Edit Profile</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="name">Display Name</Label>
+                        <Input 
+                          id="name" 
+                          value={editFormData.displayName}
+                          onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="bio">Bio</Label>
+                        <Textarea 
+                          id="bio" 
+                          value={editFormData.bio}
+                          onChange={(e) => setEditFormData(prev => ({...prev, bio: e.target.value}))}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="location">Location</Label>
+                        <Input 
+                          id="location" 
+                          value={editFormData.location}
+                          onChange={(e) => setEditFormData(prev => ({...prev, location: e.target.value}))}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="website">Website</Label>
+                        <Input 
+                          id="website" 
+                          value={editFormData.websiteUrl}
+                          onChange={(e) => setEditFormData(prev => ({...prev, websiteUrl: e.target.value}))}
+                        />
+                      </div>
+                      <Button className="w-full bg-gradient-orb" onClick={handleSaveProfile}>
+                        Save Changes
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
               
-              <FollowButton 
-                targetUserId={profile.user_id} 
-                currentUser={user}
-                variant="default"
-                className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90"
-              />
-              
-              <ConnectionButton 
-                targetUserId={profile.user_id} 
-                currentUser={user}
-                variant="outline"
-                className="glass-card border-border/50"
-              />
-              
-              <Button variant="outline" className="glass-card border-border/50">
-                <MessageCircle className="h-4 w-4" />
-              </Button>
+              {user && profile && user.id !== profile.user_id && (
+                <>
+                  <FollowButton 
+                    targetUserId={profile.user_id} 
+                    currentUser={user}
+                    variant="default"
+                    className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90"
+                  />
+                  
+                  <ConnectionButton 
+                    targetUserId={profile.user_id} 
+                    currentUser={user}
+                    variant="outline"
+                    className="glass-card border-border/50"
+                  />
+                  
+                  <Button variant="outline" className="glass-card border-border/50">
+                    <MessageCircle className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -754,16 +771,18 @@ export default function Profile() {
               </div>
             </div>
             
-            {/* Create Post Button */}
-            <div className="pt-4">
-              <Button 
-                onClick={() => setIsCreatePostOpen(true)} 
-                className="w-full bg-gradient-orb"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Create New Post
-              </Button>
-            </div>
+            {/* Create Post Button - only show for profile owner */}
+            {user && profile && user.id === profile.user_id && (
+              <div className="pt-4">
+                <Button 
+                  onClick={() => setIsCreatePostOpen(true)} 
+                  className="w-full bg-gradient-orb"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create New Post
+                </Button>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -776,6 +795,9 @@ export default function Profile() {
           <TabsTrigger value="followers">Followers</TabsTrigger>
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
+          {user && profile && user.id === profile.user_id && (
+            <TabsTrigger value="messages">Messages</TabsTrigger>
+          )}
           <TabsTrigger value="channel">Channel</TabsTrigger>
         </TabsList>
 
@@ -802,17 +824,21 @@ export default function Profile() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass-card border-border/50">
-                            <DropdownMenuItem className="cursor-pointer" onClick={() => handleEditPost(post)}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit Post
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              className="cursor-pointer text-destructive focus:text-destructive"
-                              onClick={() => handleDeletePost(post.id)}
-                            >
-                              <Trash className="h-4 w-4 mr-2" />
-                              Delete Post
-                            </DropdownMenuItem>
+                            {user && profile && user.id === profile.user_id && (
+                              <>
+                                <DropdownMenuItem className="cursor-pointer" onClick={() => handleEditPost(post)}>
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit Post
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  className="cursor-pointer text-destructive focus:text-destructive"
+                                  onClick={() => handleDeletePost(post.id)}
+                                >
+                                  <Trash className="h-4 w-4 mr-2" />
+                                  Delete Post
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -903,10 +929,12 @@ export default function Profile() {
             <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground mb-4">No posts yet</p>
-                <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Post
-                </Button>
+                {user && profile && user.id === profile.user_id && (
+                  <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Your First Post
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -1099,6 +1127,67 @@ export default function Profile() {
             </Card>
           )}
         </TabsContent>
+
+        {user && profile && user.id === profile.user_id && (
+          <TabsContent value="messages" className="mt-6">
+            {connectionMessages.length > 0 ? (
+              <div className="space-y-4">
+                {connectionMessages.map((connection) => {
+                  const isFromCurrentUser = connection.requester_id === user.id;
+                  const otherUser = isFromCurrentUser ? connection.recipient : connection.requester;
+                  
+                  return (
+                    <Card key={connection.id} className="glass-card glow-hover">
+                      <CardContent className="p-4">
+                        <div className="flex items-start space-x-3">
+                          <Link to={`/profile/${otherUser?.handle}`}>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                              <AvatarImage src={otherUser?.avatar_url} alt={otherUser?.display_name || otherUser?.handle} />
+                              <AvatarFallback>
+                                {(otherUser?.display_name || otherUser?.handle || '').split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center space-x-2">
+                                <Link to={`/profile/${otherUser?.handle}`} className="hover:underline">
+                                  <h4 className="font-semibold">{otherUser?.display_name || otherUser?.handle}</h4>
+                                </Link>
+                                {otherUser?.is_verified && (
+                                  <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                                )}
+                                <Badge variant={isFromCurrentUser ? "default" : "secondary"} className="text-xs">
+                                  {isFromCurrentUser ? "Sent" : "Received"}
+                                </Badge>
+                                <Badge variant="outline" className="text-xs capitalize">
+                                  {connection.status}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(connection.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div className="bg-muted/50 rounded-lg p-3">
+                              <p className="text-sm">{connection.message}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground">No connection messages yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Send connection invites with messages to see them here!</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        )}
 
         <TabsContent value="channel" className="space-y-6">
           <div className="text-center">
