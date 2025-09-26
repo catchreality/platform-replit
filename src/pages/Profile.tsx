@@ -19,6 +19,7 @@ import CreateProfileDialog from '@/components/CreateProfileDialog';
 import CreatePostDialog from '@/components/CreatePostDialog';
 import EditPostDialog from '@/components/EditPostDialog';
 import FollowButton from '@/components/FollowButton';
+import ConnectionButton from '@/components/ConnectionButton';
 
 // Mock user data
 const user = {
@@ -79,6 +80,7 @@ export default function Profile() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [connectionCount, setConnectionCount] = useState(0);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { handle } = useParams();
@@ -204,8 +206,16 @@ export default function Profile() {
       .select('id')
       .eq('follower_id', userId);
     
+    // Get connection count
+    const { data: connections } = await supabase
+      .from('connections')
+      .select('id')
+      .eq('status', 'accepted')
+      .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
+    
     setFollowerCount(followers?.length || 0);
     setFollowingCount(following?.length || 0);
+    setConnectionCount(connections?.length || 0);
   };
 
   const handleProfileCreated = async (newProfile: any) => {
@@ -635,6 +645,13 @@ export default function Profile() {
                 className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90"
               />
               
+              <ConnectionButton 
+                targetUserId={profile.user_id} 
+                currentUser={user}
+                variant="outline"
+                className="glass-card border-border/50"
+              />
+              
               <Button variant="outline" className="glass-card border-border/50">
                 <MessageCircle className="h-4 w-4" />
               </Button>
@@ -681,7 +698,7 @@ export default function Profile() {
                 <div className="text-sm text-muted-foreground">Following</div>
               </div>
               <div className="text-center">
-                <div className="font-bold text-lg">0</div>
+                <div className="font-bold text-lg">{formatNumber(connectionCount)}</div>
                 <div className="text-sm text-muted-foreground">Connections</div>
               </div>
             </div>
