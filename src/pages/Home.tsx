@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -88,9 +89,23 @@ export default function Home() {
         <h1 className="text-3xl font-bold text-gradient mb-2">
           Welcome to Digital Self
         </h1>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground mb-4">
           Discover, create, and connect in the digital frontier
         </p>
+        <div className="flex items-center space-x-4">
+          <Link to="/auth">
+            <Button className="bg-gradient-orb">
+              <UserPlus className="h-4 w-4 mr-2" />
+              Join Digital Self
+            </Button>
+          </Link>
+          <Link to="/auth">
+            <Button variant="outline" className="glass-card border-border/50">
+              <LogIn className="h-4 w-4 mr-2" />
+              Sign In
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Feed Controls */}

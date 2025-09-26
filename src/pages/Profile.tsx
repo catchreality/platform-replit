@@ -1,7 +1,8 @@
 import { formatDistanceToNow } from 'date-fns';
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import type { User, Session } from '@supabase/supabase-js';
 import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -71,10 +72,13 @@ export default function Profile() {
   });
   const [profile, setProfile] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<any[]>([]);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { handle } = useParams();
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -84,27 +88,75 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    // Demo mode - create a mock user and check for profiles
-    checkDemoProfile();
-  }, []);
+    // Set up auth listener and check for existing session
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        // User is authenticated, load their profile
+        setTimeout(() => {
+          loadUserProfile(session.user.id);
+        }, 0);
+      } else if (!handle) {
+        // No user and no specific handle requested
+        setLoading(false);
+      }
+    });
 
-  const checkDemoProfile = async () => {
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        loadUserProfile(session.user.id);
+      } else if (handle) {
+        // Load profile by handle for public viewing
+        loadProfileByHandle(handle);
+      } else {
+        setLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [handle]);
+
+  const loadUserProfile = async (userId: string) => {
     try {
-      // Check if there are any profiles in demo mode
-      const { data: profiles, error } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .limit(1);
+        .eq('user_id', userId)
+        .single();
       
-      if (profiles && profiles.length > 0) {
-        // Use the first profile as demo user
-        const demoProfile = profiles[0];
-        setUser({ id: demoProfile.user_id });
-        setProfile(demoProfile);
-        await loadUserPosts(demoProfile.user_id);
+      if (data) {
+        setProfile(data);
+        await loadUserPosts(userId);
+      } else if (error && error.code !== 'PGRST116') {
+        console.error('Error loading profile:', error);
       }
     } catch (error) {
-      console.error('Error checking demo profile:', error);
+      console.error('Error loading user profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadProfileByHandle = async (profileHandle: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('handle', profileHandle)
+        .single();
+      
+      if (data) {
+        setProfile(data);
+        await loadUserPosts(data.user_id);
+      }
+    } catch (error) {
+      console.error('Error loading profile by handle:', error);
     } finally {
       setLoading(false);
     }
@@ -135,9 +187,10 @@ export default function Profile() {
   };
 
   const handleProfileCreated = async (newProfile: any) => {
-    setUser({ id: newProfile.user_id });
     setProfile(newProfile);
-    await loadUserPosts(newProfile.user_id);
+    if (user) {
+      await loadUserPosts(user.id);
+    }
   };
 
   const handlePostCreated = () => {
@@ -357,6 +410,11 @@ export default function Profile() {
     );
   }
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate('/auth');
+  };
+
   if (!profile) {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
@@ -367,22 +425,45 @@ export default function Profile() {
             className="h-16 w-auto"
           />
         </div>
-        <h2 className="text-2xl font-bold text-gradient mb-4">Create Your Digital Profile</h2>
-        <p className="text-muted-foreground mb-6">Start your digital journey by creating your profile.</p>
-        <Button 
-          onClick={() => setIsCreateProfileOpen(true)} 
-          className="bg-gradient-orb"
-          size="lg"
-        >
-          <Plus className="h-5 w-5 mr-2" />
-          Create Profile
-        </Button>
+        {user ? (
+          // User is authenticated but no profile exists
+          <>
+            <h2 className="text-2xl font-bold text-gradient mb-4">Complete Your Digital Profile</h2>
+            <p className="text-muted-foreground mb-6">Finish setting up your profile to start your digital journey.</p>
+            <Button 
+              onClick={() => setIsCreateProfileOpen(true)} 
+              className="bg-gradient-orb"
+              size="lg"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Complete Profile
+            </Button>
+          </>
+        ) : (
+          // No user, show authentication options
+          <>
+            <h2 className="text-2xl font-bold text-gradient mb-4">Join Digital Self</h2>
+            <p className="text-muted-foreground mb-6">Create an account or sign in to access your digital profile.</p>
+            <div className="space-y-4">
+              <Button 
+                onClick={() => navigate('/auth')} 
+                className="bg-gradient-orb"
+                size="lg"
+              >
+                <UserPlus className="h-5 w-5 mr-2" />
+                Sign Up / Sign In
+              </Button>
+            </div>
+          </>
+        )}
         
-        <CreateProfileDialog
-          open={isCreateProfileOpen}
-          onOpenChange={setIsCreateProfileOpen}
-          onProfileCreated={handleProfileCreated}
-        />
+        {user && (
+          <CreateProfileDialog
+            open={isCreateProfileOpen}
+            onOpenChange={setIsCreateProfileOpen}
+            onProfileCreated={handleProfileCreated}
+          />
+        )}
       </div>
     );
   }

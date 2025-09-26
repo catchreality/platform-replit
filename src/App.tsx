@@ -11,6 +11,7 @@ import Profile from "./pages/Profile";
 import Watch from "./pages/Watch";
 import Create from "./pages/Create";
 import Spatial from "./pages/Spatial";
+import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Layout>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/auth" element={<Auth />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/:handle" element={<Profile />} />
               <Route path="/watch" element={<Watch />} />
