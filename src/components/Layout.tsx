@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import logo from '@/assets/digitalself-logo.png';
+import logo from '@/assets/new-logo.png';
 
 const navigation = [
   { name: 'Home', href: '/', icon: Home },

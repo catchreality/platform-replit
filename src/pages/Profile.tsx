@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from 'date-fns';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash } from 'lucide-react';
@@ -81,6 +81,9 @@ export default function Profile() {
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [connectionCount, setConnectionCount] = useState(0);
+  const [followingUsers, setFollowingUsers] = useState<any[]>([]);
+  const [followerUsers, setFollowerUsers] = useState<any[]>([]);
+  const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { handle } = useParams();
@@ -194,28 +197,76 @@ export default function Profile() {
   };
 
   const loadFollowCounts = async (userId: string) => {
-    // Get follower count
-    const { data: followers } = await supabase
-      .from('follows')
-      .select('id')
-      .eq('following_id', userId);
-    
-    // Get following count
-    const { data: following } = await supabase
-      .from('follows')
-      .select('id')
-      .eq('follower_id', userId);
-    
-    // Get connection count
-    const { data: connections } = await supabase
-      .from('connections')
-      .select('id')
-      .eq('status', 'accepted')
-      .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
-    
-    setFollowerCount(followers?.length || 0);
-    setFollowingCount(following?.length || 0);
-    setConnectionCount(connections?.length || 0);
+    try {
+      // Get follower count and follower IDs
+      const { data: followers } = await supabase
+        .from('follows')
+        .select('id, follower_id')
+        .eq('following_id', userId);
+      
+      // Get following count and following IDs
+      const { data: following } = await supabase
+        .from('follows')
+        .select('id, following_id')
+        .eq('follower_id', userId);
+      
+      // Get connection count and connection IDs
+      const { data: connections } = await supabase
+        .from('connections')
+        .select('id, requester_id, recipient_id')
+        .eq('status', 'accepted')
+        .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
+      
+      setFollowerCount(followers?.length || 0);
+      setFollowingCount(following?.length || 0);
+      setConnectionCount(connections?.length || 0);
+      
+      // Get follower profiles
+      if (followers && followers.length > 0) {
+        const followerIds = followers.map(f => f.follower_id);
+        const { data: followerProfiles } = await supabase
+          .from('profiles')
+          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
+          .in('user_id', followerIds);
+        
+        setFollowerUsers(followerProfiles || []);
+      } else {
+        setFollowerUsers([]);
+      }
+      
+      // Get following profiles
+      if (following && following.length > 0) {
+        const followingIds = following.map(f => f.following_id);
+        const { data: followingProfiles } = await supabase
+          .from('profiles')
+          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
+          .in('user_id', followingIds);
+        
+        setFollowingUsers(followingProfiles || []);
+      } else {
+        setFollowingUsers([]);
+      }
+      
+      // Get connection profiles
+      if (connections && connections.length > 0) {
+        const connectionIds = connections.map(c => 
+          c.requester_id === userId ? c.recipient_id : c.requester_id
+        );
+        const { data: connectionProfiles } = await supabase
+          .from('profiles')
+          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
+          .in('user_id', connectionIds);
+        
+        setConnectionUsers(connectionProfiles || []);
+      } else {
+        setConnectionUsers([]);
+      }
+    } catch (error) {
+      console.error('Error loading follow counts:', error);
+      setFollowerUsers([]);
+      setFollowingUsers([]);
+      setConnectionUsers([]);
+    }
   };
 
   const handleProfileCreated = async (newProfile: any) => {
@@ -888,30 +939,165 @@ export default function Profile() {
         </TabsContent>
 
         <TabsContent value="followers" className="mt-6">
-          <Card className="glass-card text-center py-12">
-            <CardContent>
-              <p className="text-muted-foreground">Followers list will appear here</p>
-              <p className="text-sm text-muted-foreground mt-2">Connect to Supabase to enable social features</p>
-            </CardContent>
-          </Card>
+          {followerUsers.length > 0 ? (
+            <div className="space-y-4">
+              {followerUsers.map((follower) => (
+                <Card key={follower.id} className="glass-card glow-hover">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <Link to={`/profile/${follower.handle}`}>
+                          <Avatar className="h-12 w-12 cursor-pointer">
+                            <AvatarImage src={follower.avatar_url} alt={follower.display_name || follower.handle} />
+                            <AvatarFallback>
+                              {(follower.display_name || follower.handle).split(' ').map((n: string) => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                        </Link>
+                        <div>
+                          <Link to={`/profile/${follower.handle}`} className="hover:underline">
+                            <h4 className="font-semibold">{follower.display_name || follower.handle}</h4>
+                          </Link>
+                          <p className="text-sm text-muted-foreground">@{follower.handle}</p>
+                          {follower.bio && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{follower.bio}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <FollowButton 
+                          targetUserId={follower.user_id} 
+                          currentUser={user}
+                          variant="outline"
+                          size="sm"
+                        />
+                        <ConnectionButton 
+                          targetUserId={follower.user_id} 
+                          currentUser={user}
+                          variant="ghost"
+                          size="sm"
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="glass-card text-center py-12">
+              <CardContent>
+                <p className="text-muted-foreground">No followers yet</p>
+                <p className="text-sm text-muted-foreground mt-2">Share your profile to get followers!</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="following" className="mt-6">
-          <Card className="glass-card text-center py-12">
-            <CardContent>
-              <p className="text-muted-foreground">Following list will appear here</p>
-              <p className="text-sm text-muted-foreground mt-2">Connect to Supabase to enable social features</p>
-            </CardContent>
-          </Card>
+          {followingUsers.length > 0 ? (
+            <div className="space-y-4">
+              {followingUsers.map((following) => (
+                <Card key={following.id} className="glass-card glow-hover">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <Link to={`/profile/${following.handle}`}>
+                          <Avatar className="h-12 w-12 cursor-pointer">
+                            <AvatarImage src={following.avatar_url} alt={following.display_name || following.handle} />
+                            <AvatarFallback>
+                              {(following.display_name || following.handle).split(' ').map((n: string) => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                        </Link>
+                        <div>
+                          <Link to={`/profile/${following.handle}`} className="hover:underline">
+                            <h4 className="font-semibold">{following.display_name || following.handle}</h4>
+                          </Link>
+                          <p className="text-sm text-muted-foreground">@{following.handle}</p>
+                          {following.bio && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{following.bio}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <FollowButton 
+                          targetUserId={following.user_id} 
+                          currentUser={user}
+                          variant="outline"
+                          size="sm"
+                        />
+                        <ConnectionButton 
+                          targetUserId={following.user_id} 
+                          currentUser={user}
+                          variant="ghost"
+                          size="sm"
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="glass-card text-center py-12">
+              <CardContent>
+                <p className="text-muted-foreground">Not following anyone yet</p>
+                <p className="text-sm text-muted-foreground mt-2">Discover creators to follow on the Home page!</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="connections" className="mt-6">
-          <Card className="glass-card text-center py-12">
-            <CardContent>
-              <p className="text-muted-foreground">Connections list will appear here</p>
-              <p className="text-sm text-muted-foreground mt-2">Connect to Supabase to enable social features</p>
-            </CardContent>
-          </Card>
+          {connectionUsers.length > 0 ? (
+            <div className="space-y-4">
+              {connectionUsers.map((connection) => (
+                <Card key={connection.id} className="glass-card glow-hover">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <Link to={`/profile/${connection.handle}`}>
+                          <Avatar className="h-12 w-12 cursor-pointer">
+                            <AvatarImage src={connection.avatar_url} alt={connection.display_name || connection.handle} />
+                            <AvatarFallback>
+                              {(connection.display_name || connection.handle).split(' ').map((n: string) => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                        </Link>
+                        <div>
+                          <Link to={`/profile/${connection.handle}`} className="hover:underline">
+                            <h4 className="font-semibold">{connection.display_name || connection.handle}</h4>
+                          </Link>
+                          <p className="text-sm text-muted-foreground">@{connection.handle}</p>
+                          {connection.bio && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{connection.bio}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <FollowButton 
+                          targetUserId={connection.user_id} 
+                          currentUser={user}
+                          variant="outline"
+                          size="sm"
+                        />
+                        <Badge variant="secondary" className="text-xs">
+                          Connected
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="glass-card text-center py-12">
+              <CardContent>
+                <p className="text-muted-foreground">No connections yet</p>
+                <p className="text-sm text-muted-foreground mt-2">Send connection invites to build your network!</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="channel" className="space-y-6">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -304,24 +304,40 @@ export default function Watch() {
                         
                         {/* Overlay */}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
-                          <Button 
-                            size="lg" 
-                            className="bg-white text-black hover:bg-white/90"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const video = e.currentTarget.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
-                              if (video) {
-                                if (video.paused) {
-                                  video.play();
-                                } else {
-                                  video.pause();
+                          <div className="flex space-x-2">
+                            <Button 
+                              size="lg" 
+                              className="bg-white text-black hover:bg-white/90"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const video = e.currentTarget.parentElement?.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
+                                if (video) {
+                                  if (video.paused) {
+                                    video.play();
+                                  } else {
+                                    video.pause();
+                                  }
                                 }
-                              }
-                            }}
-                          >
-                            <Play className="h-6 w-6 mr-2" />
-                            Play
-                          </Button>
+                              }}
+                            >
+                              <Play className="h-6 w-6 mr-2" />
+                              Play
+                            </Button>
+                            <Button
+                              size="lg"
+                              className="bg-white text-black hover:bg-white/90"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const video = e.currentTarget.parentElement?.parentElement?.parentElement?.querySelector('video') as HTMLVideoElement;
+                                if (video) {
+                                  video.requestFullscreen();
+                                }
+                              }}
+                            >
+                              <Maximize className="h-6 w-6 mr-2" />
+                              Fullscreen
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     ) : (
