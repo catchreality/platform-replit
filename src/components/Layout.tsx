@@ -1,9 +1,12 @@
 import { Search, Bell, Home, User, Play, PlusCircle, Zap, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
 import logo from '@/assets/new-logo.png';
 
 const navigation = [
@@ -20,12 +23,63 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActiveRoute = (href: string) => {
     return location.pathname === href || 
            (href !== '/' && location.pathname.startsWith(href));
   };
+
+  const searchProfiles = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
+        .limit(5);
+
+      if (data) {
+        setSearchResults(data);
+      }
+    } catch (error) {
+      console.error('Search error:', error);
+      setSearchResults([]);
+    }
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setIsSearchOpen(value.length > 0);
+    searchProfiles(value);
+  };
+
+  const handleSearchResultClick = (handle: string) => {
+    navigate(`/profile/${handle}`);
+    setSearchQuery('');
+    setIsSearchOpen(false);
+  };
+
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,12 +124,40 @@ export default function Layout({ children }: LayoutProps) {
             {/* Search & Actions */}
             <div className="flex items-center space-x-3">
               {/* Search */}
-              <div className="hidden sm:flex relative">
+              <div className="hidden sm:flex relative" ref={searchRef}>
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search Digital Self..."
+                  placeholder="Search users..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10 w-64 bg-muted/30 border-muted focus:border-primary"
                 />
+                
+                {/* Search Results Dropdown */}
+                {isSearchOpen && searchResults.length > 0 && (
+                  <Card className="absolute top-full mt-2 w-full z-50 glass-card">
+                    <CardContent className="p-2">
+                      {searchResults.map((profile) => (
+                        <div
+                          key={profile.id}
+                          className="flex items-center space-x-3 p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                          onClick={() => handleSearchResultClick(profile.handle)}
+                        >
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                            <AvatarFallback>
+                              {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{profile.display_name || profile.handle}</p>
+                            <p className="text-sm text-muted-foreground truncate">@{profile.handle}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
               </div>
 
               {/* Theme Toggle */}
