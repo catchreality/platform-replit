@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Play, Filter, Clock, Star, Users, Lock, Crown } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
+import { supabase } from '@/integrations/supabase/client';
 
 // Mock video data
 const videos = [
@@ -73,6 +74,53 @@ export default function Watch() {
   const [durationRange, setDurationRange] = useState([0, 180]); // Changed to 3 hours (180 minutes)
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [includeSubscriptionContent, setIncludeSubscriptionContent] = useState(true);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPosts();
+  }, []);
+
+  const loadPosts = async () => {
+    try {
+      setLoading(true);
+      
+      // Fetch posts with media
+      const { data: postsData, error: postsError } = await supabase
+        .from('posts')
+        .select('*')
+        .in('type', ['video', 'music'])
+        .not('media_url', 'is', null)
+        .order('created_at', { ascending: false });
+
+      if (postsError) throw postsError;
+
+      // Get unique author IDs
+      const authorIds = [...new Set(postsData?.map(post => post.author_id) || [])];
+      
+      // Fetch profiles for these authors
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('user_id', authorIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create profiles lookup
+      const profilesLookup = profilesData?.reduce((acc, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {} as Record<string, any>) || {};
+
+      setPosts(postsData || []);
+      setProfiles(profilesLookup);
+    } catch (error) {
+      console.error('Error loading posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const formatViews = (views: number) => {
     if (views >= 1000000) {
@@ -202,93 +250,111 @@ export default function Watch() {
 
         {/* Videos Grid */}
         <div className="flex-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {videos.map((video) => (
-              <Card key={video.id} className="glass-card glow-hover group cursor-pointer">
-                <div className="relative">
-                  <img
-                    src={video.thumbnail}
-                    alt={video.title}
-                    className="w-full h-48 object-cover rounded-t-2xl"
-                  />
-                  
-                  {/* Overlay */}
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
-                    <Button size="lg" className="bg-white text-black hover:bg-white/90">
-                      <Play className="h-6 w-6 mr-2" />
-                      Play
-                    </Button>
-                  </div>
+          {loading ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Loading videos...</p>
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground mb-4">No videos found</p>
+              <p className="text-sm text-muted-foreground">Upload some content to see it here!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {posts.map((post) => {
+                const profile = profiles[post.author_id];
+                if (!profile) return null;
+                
+                return (
+                <Card key={post.id} className="glass-card glow-hover group cursor-pointer">
+                  <div className="relative">
+                    {post.type === 'video' ? (
+                      <video
+                        src={post.media_url}
+                        className="w-full h-48 object-cover rounded-t-2xl"
+                        muted
+                        poster=""
+                      />
+                    ) : (
+                      <div className="w-full h-48 bg-gradient-orb rounded-t-2xl flex items-center justify-center">
+                        <Music className="h-16 w-16 text-white" />
+                      </div>
+                    )}
+                    
+                    {/* Overlay */}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl flex items-center justify-center">
+                      <Button size="lg" className="bg-white text-black hover:bg-white/90">
+                        <Play className="h-6 w-6 mr-2" />
+                        Play
+                      </Button>
+                    </div>
 
-                  {/* Duration */}
-                  <Badge className="absolute bottom-2 right-2 bg-black/70 text-white">
-                    {video.duration}
-                  </Badge>
-
-                  {/* Price/Subscription indicators */}
-                  {video.price > 0 && (
-                    <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                      <Lock className="h-3 w-3 mr-1" />
-                      {formatPrice(video.price)}
-                    </Badge>
-                  )}
-                  {video.isSubscriptionRequired && (
-                    <Badge className="absolute top-2 left-2 bg-secondary text-secondary-foreground">
-                      <Crown className="h-3 w-3 mr-1" />
-                      Sub
-                    </Badge>
-                  )}
-                </div>
-
-                <CardContent className="p-4">
-                  <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-                    {video.title}
-                  </h3>
-                  
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={video.creator.avatar} alt={video.creator.name} />
-                      <AvatarFallback className="text-xs">
-                        {video.creator.name.split(' ').map(n => n[0]).join('')}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm font-medium">{video.creator.name}</span>
-                    {video.creator.verified && (
-                      <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                    {/* Price/Subscription indicators */}
+                    {post.price_cents > 0 && (
+                      <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
+                        <Lock className="h-3 w-3 mr-1" />
+                        {formatPrice(post.price_cents)}
+                      </Badge>
+                    )}
+                    {post.subscription_required && (
+                      <Badge className="absolute top-2 left-2 bg-secondary text-secondary-foreground">
+                        <Crown className="h-3 w-3 mr-1" />
+                        Sub
+                      </Badge>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-1">
-                        <Users className="h-3 w-3" />
-                        <span>{formatViews(video.views)}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span>{video.rating}</span>
-                      </div>
+                  <CardContent className="p-4">
+                    <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                      {post.body || `${post.type.charAt(0).toUpperCase() + post.type.slice(1)} Post`}
+                    </h3>
+                    
+                    <div className="flex items-center space-x-2 mb-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                        <AvatarFallback className="text-xs">
+                          {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium">{profile.display_name || profile.handle}</span>
+                      {profile.is_verified && (
+                        <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                      )}
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <Clock className="h-3 w-3" />
-                      <span>{video.uploadDate}</span>
-                    </div>
-                  </div>
 
-                  <Badge variant="outline" className="mt-2 text-xs">
-                    {video.category}
-                  </Badge>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1">
+                          <Users className="h-3 w-3" />
+                          <span>{formatViews(post.like_count || 0)}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+
+                    {post.category && (
+                      <Badge variant="outline" className="mt-2 text-xs">
+                        {post.category}
+                      </Badge>
+                    )}
+                  </CardContent>
+                </Card>
+                );
+              })}
+            </div>
+          )}
 
           {/* Load More */}
-          <div className="text-center mt-8">
-            <Button variant="outline" size="lg" className="glass-card border-border/50">
-              Load More Videos
-            </Button>
-          </div>
+          {!loading && posts.length > 0 && (
+            <div className="text-center mt-8">
+              <Button variant="outline" size="lg" className="glass-card border-border/50">
+                Load More Videos
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

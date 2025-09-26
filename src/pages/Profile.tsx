@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal, Plus, Edit, Music } from 'lucide-react';
+import { Camera, MapPin, Calendar, Link as LinkIcon, Settings, UserPlus, MessageCircle, MoreHorizontal, Plus, Edit, Trash, Music } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import CreateProfileDialog from '@/components/CreateProfileDialog';
 import CreatePostDialog from '@/components/CreatePostDialog';
 
@@ -130,6 +131,34 @@ export default function Profile() {
   const handlePostCreated = () => {
     if (user) {
       loadUserPosts(user.id);
+    }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Post deleted",
+        description: "Your post has been deleted successfully."
+      });
+
+      // Reload posts
+      if (user) {
+        loadUserPosts(user.id);
+      }
+    } catch (error: any) {
+      console.error('Delete error:', error);
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive"
+      });
     }
   };
 
@@ -485,32 +514,94 @@ export default function Profile() {
                           <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
                           <p className="text-sm text-muted-foreground">@{profile.handle} • {new Date(post.created_at).toLocaleDateString()}</p>
                         </div>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="glass-card border-border/50">
+                            <DropdownMenuItem className="cursor-pointer">
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Post
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              className="cursor-pointer text-destructive focus:text-destructive"
+                              onClick={() => handleDeletePost(post.id)}
+                            >
+                              <Trash className="h-4 w-4 mr-2" />
+                              Delete Post
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                       {post.body && <p className="mt-2 mb-4">{post.body}</p>}
                       {post.media_url && (
-                        <div className="rounded-xl overflow-hidden mb-4">
-                          {post.type === 'image' ? (
-                            <img
-                              src={post.media_url}
-                              alt="Post media"
-                              className="w-full h-64 object-cover interactive"
-                            />
-                          ) : post.type === 'video' ? (
-                            <video
-                              src={post.media_url}
-                              className="w-full h-64 object-cover interactive"
-                              controls
-                            />
-                          ) : post.type === 'music' ? (
-                            <audio
-                              src={post.media_url}
-                              className="w-full"
-                              controls
-                            />
-                          ) : null}
+                        <div className="flex flex-col md:flex-row gap-4 mb-4">
+                          <div className="md:w-1/2">
+                            <div className="rounded-xl overflow-hidden">
+                              {post.type === 'image' ? (
+                                <img
+                                  src={post.media_url}
+                                  alt="Post media"
+                                  className="w-full aspect-video object-contain bg-black interactive"
+                                />
+                              ) : post.type === 'video' ? (
+                                <video
+                                  src={post.media_url}
+                                  className="w-full aspect-video object-contain bg-black interactive"
+                                  controls
+                                />
+                              ) : post.type === 'music' ? (
+                                <div className="w-full aspect-video bg-gradient-orb flex items-center justify-center">
+                                  <Music className="h-16 w-16 text-white" />
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                          {(post.body || post.category) && (
+                            <div className="md:w-1/2 space-y-3">
+                              {post.body && (
+                                <div>
+                                  <h5 className="font-medium mb-2">Description</h5>
+                                  <p className="text-muted-foreground">{post.body}</p>
+                                </div>
+                              )}
+                              {post.category && (
+                                <div>
+                                  <h5 className="font-medium mb-2">Category</h5>
+                                  <Badge variant="outline">{post.category}</Badge>
+                                </div>
+                              )}
+                              {post.tags && post.tags.length > 0 && (
+                                <div>
+                                  <h5 className="font-medium mb-2">Tags</h5>
+                                  <div className="flex flex-wrap gap-1">
+                                    {post.tags.map((tag: string, index: number) => (
+                                      <Badge key={index} variant="secondary" className="text-xs">
+                                        #{tag}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              {(post.price_cents > 0 || post.subscription_required) && (
+                                <div>
+                                  <h5 className="font-medium mb-2">Pricing</h5>
+                                  {post.price_cents > 0 && (
+                                    <Badge className="bg-accent text-accent-foreground mr-2">
+                                      Pay-per-view: ${(post.price_cents / 100).toFixed(2)}
+                                    </Badge>
+                                  )}
+                                  {post.subscription_required && (
+                                    <Badge className="bg-secondary text-secondary-foreground">
+                                      Subscription Required
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
                       {post.category && (

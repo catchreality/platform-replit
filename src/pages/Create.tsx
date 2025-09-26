@@ -31,7 +31,8 @@ export default function Create() {
     tags: '',
     visibility: 'public',
     monetization: 'free',
-    price: ''
+    price: '',
+    subscriptionPrice: ''
   });
   
   const { uploadFile, uploading } = useFileUpload();
@@ -135,7 +136,8 @@ export default function Create() {
         tags: '',
         visibility: 'public',
         monetization: 'free',
-        price: ''
+        price: '',
+        subscriptionPrice: ''
       });
       removeFile(type);
 
@@ -308,7 +310,10 @@ export default function Create() {
                       <Label>Free Content</Label>
                       <p className="text-sm text-muted-foreground">Anyone can watch</p>
                     </div>
-                    <Switch defaultChecked />
+                    <Switch 
+                      checked={formData.monetization === 'free'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'free', price: '', subscriptionPrice: ''})}
+                    />
                   </div>
                   
                   <div className="flex items-center justify-between">
@@ -316,7 +321,10 @@ export default function Create() {
                       <Label>Pay-per-view</Label>
                       <p className="text-sm text-muted-foreground">Charge viewers to watch</p>
                     </div>
-                    <Switch />
+                    <Switch 
+                      checked={formData.monetization === 'payperstream'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'payperstream'})}
+                    />
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -324,15 +332,42 @@ export default function Create() {
                       <Label>Subscription Required</Label>
                       <p className="text-sm text-muted-foreground">Only subscribers can watch</p>
                     </div>
-                    <Switch />
+                    <Switch 
+                      checked={formData.monetization === 'subscription'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'subscription'})}
+                    />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="price">Price ($)</Label>
-                      <Input id="price" type="number" placeholder="0.00" step="0.01" />
+                  {formData.monetization !== 'free' && (
+                    <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
+                      {formData.monetization === 'payperstream' && (
+                        <div>
+                          <Label htmlFor="ppv-price">Pay-per-view Price ($)</Label>
+                          <Input 
+                            id="ppv-price" 
+                            type="number" 
+                            placeholder="2.99" 
+                            step="0.01"
+                            value={formData.price}
+                            onChange={(e) => setFormData({...formData, price: e.target.value})}
+                          />
+                        </div>
+                      )}
+                      {formData.monetization === 'subscription' && (
+                        <div>
+                          <Label htmlFor="sub-price">Monthly Subscription Price ($)</Label>
+                          <Input 
+                            id="sub-price" 
+                            type="number" 
+                            placeholder="9.99" 
+                            step="0.01"
+                            value={formData.subscriptionPrice || ''}
+                            onChange={(e) => setFormData({...formData, subscriptionPrice: e.target.value})}
+                          />
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -527,6 +562,81 @@ export default function Create() {
                   </div>
                 </div>
               </div>
+
+              {/* Monetization */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <DollarSign className="h-5 w-5 text-accent" />
+                    <span>Monetization</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Free Content</Label>
+                      <p className="text-sm text-muted-foreground">Anyone can listen</p>
+                    </div>
+                    <Switch 
+                      checked={formData.monetization === 'free'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'free', price: '', subscriptionPrice: ''})}
+                    />
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Pay-per-stream</Label>
+                      <p className="text-sm text-muted-foreground">Charge listeners to stream</p>
+                    </div>
+                    <Switch 
+                      checked={formData.monetization === 'payperstream'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'payperstream'})}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Subscription Required</Label>
+                      <p className="text-sm text-muted-foreground">Only subscribers can listen</p>
+                    </div>
+                    <Switch 
+                      checked={formData.monetization === 'subscription'}
+                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'subscription'})}
+                    />
+                  </div>
+
+                  {formData.monetization !== 'free' && (
+                    <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
+                      {formData.monetization === 'payperstream' && (
+                        <div>
+                          <Label htmlFor="music-ppv-price">Pay-per-stream Price ($)</Label>
+                          <Input 
+                            id="music-ppv-price" 
+                            type="number" 
+                            placeholder="0.99" 
+                            step="0.01"
+                            value={formData.price}
+                            onChange={(e) => setFormData({...formData, price: e.target.value})}
+                          />
+                        </div>
+                      )}
+                      {formData.monetization === 'subscription' && (
+                        <div>
+                          <Label htmlFor="music-sub-price">Monthly Subscription Price ($)</Label>
+                          <Input 
+                            id="music-sub-price" 
+                            type="number" 
+                            placeholder="4.99" 
+                            step="0.01"
+                            value={formData.subscriptionPrice || ''}
+                            onChange={(e) => setFormData({...formData, subscriptionPrice: e.target.value})}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Upload Button */}
               <div className="flex justify-end space-x-4">
