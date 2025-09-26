@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import CreateProfileDialog from '@/components/CreateProfileDialog';
 import CreatePostDialog from '@/components/CreatePostDialog';
+import EditPostDialog from '@/components/EditPostDialog';
 
 // Mock user data
 const user = {
@@ -58,10 +59,19 @@ export default function Profile() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCreateProfileOpen, setIsCreateProfileOpen] = useState(false);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [isEditPostOpen, setIsEditPostOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<any>(null);
+  const [editFormData, setEditFormData] = useState({
+    displayName: '',
+    bio: '',
+    location: '',
+    websiteUrl: ''
+  });
   const [profile, setProfile] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isSubscribed, setIsSubscribed] = useState(false);
   const { toast } = useToast();
 
   const formatNumber = (num: number) => {
@@ -156,6 +166,76 @@ export default function Profile() {
       console.error('Delete error:', error);
       toast({
         title: "Delete failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEditPost = (post: any) => {
+    setEditingPost(post);
+    setIsEditPostOpen(true);
+  };
+
+  const handleUpdatePost = async (postId: string, updates: any) => {
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .update(updates)
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Post updated",
+        description: "Your post has been updated successfully."
+      });
+
+      if (user) {
+        loadUserPosts(user.id);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!profile) return;
+    
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          display_name: editFormData.displayName,
+          bio: editFormData.bio,
+          location: editFormData.location,
+          website_url: editFormData.websiteUrl
+        })
+        .eq('id', profile.id);
+
+      if (error) throw error;
+
+      setProfile(prev => prev ? {
+        ...prev,
+        display_name: editFormData.displayName,
+        bio: editFormData.bio,
+        location: editFormData.location,
+        website_url: editFormData.websiteUrl
+      } : prev);
+
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been updated successfully."
+      });
+
+      setIsEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Update failed",
         description: error.message,
         variant: "destructive"
       });
@@ -382,7 +462,17 @@ export default function Profile() {
             </div>
 
             <div className="flex items-center space-x-2 mt-4 sm:mt-0 sm:mb-4">
-              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+              <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+                setIsEditDialogOpen(open);
+                if (open) {
+                  setEditFormData({
+                    displayName: profile?.display_name || '',
+                    bio: profile?.bio || '',
+                    location: profile?.location || '',
+                    websiteUrl: profile?.website_url || ''
+                  });
+                }
+              }}>
                 <DialogTrigger asChild>
                   <Button variant="outline" className="glass-card border-border/50">
                     <Settings className="h-4 w-4 mr-2" />
@@ -396,21 +486,37 @@ export default function Profile() {
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="name">Display Name</Label>
-                      <Input id="name" defaultValue={profile.display_name} />
+                      <Input 
+                        id="name" 
+                        value={editFormData.displayName}
+                        onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
+                      />
                     </div>
                     <div>
                       <Label htmlFor="bio">Bio</Label>
-                      <Textarea id="bio" defaultValue={profile.bio} />
+                      <Textarea 
+                        id="bio" 
+                        value={editFormData.bio}
+                        onChange={(e) => setEditFormData(prev => ({...prev, bio: e.target.value}))}
+                      />
                     </div>
                     <div>
                       <Label htmlFor="location">Location</Label>
-                      <Input id="location" defaultValue={profile.location} />
+                      <Input 
+                        id="location" 
+                        value={editFormData.location}
+                        onChange={(e) => setEditFormData(prev => ({...prev, location: e.target.value}))}
+                      />
                     </div>
                     <div>
                       <Label htmlFor="website">Website</Label>
-                      <Input id="website" defaultValue={profile.website_url} />
+                      <Input 
+                        id="website" 
+                        value={editFormData.websiteUrl}
+                        onChange={(e) => setEditFormData(prev => ({...prev, websiteUrl: e.target.value}))}
+                      />
                     </div>
-                    <Button className="w-full bg-gradient-orb">
+                    <Button className="w-full bg-gradient-orb" onClick={handleSaveProfile}>
                       Save Changes
                     </Button>
                   </div>
@@ -521,7 +627,7 @@ export default function Profile() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass-card border-border/50">
-                            <DropdownMenuItem className="cursor-pointer">
+                            <DropdownMenuItem className="cursor-pointer" onClick={() => handleEditPost(post)}>
                               <Edit className="h-4 w-4 mr-2" />
                               Edit Post
                             </DropdownMenuItem>
@@ -684,13 +790,109 @@ export default function Profile() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="channel" className="mt-6">
-          <Card className="glass-card text-center py-12">
-            <CardContent>
-              <p className="text-muted-foreground">Channel content and subscription options</p>
-              <p className="text-sm text-muted-foreground mt-2">Connect to Supabase to enable monetization features</p>
+        <TabsContent value="channel" className="mt-6 space-y-6">
+          {/* Channel Header */}
+          <Card className="glass-card glow-hover">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-xl font-bold">{profile?.display_name || profile?.handle}'s Channel</h3>
+                  <p className="text-muted-foreground">
+                    {userPosts.some(post => post.subscription_required) ? 'Premium Channel' : 'Free Channel'}
+                    {userPosts.some(post => post.price_cents > 0) && ' • Pay-per-view content available'}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button 
+                    variant={isSubscribed ? "outline" : "default"}
+                    className={isSubscribed ? "glass-card border-border/50" : "bg-gradient-orb"}
+                    onClick={() => setIsSubscribed(!isSubscribed)}
+                  >
+                    {isSubscribed ? 'Subscribed' : 'Subscribe'}
+                  </Button>
+                  <Button variant="outline" className="glass-card border-border/50">
+                    ♥ Like
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Pricing Info */}
+              {(userPosts.some(post => post.subscription_required) || userPosts.some(post => post.price_cents > 0)) && (
+                <div className="border-t border-border/30 pt-4">
+                  <h4 className="font-medium mb-2">Channel Pricing</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {userPosts.some(post => post.subscription_required) && (
+                      <Badge className="bg-secondary text-secondary-foreground">
+                        Subscription Content Available
+                      </Badge>
+                    )}
+                    {userPosts.some(post => post.price_cents > 0) && (
+                      <Badge className="bg-accent text-accent-foreground">
+                        Pay-per-view from ${Math.min(...userPosts.filter(p => p.price_cents > 0).map(p => p.price_cents / 100)).toFixed(2)}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {/* Channel Videos */}
+          <div>
+            <h4 className="text-lg font-semibold mb-4">Videos</h4>
+            {userPosts.filter(post => post.type === 'video').length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {userPosts.filter(post => post.type === 'video').map((post) => (
+                  <Card key={post.id} className="glass-card glow-hover">
+                    <CardContent className="p-0">
+                      <div className="rounded-xl overflow-hidden">
+                        <video
+                          src={post.media_url}
+                          className="w-full aspect-video object-cover"
+                          controls
+                        />
+                      </div>
+                      <div className="p-4">
+                        <h5 className="font-medium mb-2">{post.body || 'Untitled Video'}</h5>
+                        <div className="flex items-center justify-between text-sm text-muted-foreground mb-3">
+                          <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                          <div className="flex items-center space-x-4">
+                            <span>{formatNumber(post.like_count)} likes</span>
+                            <span>{formatNumber(post.comment_count)} comments</span>
+                          </div>
+                        </div>
+                        {(post.price_cents > 0 || post.subscription_required) && (
+                          <div className="flex flex-wrap gap-1 mb-3">
+                            {post.price_cents > 0 && (
+                              <Badge className="bg-accent text-accent-foreground text-xs">
+                                ${(post.price_cents / 100).toFixed(2)}
+                              </Badge>
+                            )}
+                            {post.subscription_required && (
+                              <Badge className="bg-secondary text-secondary-foreground text-xs">
+                                Premium
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                        {post.category && (
+                          <Badge variant="outline" className="text-xs">
+                            {post.category}
+                          </Badge>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card className="glass-card text-center py-8">
+                <CardContent>
+                  <p className="text-muted-foreground">No videos uploaded yet</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -705,6 +907,13 @@ export default function Profile() {
         open={isCreatePostOpen}
         onOpenChange={setIsCreatePostOpen}
         onPostCreated={handlePostCreated}
+      />
+      
+      <EditPostDialog
+        open={isEditPostOpen}
+        onOpenChange={setIsEditPostOpen}
+        post={editingPost}
+        onPostUpdated={handleUpdatePost}
       />
     </div>
   );
