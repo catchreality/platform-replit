@@ -13,6 +13,7 @@ interface MapboxMapProps {
     lng: number;
     title: string;
     color?: string;
+    url?: string;
   }>;
 }
 
@@ -72,11 +73,21 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
 
     // Add markers
     markers.forEach(marker => {
+      const popupContent = marker.url ? 
+        `<div>
+          <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600;">${marker.title}</h3>
+          <button onclick="window.open('${marker.url}', '_blank')" 
+                  style="background: #FF6B35; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500;">
+            🎬 Watch 360° Video
+          </button>
+        </div>` : 
+        `<h3>${marker.title}</h3>`;
+
       new mapboxgl.Marker({ 
         color: marker.color || '#00FFFF' 
       })
         .setLngLat([marker.lng, marker.lat])
-        .setPopup(new mapboxgl.Popup().setHTML(`<h3>${marker.title}</h3>`))
+        .setPopup(new mapboxgl.Popup().setHTML(popupContent))
         .addTo(map.current!);
     });
 

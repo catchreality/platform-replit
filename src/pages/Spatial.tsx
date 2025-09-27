@@ -250,13 +250,23 @@ export default function Spatial() {
           {mapView === 'map' ? (
             /* Map View */
             <MapboxMap 
-              markers={spatialContent.map(content => ({
-                id: content.id.toString(),
-                lat: content.location.lat,
-                lng: content.location.lng,
-                title: content.title,
-                color: '#0EA5E9' // Cool blue color
-              }))}
+              markers={[
+                ...spatialContent.map(content => ({
+                  id: content.id.toString(),
+                  lat: content.location.lat,
+                  lng: content.location.lng,
+                  title: content.title,
+                  color: '#0EA5E9' // Cool blue color
+                })),
+                {
+                  id: 'miami-360',
+                  lat: 25.7617,
+                  lng: -80.1918,
+                  title: 'Miami 360° Experience',
+                  color: '#FF6B35', // Orange color for the special hotspot
+                  url: 'https://www.youtube.com/watch?v=Ol-Z80N3jYA'
+                }
+              ]}
               onLocationSelect={(lat, lng) => {
                 console.log('Selected location:', lat, lng);
               }}
