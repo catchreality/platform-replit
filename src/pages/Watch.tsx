@@ -70,15 +70,18 @@ const videos = [
 ];
 
 const categories = ['All', 'Art', 'Music', 'Technology', 'Education', 'Entertainment'];
+const contentTypes = ['All Content', 'Video', 'Music', 'Video & Music'];
 
 export default function Watch() {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedContentType, setSelectedContentType] = useState('All Content');
   const [customCategory, setCustomCategory] = useState('');
   const [sortBy, setSortBy] = useState('recent');
   const [durationRange, setDurationRange] = useState([0, 180]); // Changed to 3 hours (180 minutes)
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [includeSubscriptionContent, setIncludeSubscriptionContent] = useState(true);
   const [posts, setPosts] = useState<any[]>([]);
+  const [filteredPosts, setFilteredPosts] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
@@ -142,6 +145,46 @@ export default function Watch() {
     }
   };
 
+  // Filter posts based on selected filters
+  useEffect(() => {
+    let filtered = [...posts];
+
+    // Filter by content type
+    if (selectedContentType !== 'All Content') {
+      if (selectedContentType === 'Video') {
+        filtered = filtered.filter(post => post.type === 'video');
+      } else if (selectedContentType === 'Music') {
+        filtered = filtered.filter(post => post.type === 'music');
+      }
+      // For 'Video & Music', show all posts (both video and music)
+    }
+
+    // Filter by category
+    if (selectedCategory !== 'All' && selectedCategory) {
+      filtered = filtered.filter(post => 
+        post.category?.toLowerCase() === selectedCategory.toLowerCase()
+      );
+    }
+
+    // Filter by price
+    if (showFreeOnly) {
+      filtered = filtered.filter(post => post.price_cents === 0 && !post.subscription_required);
+    }
+
+    if (!includeSubscriptionContent) {
+      filtered = filtered.filter(post => !post.subscription_required);
+    }
+
+    // Sort posts
+    if (sortBy === 'recent') {
+      filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    } else if (sortBy === 'popular') {
+      filtered.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
+    }
+
+    setFilteredPosts(filtered);
+  }, [posts, selectedContentType, selectedCategory, showFreeOnly, includeSubscriptionContent, sortBy]);
+
   const formatViews = (views: number) => {
     if (views >= 1000000) {
       return (views / 1000000).toFixed(1) + 'M';
@@ -179,6 +222,27 @@ export default function Watch() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Content Type Filter */}
+              <div>
+                <label className="text-sm font-medium mb-3 block">Content Type</label>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {contentTypes.map((type) => (
+                    <Badge
+                      key={type}
+                      variant={selectedContentType === type ? "default" : "outline"}
+                      className={`cursor-pointer interactive ${
+                        selectedContentType === type 
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'hover:bg-primary hover:text-primary-foreground'
+                      }`}
+                      onClick={() => setSelectedContentType(type)}
+                    >
+                      {type}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
               {/* Categories */}
               <div>
                 <label className="text-sm font-medium mb-3 block">Category</label>
@@ -274,14 +338,14 @@ export default function Watch() {
             <div className="text-center py-12">
               <p className="text-muted-foreground">Loading videos...</p>
             </div>
-          ) : posts.length === 0 ? (
+          ) : filteredPosts.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-muted-foreground mb-4">No videos found</p>
-              <p className="text-sm text-muted-foreground">Upload some content to see it here!</p>
+              <p className="text-muted-foreground mb-4">No content found matching your filters</p>
+              <p className="text-sm text-muted-foreground">Try adjusting your filters or upload some content!</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {posts.map((post) => {
+              {filteredPosts.map((post) => {
                 const profile = profiles[post.author_id];
                 if (!profile) return null;
                 

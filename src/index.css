@@ -17,19 +17,19 @@
     --popover-foreground: 0 0% 98%;
     
     /* Deep Blue Primary - orb inspired */
-    --primary: 205 45% 32%;
+    --primary: 205 55% 45%;
     --primary-foreground: 0 0% 98%;
     
     /* Secondary - Deep Blue-Slate */
-    --secondary: 220 30% 22%;
+    --secondary: 220 40% 35%;
     --secondary-foreground: 0 0% 98%;
     
     /* Muted tones */
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 60%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 65%;
     
     /* Accent - Soft Coral-Pink */
-    --accent: 10 40% 48%;
+    --accent: 10 50% 60%;
     --accent-foreground: 0 0% 98%;
     
     --destructive: 0 84% 60%;
@@ -42,19 +42,19 @@
     --radius: 1rem;
     
     /* Holographic gradients - Blue & Soft Coral */
-    --gradient-orb: linear-gradient(135deg, hsl(205 45% 32%), hsl(10 40% 48%), hsl(220 30% 22%), hsl(215 35% 28%));
-    --gradient-flow: linear-gradient(45deg, hsl(205 45% 32%), hsl(10 40% 48%), hsl(210 35% 25%), hsl(225 25% 20%));
-    --gradient-subtle: linear-gradient(135deg, hsl(210 30% 8%) 0%, hsl(205 25% 12%) 100%);
-    --gradient-hover: linear-gradient(135deg, hsl(205 25% 12%) 0%, hsl(210 30% 16%) 100%);
+    --gradient-orb: linear-gradient(135deg, hsl(205 55% 45%), hsl(10 50% 60%), hsl(220 40% 35%), hsl(215 45% 40%));
+    --gradient-flow: linear-gradient(45deg, hsl(205 55% 45%), hsl(10 50% 60%), hsl(210 45% 38%), hsl(225 35% 32%));
+    --gradient-subtle: linear-gradient(135deg, hsl(210 30% 10%) 0%, hsl(205 25% 15%) 100%);
+    --gradient-hover: linear-gradient(135deg, hsl(205 25% 15%) 0%, hsl(210 30% 20%) 100%);
     
     /* Glass morphism */
     --glass-bg: hsla(0, 0%, 12%, 0.85);
     --glass-border: hsla(0, 0%, 100%, 0.1);
     
     /* Shadows with subtle blue glow */
-    --shadow-glow: 0 0 40px hsla(205, 45%, 32%, 0.25);
+    --shadow-glow: 0 0 40px hsla(205, 55%, 45%, 0.3);
     --shadow-card: 0 8px 32px hsla(0, 0%, 0%, 0.6);
-    --shadow-hover: 0 16px 48px hsla(10, 40%, 48%, 0.15);
+    --shadow-hover: 0 16px 48px hsla(10, 50%, 60%, 0.2);
     
     /* Animations */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -90,9 +90,9 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     background-image: 
-      radial-gradient(circle at 20% 80%, hsla(205, 45%, 32%, 0.08) 0%, transparent 50%),
-      radial-gradient(circle at 80% 20%, hsla(10, 40%, 48%, 0.06) 0%, transparent 50%),
-      radial-gradient(circle at 40% 40%, hsla(220, 30%, 22%, 0.04) 0%, transparent 40%),
+      radial-gradient(circle at 20% 80%, hsla(205, 55%, 45%, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsla(10, 50%, 60%, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsla(220, 40%, 35%, 0.05) 0%, transparent 40%),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23ffffff' fill-opacity='0.02' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
     background-size: auto, auto, auto, 40px 40px;
   }

@@ -1,4 +1,4 @@
-import { Search, Bell, Home, User, Play, PlusCircle, Zap, X } from 'lucide-react';
+import { Search, Bell, Home, Play, PlusCircle, Zap, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -6,12 +6,16 @@ import { useState, useEffect, useRef } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
+import type { User, Session } from '@supabase/supabase-js';
+import { LogOut } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/new-logo.png';
 
 const navigation = [
   { name: 'Home', href: '/', icon: Home },
-  { name: 'Profile', href: '/profile', icon: User },
+  { name: 'Profile', href: '/profile', icon: Bell },
   { name: 'Watch', href: '/watch', icon: Play },
   { name: 'Create', href: '/create', icon: PlusCircle },
   { name: 'Spatial', href: '/spatial', icon: Zap },
@@ -26,9 +30,12 @@ export default function Layout({ children }: LayoutProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const isActiveRoute = (href: string) => {
     return location.pathname === href || 
@@ -69,6 +76,22 @@ export default function Layout({ children }: LayoutProps) {
     setIsSearchOpen(false);
   };
 
+  // Set up auth listener
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   // Close search results when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -80,6 +103,27 @@ export default function Layout({ children }: LayoutProps) {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleSignOut = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
+      toast({
+        title: "Signed out successfully",
+        description: "You have been signed out of your account.",
+      });
+      
+      navigate('/');
+    } catch (error) {
+      console.error('Error signing out:', error);
+      toast({
+        title: "Error signing out",
+        description: "There was an error signing out. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -162,6 +206,42 @@ export default function Layout({ children }: LayoutProps) {
 
               {/* Theme Toggle */}
               <ThemeToggle />
+
+              {/* User Profile / Auth */}
+              {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={""} alt={user.email || 'User'} />
+                        <AvatarFallback className="text-xs">
+                          {user.email?.[0]?.toUpperCase() || 'U'}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="glass-card">
+                    <DropdownMenuItem onClick={() => navigate('/profile')}>
+                      <Bell className="h-4 w-4 mr-2" />
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <LogOut className="h-4 w-4 mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => navigate('/auth')}
+                  className="interactive"
+                >
+                  Sign In
+                </Button>
+              )}
 
               {/* Notifications */}
               <Button variant="ghost" size="icon" className="relative">
