@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
+import DraggableVideoChat from '@/components/DraggableVideoChat';
 
 // Mock video data
 const videos = [
@@ -86,6 +87,7 @@ export default function Watch() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [isWatchPartyOpen, setIsWatchPartyOpen] = useState(false);
 
   useEffect(() => {
     // Set up auth listener
@@ -203,12 +205,24 @@ export default function Watch() {
     <div className="max-w-7xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gradient mb-2">
-          Watch
-        </h1>
-        <p className="text-muted-foreground">
-          Discover amazing content from creators around the world
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gradient mb-2">
+              Watch
+            </h1>
+            <p className="text-muted-foreground">
+              Discover amazing content from creators around the world
+            </p>
+          </div>
+          
+          <Button
+            onClick={() => setIsWatchPartyOpen(true)}
+            className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80"
+          >
+            <Video className="h-4 w-4 mr-2" />
+            Start Watch Party
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -522,6 +536,11 @@ export default function Watch() {
           )}
         </div>
       </div>
+      
+      <DraggableVideoChat
+        isOpen={isWatchPartyOpen}
+        onClose={() => setIsWatchPartyOpen(false)}
+      />
     </div>
   );
 }
