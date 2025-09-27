@@ -21,7 +21,6 @@ import EditPostDialog from '@/components/EditPostDialog';
 import Messages from '@/components/Messages';
 import FollowButton from '@/components/FollowButton';
 import ConnectionButton from '@/components/ConnectionButton';
-import UsersTab from '@/components/UsersTab';
 
 // Mock user data
 const user = {
@@ -786,7 +785,7 @@ export default function Profile() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="glass-card w-full justify-start">
           <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="media">Media</TabsTrigger>
           <TabsTrigger value="followers">Followers</TabsTrigger>
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
@@ -979,9 +978,32 @@ export default function Profile() {
           )}
         </TabsContent>
 
-        <TabsContent value="users" className="mt-6">
-          <UsersTab currentUser={user} />
+        <TabsContent value="media" className="mt-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {userPosts.filter(post => post.media_url).map((post) => (
+              <Card key={post.id} className="glass-card glow-hover aspect-square overflow-hidden">
+                {post.type === 'image' ? (
+                  <img
+                    src={post.media_url}
+                    alt="Media post"
+                    className="w-full h-full object-cover interactive"
+                  />
+                ) : post.type === 'video' ? (
+                  <video
+                    src={post.media_url}
+                    className="w-full h-full object-cover interactive"
+                    muted
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                    <Music className="h-12 w-12 text-white" />
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
         </TabsContent>
+
         <TabsContent value="followers" className="mt-6">
           {followerUsers.length > 0 ? (
             <div className="space-y-4">
@@ -1145,9 +1167,7 @@ export default function Profile() {
         </TabsContent>
 
         {user && profile && user.id === profile.user_id && (
-        <TabsContent value="messages" className="mt-6">
-          <Messages user={user!} />
-        </TabsContent>
+          <TabsContent value="messages" className="mt-6">
             <Messages user={user} />
           </TabsContent>
         )}
