@@ -65,6 +65,14 @@ export default function Spatial() {
   const [proximityRadius, setProximityRadius] = useState([50]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [userHotspots, setUserHotspots] = useState<Array<{
+    id: string;
+    lat: number;
+    lng: number;
+    title: string;
+    color?: string;
+    url?: string;
+  }>>([]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const formatNumber = (num: number) => {
@@ -265,14 +273,26 @@ export default function Spatial() {
                   title: 'Miami 360° Experience',
                   color: '#FF6B35', // Orange color for the special hotspot
                   url: 'https://avlfpntlsmdbjwrvyecl.supabase.co/storage/v1/object/sign/ds%20website/boxing%201.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zNzM5ZWE4ZC05YTg2LTQ0NWItOTE2Yi1jOGY3OTg2NDc1ZGMiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJkcyB3ZWJzaXRlL2JveGluZyAxLmpwZyIsImlhdCI6MTc1ODk3ODQ0MSwiZXhwIjoxNzkwNTE0NDQxfQ.4tN2RFLGJ9s1zM6qcMOioIcQZGgo5GYZOwBaMqWkBe4'
-                }
+                },
+                ...userHotspots // Include user-created hotspots
               ]}
               onLocationSelect={(lat, lng) => {
                 console.log('Selected location:', lat, lng);
               }}
               onAddHotspot={(hotspot) => {
                 console.log('Added hotspot:', hotspot);
-                // Here you could add the hotspot to your state or save it to the database
+                // Create a new hotspot marker
+                const newHotspot = {
+                  id: `hotspot-${Date.now()}`,
+                  lat: hotspot.lat,
+                  lng: hotspot.lng,
+                  title: hotspot.title,
+                  color: hotspot.color || '#00FFFF',
+                  url: hotspot.mediaUrl // If it's an image, it can be viewed in 360
+                };
+                
+                // Add to user hotspots state
+                setUserHotspots(prev => [...prev, newHotspot]);
               }}
             />
           ) : (
