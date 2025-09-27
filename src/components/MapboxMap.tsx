@@ -4,6 +4,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import Image360Viewer from './Image360Viewer';
 
 interface MapboxMapProps {
   onLocationSelect?: (lat: number, lng: number) => void;
@@ -23,6 +24,8 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
   const [accessToken, setAccessToken] = useState('');
   const [tokenInput, setTokenInput] = useState('');
   const [isTokenValid, setIsTokenValid] = useState(false);
+  const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
+  const [current360Image, setCurrent360Image] = useState({ url: '', title: '' });
 
   const validateAndSetToken = () => {
     if (tokenInput.startsWith('pk.')) {
@@ -76,19 +79,33 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
       const popupContent = marker.url ? 
         `<div>
           <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600;">${marker.title}</h3>
-          <button onclick="window.open('${marker.url}', '_blank')" 
+          <button data-marker-id="${marker.id}" data-marker-url="${marker.url}" data-marker-title="${marker.title}"
                   style="background: #FF6B35; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500;">
-            🎬 Watch 360° Video
+            🌍 View 360° Image
           </button>
         </div>` : 
         `<h3>${marker.title}</h3>`;
 
+      const popup = new mapboxgl.Popup().setHTML(popupContent);
+      
       new mapboxgl.Marker({ 
         color: marker.color || '#00FFFF' 
       })
         .setLngLat([marker.lng, marker.lat])
-        .setPopup(new mapboxgl.Popup().setHTML(popupContent))
+        .setPopup(popup)
         .addTo(map.current!);
+
+      // Add click listener for 360 image buttons
+      popup.on('open', () => {
+        const button = document.querySelector(`[data-marker-id="${marker.id}"]`) as HTMLButtonElement;
+        if (button && marker.url) {
+          button.addEventListener('click', (e) => {
+            e.preventDefault();
+            setCurrent360Image({ url: marker.url!, title: marker.title });
+            setIs360ViewerOpen(true);
+          });
+        }
+      });
     });
 
     return () => {
@@ -121,9 +138,18 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
   }
 
   return (
-    <div className="relative w-full h-[600px]">
-      <div ref={mapContainer} className="absolute inset-0 rounded-2xl overflow-hidden" />
-    </div>
+    <>
+      <div className="relative w-full h-[600px]">
+        <div ref={mapContainer} className="absolute inset-0 rounded-2xl overflow-hidden" />
+      </div>
+      
+      <Image360Viewer
+        isOpen={is360ViewerOpen}
+        onClose={() => setIs360ViewerOpen(false)}
+        imageUrl={current360Image.url}
+        title={current360Image.title}
+      />
+    </>
   );
 };
 

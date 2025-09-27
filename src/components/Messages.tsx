@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/components/ui/use-toast';
-import { Send, ArrowLeft, MessageCircle } from 'lucide-react';
+import { Send, ArrowLeft, MessageCircle, Search, Users, UserCheck } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface Message {
@@ -53,6 +53,9 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [connections, setConnections] = useState<any[]>([]);
+  const [filteredConnections, setFilteredConnections] = useState<any[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -65,8 +68,84 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
 
   useEffect(() => {
     loadConversations();
+    loadConnections();
     setupRealtimeSubscription();
   }, [user.id]);
+
+  useEffect(() => {
+    // Filter connections based on search query
+    if (searchQuery.trim() === '') {
+      setFilteredConnections(connections);
+    } else {
+      const filtered = connections.filter(connection => 
+        connection.other_participant?.handle?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        connection.other_participant?.display_name?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredConnections(filtered);
+    }
+  }, [searchQuery, connections]);
+
+  const loadConnections = async () => {
+    try {
+      // Get accepted connections
+      const { data: connectionsData, error } = await supabase
+        .from('connections')
+        .select('*')
+        .eq('status', 'accepted')
+        .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .order('updated_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Get profiles for other participants
+      const participantIds = connectionsData?.map(conn => 
+        conn.requester_id === user.id ? conn.recipient_id : conn.requester_id
+      ) || [];
+
+      if (participantIds.length > 0) {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, handle, avatar_url, is_verified')
+          .in('user_id', participantIds);
+
+        if (profilesError) throw profilesError;
+
+        const profilesMap = new Map(profilesData?.map(profile => [profile.user_id, profile]) || []);
+
+        const connectionsWithProfiles = connectionsData?.map(conn => {
+          const otherParticipantId = conn.requester_id === user.id ? conn.recipient_id : conn.requester_id;
+          const otherParticipant = profilesMap.get(otherParticipantId);
+          
+          return {
+            ...conn,
+            other_participant: otherParticipant ? {
+              display_name: otherParticipant.display_name,
+              handle: otherParticipant.handle,
+              avatar_url: otherParticipant.avatar_url,
+              is_verified: otherParticipant.is_verified
+            } : null
+          };
+        }).filter(conn => conn.other_participant) || [];
+
+        // Sort alphabetically by display name or handle
+        connectionsWithProfiles.sort((a, b) => {
+          const nameA = (a.other_participant?.display_name || a.other_participant?.handle || '').toLowerCase();
+          const nameB = (b.other_participant?.display_name || b.other_participant?.handle || '').toLowerCase();
+          return nameA.localeCompare(nameB);
+        });
+
+        setConnections(connectionsWithProfiles);
+        setFilteredConnections(connectionsWithProfiles);
+      } else {
+        setConnections([]);
+        setFilteredConnections([]);
+      }
+    } catch (error) {
+      console.error('Error loading connections:', error);
+      setConnections([]);
+      setFilteredConnections([]);
+    }
+  };
 
   const loadConversations = async () => {
     try {
@@ -261,16 +340,27 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[600px]">
       {/* Conversations List */}
       <div className="lg:col-span-1">
         <Card className="glass-card h-full">
           <CardContent className="p-0">
             <div className="border-b border-border/50 p-4">
-              <h3 className="font-semibold flex items-center gap-2">
+              <h3 className="font-semibold flex items-center gap-2 mb-3">
                 <MessageCircle className="h-4 w-4" />
                 Messages
               </h3>
+              
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search conversations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 text-sm"
+                />
+              </div>
             </div>
             <ScrollArea className="h-[500px]">
               {conversations.length === 0 ? (
@@ -302,21 +392,76 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
                       </Avatar>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
-                          <p className="font-medium truncate">
+                          <p className="font-medium truncate text-sm">
                             {conversation.other_participant?.display_name || 
                              `@${conversation.other_participant?.handle}`}
                           </p>
                           {conversation.unread_count > 0 && (
-                            <Badge variant="secondary" className="ml-2">
+                            <Badge variant="secondary" className="ml-2 text-xs">
                               {conversation.unread_count}
                             </Badge>
                           )}
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">
+                        <p className="text-xs text-muted-foreground truncate">
                           {conversation.last_message?.content || 'No messages yet'}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(conversation.last_message_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Connections List */}
+      <div className="lg:col-span-1">
+        <Card className="glass-card h-full">
+          <CardContent className="p-0">
+            <div className="border-b border-border/50 p-4">
+              <h3 className="font-semibold flex items-center gap-2">
+                <UserCheck className="h-4 w-4" />
+                Connections ({connections.length})
+              </h3>
+            </div>
+            <ScrollArea className="h-[500px]">
+              {filteredConnections.length === 0 ? (
+                <div className="text-center py-8 px-4">
+                  <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-muted-foreground text-sm">
+                    {searchQuery ? 'No connections match search' : 'No connections yet'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1 p-2">
+                  {filteredConnections.map((connection) => (
+                    <div
+                      key={connection.id}
+                      className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={connection.other_participant?.avatar_url || ''} />
+                        <AvatarFallback className="text-xs">
+                          {connection.other_participant?.display_name?.[0] || 
+                           connection.other_participant?.handle?.[0] || '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1">
+                          <p className="font-medium truncate text-sm">
+                            {connection.other_participant?.display_name || 
+                             `@${connection.other_participant?.handle}`}
+                          </p>
+                          {connection.other_participant?.is_verified && (
+                            <Badge className="bg-primary text-xs">✓</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          @{connection.other_participant?.handle}
                         </p>
                       </div>
                     </div>
