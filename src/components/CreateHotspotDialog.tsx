@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Upload, MapPin, Image, Video, Music, FileText } from 'lucide-react';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
@@ -20,6 +21,7 @@ interface CreateHotspotDialogProps {
     contentType: string;
     mediaUrl?: string;
     color?: string;
+    is360?: boolean;
   }) => void;
   coordinates: { lat: number; lng: number } | null;
 }
@@ -51,6 +53,7 @@ export default function CreateHotspotDialog({
   const [contentType, setContentType] = useState('image');
   const [selectedColor, setSelectedColor] = useState('#00FFFF');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [is360Content, setIs360Content] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
@@ -101,6 +104,7 @@ export default function CreateHotspotDialog({
         contentType,
         mediaUrl: mediaUrl || undefined,
         color: selectedColor,
+        is360: (contentType === 'image' || contentType === 'video') ? is360Content : undefined,
       };
 
       onCreateHotspot(hotspot);
@@ -111,6 +115,7 @@ export default function CreateHotspotDialog({
       setSelectedFile(null);
       setContentType('image');
       setSelectedColor('#00FFFF');
+      setIs360Content(false);
       
       toast({
         title: "Hotspot Created",
@@ -209,6 +214,19 @@ export default function CreateHotspotDialog({
                   Selected: {selectedFile.name}
                 </p>
               )}
+            </div>
+          )}
+
+          {(contentType === 'image' || contentType === 'video') && (
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="is360" 
+                checked={is360Content} 
+                onCheckedChange={(checked) => setIs360Content(checked === true)}
+              />
+              <Label htmlFor="is360" className="text-sm font-medium">
+                This is 360° content
+              </Label>
             </div>
           )}
 

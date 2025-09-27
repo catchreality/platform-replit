@@ -25,6 +25,7 @@ interface MapboxMapProps {
     contentType: string;
     mediaUrl?: string;
     color?: string;
+    is360?: boolean;
   }) => void;
 }
 
@@ -129,6 +130,7 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
     contentType: string;
     mediaUrl?: string;
     color?: string;
+    is360?: boolean;
   }) => {
     if (onAddHotspot) {
       onAddHotspot(hotspot);

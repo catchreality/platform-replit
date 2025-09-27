@@ -70,10 +70,11 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
 
   const loadConversations = async () => {
     try {
-      // Get conversations with profile data
+      // Get conversations with profile data - only where user is a participant
       const { data: conversationsData, error: conversationsError } = await supabase
         .from('conversations')
         .select('*')
+        .or(`participant_1.eq.${user.id},participant_2.eq.${user.id}`)
         .order('last_message_at', { ascending: false });
 
       if (conversationsError) throw conversationsError;

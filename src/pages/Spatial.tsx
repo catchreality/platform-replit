@@ -288,7 +288,8 @@ export default function Spatial() {
                   lng: hotspot.lng,
                   title: hotspot.title,
                   color: hotspot.color || '#00FFFF',
-                  url: hotspot.mediaUrl // If it's an image, it can be viewed in 360
+                  // Only include URL for 360 content to trigger 360 viewer
+                  url: (hotspot.is360 && hotspot.mediaUrl) ? hotspot.mediaUrl : undefined
                 };
                 
                 // Add to user hotspots state
