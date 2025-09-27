@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import Image360Viewer from './Image360Viewer';
+import ContentViewer from './ContentViewer';
 import CreateHotspotDialog from './CreateHotspotDialog';
 
 interface MapboxMapProps {
@@ -16,6 +17,9 @@ interface MapboxMapProps {
     title: string;
     color?: string;
     url?: string;
+    contentType?: string;
+    description?: string;
+    is360?: boolean;
   }>;
   onAddHotspot?: (hotspot: {
     lat: number;
@@ -37,6 +41,13 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
   const [isTokenValid, setIsTokenValid] = useState(true);
   const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
   const [current360Image, setCurrent360Image] = useState({ url: '', title: '' });
+  const [isContentViewerOpen, setIsContentViewerOpen] = useState(false);
+  const [currentContent, setCurrentContent] = useState({ 
+    url: '', 
+    title: '', 
+    contentType: '', 
+    description: '' 
+  });
   const [isCreateHotspotOpen, setIsCreateHotspotOpen] = useState(false);
   const [newHotspotCoords, setNewHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -103,16 +114,26 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         .setLngLat([marker.lng, marker.lat])
         .addTo(map.current!);
 
-      // Handle click for 360° images
+      // Handle click for markers with content
       if (marker.url) {
         markerElement.getElement().addEventListener('click', () => {
-          setCurrent360Image({ url: marker.url!, title: marker.title });
-          setIs360ViewerOpen(true);
+          if (marker.is360) {
+            // Open 360 viewer for 360 content
+            setCurrent360Image({ url: marker.url!, title: marker.title });
+            setIs360ViewerOpen(true);
+          } else {
+            // Open regular content viewer
+            setCurrentContent({ 
+              url: marker.url!, 
+              title: marker.title,
+              contentType: marker.contentType || 'image',
+              description: marker.description || ''
+            });
+            setIsContentViewerOpen(true);
+          }
         });
-      }
-
-      // Add popup for regular markers without URLs
-      if (!marker.url) {
+      } else {
+        // Add popup for markers without content
         markerElement.setPopup(new mapboxgl.Popup().setHTML(`<h3>${marker.title}</h3>`));
       }
     });
@@ -172,6 +193,15 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         onClose={() => setIs360ViewerOpen(false)}
         imageUrl={current360Image.url}
         title={current360Image.title}
+      />
+      
+      <ContentViewer
+        isOpen={isContentViewerOpen}
+        onClose={() => setIsContentViewerOpen(false)}
+        contentUrl={currentContent.url}
+        contentType={currentContent.contentType}
+        title={currentContent.title}
+        description={currentContent.description}
       />
       
       <CreateHotspotDialog

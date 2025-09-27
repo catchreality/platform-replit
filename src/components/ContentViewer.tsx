@@ -1,0 +1,119 @@
+import React from 'react';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+
+interface ContentViewerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  contentUrl: string;
+  contentType: string;
+  title: string;
+  description?: string;
+}
+
+const ContentViewer: React.FC<ContentViewerProps> = ({ 
+  isOpen, 
+  onClose, 
+  contentUrl, 
+  contentType, 
+  title, 
+  description 
+}) => {
+  const renderContent = () => {
+    switch (contentType) {
+      case 'image':
+        return (
+          <img 
+            src={contentUrl} 
+            alt={title}
+            className="max-w-full max-h-full object-contain"
+          />
+        );
+      case 'video':
+        return (
+          <video 
+            src={contentUrl} 
+            controls 
+            className="max-w-full max-h-full"
+            autoPlay={false}
+          >
+            Your browser does not support the video tag.
+          </video>
+        );
+      case 'audio':
+        return (
+          <div className="flex flex-col items-center justify-center h-full text-white">
+            <div className="mb-4">
+              <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                <div className="w-8 h-8 bg-primary rounded-full animate-pulse"></div>
+              </div>
+            </div>
+            <audio 
+              src={contentUrl} 
+              controls 
+              className="w-full max-w-md"
+              autoPlay={false}
+            >
+              Your browser does not support the audio tag.
+            </audio>
+          </div>
+        );
+      case 'text':
+        return (
+          <div className="text-white p-6 max-w-full overflow-auto">
+            <div className="prose prose-invert max-w-none">
+              <p className="whitespace-pre-wrap">{contentUrl}</p>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div className="flex items-center justify-center h-full text-white">
+            <div className="text-center">
+              <p className="text-lg mb-2">Content Preview</p>
+              <p className="text-sm opacity-70">Content type: {contentType}</p>
+              <a 
+                href={contentUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-primary hover:underline mt-4 inline-block"
+              >
+                Open Content
+              </a>
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl w-full h-[80vh] p-0 bg-black">
+        <div className="relative w-full h-full flex flex-col">
+          <div className="absolute top-4 left-4 z-10">
+            <h3 className="text-white text-lg font-semibold">{title}</h3>
+            {description && (
+              <p className="text-white/70 text-sm mt-1">{description}</p>
+            )}
+          </div>
+          
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+          
+          <div className="flex-1 flex items-center justify-center p-16">
+            {renderContent()}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default ContentViewer;
