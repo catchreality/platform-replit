@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
-import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import UsersTab from '@/components/UsersTab';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import CreateProfileDialog from '@/components/CreateProfileDialog';
@@ -785,7 +786,7 @@ export default function Profile() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="glass-card w-full justify-start">
           <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="media">Media</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="followers">Followers</TabsTrigger>
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
@@ -978,30 +979,8 @@ export default function Profile() {
           )}
         </TabsContent>
 
-        <TabsContent value="media" className="mt-6">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {userPosts.filter(post => post.media_url).map((post) => (
-              <Card key={post.id} className="glass-card glow-hover aspect-square overflow-hidden">
-                {post.type === 'image' ? (
-                  <img
-                    src={post.media_url}
-                    alt="Media post"
-                    className="w-full h-full object-cover interactive"
-                  />
-                ) : post.type === 'video' ? (
-                  <video
-                    src={post.media_url}
-                    className="w-full h-full object-cover interactive"
-                    muted
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
-                    <Music className="h-12 w-12 text-white" />
-                  </div>
-                )}
-              </Card>
-            ))}
-          </div>
+        <TabsContent value="users" className="mt-6">
+          <UsersTab currentUser={user} />
         </TabsContent>
 
         <TabsContent value="followers" className="mt-6">

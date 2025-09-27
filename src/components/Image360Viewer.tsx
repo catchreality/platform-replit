@@ -30,50 +30,34 @@ const Image360Viewer: React.FC<Image360ViewerProps> = ({ isOpen, onClose, imageU
     img.onload = () => {
       drawPanorama(ctx, img, canvas.width, canvas.height, yaw, pitch);
     };
+    img.onerror = () => {
+      console.error('Failed to load 360 image:', imageUrl);
+    };
     img.src = imageUrl;
   }, [isOpen, imageUrl, yaw, pitch]);
 
   const drawPanorama = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, width: number, height: number, yaw: number, pitch: number) => {
     ctx.clearRect(0, 0, width, height);
     
-    // Simple panoramic projection - map spherical coordinates to rectangular view
-    const fov = Math.PI / 3; // 60 degrees field of view
-    const aspect = width / height;
+    // Calculate view parameters
+    const scale = Math.max(width / img.width, height / img.height) * (1 + Math.abs(pitch) * 0.5);
+    const offsetX = (width / 2) - (img.width * scale / 2) - (yaw * 100);
+    const offsetY = (height / 2) - (img.height * scale / 2) + (pitch * 50);
     
-    for (let x = 0; x < width; x++) {
-      for (let y = 0; y < height; y++) {
-        // Convert screen coordinates to spherical coordinates
-        const screenX = (x / width - 0.5) * 2;
-        const screenY = (y / height - 0.5) * 2;
-        
-        const sphereYaw = yaw + screenX * fov * aspect;
-        const spherePitch = pitch + screenY * fov;
-        
-        // Map to texture coordinates
-        const u = (sphereYaw / (2 * Math.PI) + 0.5) % 1;
-        const v = (spherePitch / Math.PI + 0.5);
-        
-        if (v >= 0 && v <= 1) {
-          const srcX = Math.floor(u * img.width);
-          const srcY = Math.floor(v * img.height);
-          
-          // Sample pixel from source image
-          const tempCanvas = document.createElement('canvas');
-          const tempCtx = tempCanvas.getContext('2d');
-          if (tempCtx) {
-            tempCanvas.width = img.width;
-            tempCanvas.height = img.height;
-            tempCtx.drawImage(img, 0, 0);
-            
-            const imageData = tempCtx.getImageData(srcX, srcY, 1, 1);
-            const [r, g, b, a] = imageData.data;
-            
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
-            ctx.fillRect(x, y, 1, 1);
-          }
-        }
-      }
-    }
+    // Save context state
+    ctx.save();
+    
+    // Apply transformations for 360 viewing
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(yaw * 0.1);
+    ctx.scale(scale, scale);
+    ctx.translate(-img.width / 2, -img.height / 2);
+    
+    // Draw the image
+    ctx.drawImage(img, 0, 0);
+    
+    // Restore context state
+    ctx.restore();
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
