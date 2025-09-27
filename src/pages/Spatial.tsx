@@ -270,6 +270,10 @@ export default function Spatial() {
               onLocationSelect={(lat, lng) => {
                 console.log('Selected location:', lat, lng);
               }}
+              onAddHotspot={(hotspot) => {
+                console.log('Added hotspot:', hotspot);
+                // Here you could add the hotspot to your state or save it to the database
+              }}
             />
           ) : (
             /* 3D Room View */

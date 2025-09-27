@@ -318,7 +318,7 @@ export default function Layout({ children }: LayoutProps) {
               </span>
             </div>
             <p className="text-muted-foreground text-sm">
-              The future of digital connection and creativity
+              The future of social entertainment
             </p>
           </div>
         </div>

@@ -1,0 +1,259 @@
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Upload, MapPin, Image, Video, Music, FileText } from 'lucide-react';
+import { useFileUpload } from '@/hooks/useFileUpload';
+import { useToast } from '@/hooks/use-toast';
+
+interface CreateHotspotDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreateHotspot: (hotspot: {
+    lat: number;
+    lng: number;
+    title: string;
+    description?: string;
+    contentType: string;
+    mediaUrl?: string;
+    color?: string;
+  }) => void;
+  coordinates: { lat: number; lng: number } | null;
+}
+
+const contentTypes = [
+  { value: 'image', label: 'Image', icon: Image },
+  { value: 'video', label: 'Video', icon: Video },
+  { value: 'music', label: 'Music', icon: Music },
+  { value: 'text', label: 'Text', icon: FileText },
+];
+
+const colors = [
+  { value: '#00FFFF', label: 'Cyan' },
+  { value: '#FF0080', label: 'Hot Pink' },
+  { value: '#80FF00', label: 'Lime' },
+  { value: '#FF8000', label: 'Orange' },
+  { value: '#8000FF', label: 'Purple' },
+  { value: '#FFFF00', label: 'Yellow' },
+];
+
+export default function CreateHotspotDialog({ 
+  isOpen, 
+  onClose, 
+  onCreateHotspot, 
+  coordinates 
+}: CreateHotspotDialogProps) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [contentType, setContentType] = useState('image');
+  const [selectedColor, setSelectedColor] = useState('#00FFFF');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const { uploadFile, uploading } = useFileUpload();
+  const { toast } = useToast();
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!coordinates || !title.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide a title for the hotspot.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      let mediaUrl = '';
+      
+      if (selectedFile && contentType !== 'text') {
+        // Upload file to appropriate bucket based on content type
+        const bucket = contentType === 'video' ? 'videos' : 'posts-media';
+        const uploadResult = await uploadFile(selectedFile, {
+          bucket,
+          allowedTypes: contentType === 'image' 
+            ? ['image/jpeg', 'image/png', 'image/webp']
+            : contentType === 'video'
+            ? ['video/mp4', 'video/webm', 'video/quicktime']
+            : ['audio/mpeg', 'audio/wav', 'audio/ogg'],
+          maxSize: contentType === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024
+        });
+        mediaUrl = uploadResult.url;
+      }
+
+      const hotspot = {
+        lat: coordinates.lat,
+        lng: coordinates.lng,
+        title,
+        description: description || undefined,
+        contentType,
+        mediaUrl: mediaUrl || undefined,
+        color: selectedColor,
+      };
+
+      onCreateHotspot(hotspot);
+      
+      // Reset form
+      setTitle('');
+      setDescription('');
+      setSelectedFile(null);
+      setContentType('image');
+      setSelectedColor('#00FFFF');
+      
+      toast({
+        title: "Hotspot Created",
+        description: "Your hotspot has been added to the map.",
+      });
+      
+      onClose();
+    } catch (error) {
+      console.error('Error creating hotspot:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create hotspot. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="glass-card max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <MapPin className="h-5 w-5" />
+            Create Hotspot
+          </DialogTitle>
+          <DialogDescription>
+            Add content to this location on the map
+          </DialogDescription>
+        </DialogHeader>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Title *</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Give your hotspot a name"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe what's at this location"
+              rows={3}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="contentType">Content Type</Label>
+            <Select value={contentType} onValueChange={setContentType}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {contentTypes.map((type) => {
+                  const Icon = type.icon;
+                  return (
+                    <SelectItem key={type.value} value={type.value}>
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4" />
+                        {type.label}
+                      </div>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {contentType !== 'text' && (
+            <div className="space-y-2">
+              <Label htmlFor="file">Upload File</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="file"
+                  type="file"
+                  onChange={handleFileSelect}
+                  accept={
+                    contentType === 'image' ? 'image/*' :
+                    contentType === 'video' ? 'video/*' : 'audio/*'
+                  }
+                  className="flex-1"
+                />
+                <Upload className="h-4 w-4 text-muted-foreground" />
+              </div>
+              {selectedFile && (
+                <p className="text-sm text-muted-foreground">
+                  Selected: {selectedFile.name}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="color">Hotspot Color</Label>
+            <Select value={selectedColor} onValueChange={setSelectedColor}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {colors.map((color) => (
+                  <SelectItem key={color.value} value={color.value}>
+                    <div className="flex items-center gap-2">
+                      <div 
+                        className="w-4 h-4 rounded-full border border-border"
+                        style={{ backgroundColor: color.value }}
+                      />
+                      {color.label}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {coordinates && (
+            <div className="text-sm text-muted-foreground">
+              Location: {coordinates.lat.toFixed(4)}, {coordinates.lng.toFixed(4)}
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-4">
+            <Button type="button" variant="outline" onClick={onClose} className="flex-1">
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              className="flex-1"
+              disabled={isSubmitting || uploading || !title.trim()}
+            >
+              {isSubmitting || uploading ? 'Creating...' : 'Create Hotspot'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

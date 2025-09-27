@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import Image360Viewer from './Image360Viewer';
+import CreateHotspotDialog from './CreateHotspotDialog';
 
 interface MapboxMapProps {
   onLocationSelect?: (lat: number, lng: number) => void;
@@ -16,9 +17,18 @@ interface MapboxMapProps {
     color?: string;
     url?: string;
   }>;
+  onAddHotspot?: (hotspot: {
+    lat: number;
+    lng: number;
+    title: string;
+    description?: string;
+    contentType: string;
+    mediaUrl?: string;
+    color?: string;
+  }) => void;
 }
 
-const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] }) => {
+const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], onAddHotspot }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [accessToken, setAccessToken] = useState('pk.eyJ1IjoiaWFuYjEwMDAiLCJhIjoiY21nMThuNndnMGM5cTJpcXM2a3JybnB6eCJ9.9_a-mThD0QbVWmJjEwfKQg');
@@ -26,6 +36,8 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
   const [isTokenValid, setIsTokenValid] = useState(true);
   const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
   const [current360Image, setCurrent360Image] = useState({ url: '', title: '' });
+  const [isCreateHotspotOpen, setIsCreateHotspotOpen] = useState(false);
+  const [newHotspotCoords, setNewHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const validateAndSetToken = () => {
     if (tokenInput.startsWith('pk.')) {
@@ -74,6 +86,14 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
       }
     });
 
+    // Add double-click handler for creating hotspots
+    map.current.on('dblclick', (e) => {
+      if (onAddHotspot) {
+        setNewHotspotCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        setIsCreateHotspotOpen(true);
+      }
+    });
+
     // Add markers
     markers.forEach(marker => {
       const markerElement = new mapboxgl.Marker({ 
@@ -99,7 +119,21 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
     return () => {
       map.current?.remove();
     };
-  }, [accessToken, markers, onLocationSelect]);
+  }, [accessToken, markers, onLocationSelect, onAddHotspot]);
+
+  const handleCreateHotspot = (hotspot: {
+    lat: number;
+    lng: number;
+    title: string;
+    description?: string;
+    contentType: string;
+    mediaUrl?: string;
+    color?: string;
+  }) => {
+    if (onAddHotspot) {
+      onAddHotspot(hotspot);
+    }
+  };
 
   if (!isTokenValid) {
     return (
@@ -136,6 +170,13 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] })
         onClose={() => setIs360ViewerOpen(false)}
         imageUrl={current360Image.url}
         title={current360Image.title}
+      />
+      
+      <CreateHotspotDialog
+        isOpen={isCreateHotspotOpen}
+        onClose={() => setIsCreateHotspotOpen(false)}
+        onCreateHotspot={handleCreateHotspot}
+        coordinates={newHotspotCoords}
       />
     </>
   );
