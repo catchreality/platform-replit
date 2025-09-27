@@ -264,7 +264,7 @@ export default function Spatial() {
                   lng: -80.1918,
                   title: 'Miami 360° Experience',
                   color: '#FF6B35', // Orange color for the special hotspot
-                  url: 'https://www.youtube.com/watch?v=Ol-Z80N3jYA'
+                  url: 'https://avlfpntlsmdbjwrvyecl.supabase.co/storage/v1/object/sign/ds%20website/boxing%201.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zNzM5ZWE4ZC05YTg2LTQ0NWItOTE2Yi1jOGY3OTg2NDc1ZGMiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJkcyB3ZWJzaXRlL2JveGluZyAxLmpwZyIsImlhdCI6MTc1ODk3ODQ0MSwiZXhwIjoxNzkwNTE0NDQxfQ.4tN2RFLGJ9s1zM6qcMOioIcQZGgo5GYZOwBaMqWkBe4'
                 }
               ]}
               onLocationSelect={(lat, lng) => {
