@@ -441,13 +441,16 @@ export default function Watch() {
                         
                         {/* Audio Controls Overlay */}
                         <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl">
-                          <audio
-                            src={post.media_url}
-                            controls
-                            className="w-full opacity-80"
-                            style={{ filter: 'opacity(0.8)' }}
-                            preload="metadata"
-                          />
+                           <audio
+                             src={post.media_url}
+                             controls
+                             className="w-full h-8 opacity-60"
+                             style={{ 
+                               filter: 'opacity(0.6) brightness(0.7)', 
+                               transform: 'scaleY(0.7)' 
+                             }}
+                             preload="metadata"
+                           />
                         </div>
                       </div>
                     ) : (

@@ -21,9 +21,9 @@ interface MapboxMapProps {
 const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [] }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
-  const [accessToken, setAccessToken] = useState('');
+  const [accessToken, setAccessToken] = useState('pk.eyJ1IjoiaWFuYjEwMDAiLCJhIjoiY21nMThuNndnMGM5cTJpcXM2a3JybnB6eCJ9.9_a-mThD0QbVWmJjEwfKQg');
   const [tokenInput, setTokenInput] = useState('');
-  const [isTokenValid, setIsTokenValid] = useState(false);
+  const [isTokenValid, setIsTokenValid] = useState(true);
   const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
   const [current360Image, setCurrent360Image] = useState({ url: '', title: '' });
 
