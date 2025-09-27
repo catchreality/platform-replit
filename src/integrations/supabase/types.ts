@@ -138,6 +138,51 @@ export type Database = {
         }
         Relationships: []
       }
+      hotspots: {
+        Row: {
+          author_id: string
+          color: string | null
+          content_type: string
+          created_at: string
+          description: string | null
+          id: string
+          is_360: boolean | null
+          lat: number
+          lng: number
+          media_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          color?: string | null
+          content_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_360?: boolean | null
+          lat: number
+          lng: number
+          media_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          color?: string | null
+          content_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_360?: boolean | null
+          lat?: number
+          lng?: number
+          media_url?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       likes: {
         Row: {
           created_at: string

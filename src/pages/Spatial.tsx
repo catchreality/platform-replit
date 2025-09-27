@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star } from 'lucide-react';
+import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin } from 'lucide-react';
 import MapboxMap from '@/components/MapboxMap';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +10,21 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface Hotspot {
+  id: string;
+  lat: number;
+  lng: number;
+  title: string;
+  description?: string;
+  content_type: string;
+  media_url?: string;
+  color?: string;
+  is_360?: boolean;
+  author_id: string;
+}
 
 // Mock spatial content data
 const spatialContent = [
@@ -65,15 +80,139 @@ export default function Spatial() {
   const [proximityRadius, setProximityRadius] = useState([50]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const [userHotspots, setUserHotspots] = useState<Array<{
-    id: string;
+  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+  const [user, setUser] = useState<any>(null);
+  const { toast } = useToast();
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    loadUser();
+    loadHotspots();
+  }, []);
+
+  const loadUser = async () => {
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+    
+    if (authUser) {
+      setUser(authUser);
+    } else {
+      // For demo purposes, find a demo profile
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('*')
+        .limit(1);
+      
+      if (profiles && profiles.length > 0) {
+        setUser({ id: profiles[0].user_id });
+      }
+    }
+  };
+
+  const loadHotspots = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('hotspots')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setHotspots(data || []);
+    } catch (error) {
+      console.error('Error loading hotspots:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load hotspots",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAddHotspot = async (hotspot: {
     lat: number;
     lng: number;
     title: string;
+    description?: string;
+    contentType: string;
+    mediaUrl?: string;
     color?: string;
-    url?: string;
-  }>>([]);
-  const mapContainerRef = useRef<HTMLDivElement>(null);
+    is360?: boolean;
+  }) => {
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "You need to be logged in to create hotspots",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('hotspots')
+        .insert({
+          lat: hotspot.lat,
+          lng: hotspot.lng,
+          title: hotspot.title,
+          description: hotspot.description,
+          content_type: hotspot.contentType,
+          media_url: hotspot.mediaUrl,
+          color: hotspot.color || '#00FFFF',
+          is_360: hotspot.is360 || false,
+          author_id: user.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Add the new hotspot to local state
+      setHotspots(prev => [data, ...prev]);
+
+      toast({
+        title: "Hotspot Created",
+        description: "Your spatial content has been added to the map",
+      });
+    } catch (error) {
+      console.error('Error creating hotspot:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create hotspot",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Convert hotspots to markers format for MapboxMap
+  const markers = [
+    ...spatialContent.map(content => ({
+      id: content.id.toString(),
+      lat: content.location.lat,
+      lng: content.location.lng,
+      title: content.title,
+      color: '#0EA5E9' // Cool blue color
+    })),
+    {
+      id: 'miami-360',
+      lat: 25.7617,
+      lng: -80.1918,
+      title: 'Miami 360° Experience',
+      color: '#FF6B35', // Orange color for the special hotspot
+      url: 'https://avlfpntlsmdbjwrvyecl.supabase.co/storage/v1/object/sign/ds%20website/boxing%201.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zNzM5ZWE4ZC05YTg2LTQ0NWItOTE2Yi1jOGY3OTg2NDc1ZGMiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJkcyB3ZWJzaXRlL2JveGluZyAxLmpwZyIsImlhdCI6MTc1ODk3ODQ0MSwiZXhwIjoxNzkwNTE0NDQxfQ.4tN2RFLGJ9s1zM6qcMOioIcQZGgo5GYZOwBaMqWkBe4',
+      contentType: 'image',
+      is360: true
+    },
+    ...hotspots.map(hotspot => ({
+      id: hotspot.id,
+      lat: hotspot.lat,
+      lng: hotspot.lng,
+      title: hotspot.title,
+      color: hotspot.color || '#00FFFF',
+      url: hotspot.media_url,
+      contentType: hotspot.content_type,
+      description: hotspot.description,
+      is360: hotspot.is_360 || false,
+    }))
+  ];
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -258,45 +397,11 @@ export default function Spatial() {
           {mapView === 'map' ? (
             /* Map View */
             <MapboxMap 
-              markers={[
-                ...spatialContent.map(content => ({
-                  id: content.id.toString(),
-                  lat: content.location.lat,
-                  lng: content.location.lng,
-                  title: content.title,
-                  color: '#0EA5E9' // Cool blue color
-                })),
-                {
-                  id: 'miami-360',
-                  lat: 25.7617,
-                  lng: -80.1918,
-                  title: 'Miami 360° Experience',
-                  color: '#FF6B35', // Orange color for the special hotspot
-                  url: 'https://avlfpntlsmdbjwrvyecl.supabase.co/storage/v1/object/sign/ds%20website/boxing%201.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8zNzM5ZWE4ZC05YTg2LTQ0NWItOTE2Yi1jOGY3OTg2NDc1ZGMiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJkcyB3ZWJzaXRlL2JveGluZyAxLmpwZyIsImlhdCI6MTc1ODk3ODQ0MSwiZXhwIjoxNzkwNTE0NDQxfQ.4tN2RFLGJ9s1zM6qcMOioIcQZGgo5GYZOwBaMqWkBe4'
-                },
-                ...userHotspots // Include user-created hotspots
-              ]}
+              markers={markers}
               onLocationSelect={(lat, lng) => {
                 console.log('Selected location:', lat, lng);
               }}
-              onAddHotspot={(hotspot) => {
-                console.log('Added hotspot:', hotspot);
-                // Create a new hotspot marker
-                const newHotspot = {
-                  id: `hotspot-${Date.now()}`,
-                  lat: hotspot.lat,
-                  lng: hotspot.lng,
-                  title: hotspot.title,
-                  color: hotspot.color || '#00FFFF',
-                  url: hotspot.mediaUrl, // Include URL for all content
-                  contentType: hotspot.contentType,
-                  description: hotspot.description,
-                  is360: hotspot.is360 || false
-                };
-                
-                // Add to user hotspots state
-                setUserHotspots(prev => [...prev, newHotspot]);
-              }}
+              onAddHotspot={handleAddHotspot}
             />
           ) : (
             /* 3D Room View */
@@ -316,7 +421,55 @@ export default function Spatial() {
             </Card>
           )}
 
-          {/* Content Grid */}
+          {/* User Hotspots Grid */}
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold mb-4">Your Hotspots ({hotspots.length} total)</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {hotspots.map((hotspot) => (
+                <Card key={hotspot.id} className="glass-card p-4">
+                  <div className="flex items-start gap-3">
+                    <div 
+                      className="w-3 h-3 rounded-full flex-shrink-0 mt-2"
+                      style={{ backgroundColor: hotspot.color || '#00FFFF' }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-medium truncate">{hotspot.title}</h4>
+                      {hotspot.description && (
+                        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                          {hotspot.description}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2 mt-2">
+                        <Badge variant="outline" className="text-xs">
+                          {hotspot.content_type}
+                        </Badge>
+                        {hotspot.is_360 && (
+                          <Badge variant="outline" className="text-xs bg-primary/10">
+                            360°
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
+                        <MapPin className="h-3 w-3" />
+                        <span>{hotspot.lat.toFixed(4)}, {hotspot.lng.toFixed(4)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+              
+              {hotspots.length === 0 && (
+                <div className="col-span-full text-center py-8">
+                  <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
+                  <p className="text-muted-foreground">
+                    No hotspots yet. Double-click on the map to create your first spatial content!
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Demo Content Grid */}
           <div className="mt-6">
             <h3 className="text-lg font-semibold mb-4">Spatial Content</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
