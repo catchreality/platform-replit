@@ -16,6 +16,7 @@ interface ProfileViewerProps {
   isOpen: boolean;
   onClose: () => void;
   profileId: string;
+  hotspotMedia?: string; // Optional hotspot media URL to show instead of posts
 }
 
 interface Profile {
@@ -45,7 +46,8 @@ interface Post {
 const ProfileViewer: React.FC<ProfileViewerProps> = ({ 
   isOpen, 
   onClose, 
-  profileId 
+  profileId,
+  hotspotMedia
 }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -87,15 +89,17 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
       if (profileData) {
         setProfile(profileData);
         
-        // Load recent posts
-        const { data: postsData } = await supabase
-          .from('posts')
-          .select('*')
-          .eq('author_id', profileId)
-          .order('created_at', { ascending: false })
-          .limit(3);
+        // Only load recent posts if no hotspot media is provided
+        if (!hotspotMedia) {
+          const { data: postsData } = await supabase
+            .from('posts')
+            .select('*')
+            .eq('author_id', profileId)
+            .order('created_at', { ascending: false })
+            .limit(3);
 
-        setPosts(postsData || []);
+          setPosts(postsData || []);
+        }
 
         // Load follow counts
         const { data: followers } = await supabase
@@ -256,8 +260,31 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
               </Button>
             </div>
 
-            {/* Recent posts preview */}
-            {posts.length > 0 && (
+            {/* Hotspot media or recent posts */}
+            {hotspotMedia ? (
+              <div>
+                <h3 className="font-semibold mb-3">Hotspot Media</h3>
+                <Card className="glass-card">
+                  <CardContent className="p-4">
+                    <div className="rounded-lg overflow-hidden">
+                      {hotspotMedia.includes('.mp4') || hotspotMedia.includes('.webm') || hotspotMedia.includes('.mov') ? (
+                        <video 
+                          src={hotspotMedia} 
+                          className="w-full h-64 object-cover"
+                          controls
+                        />
+                      ) : (
+                        <img 
+                          src={hotspotMedia} 
+                          alt="Hotspot media"
+                          className="w-full h-64 object-cover"
+                        />
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            ) : posts.length > 0 && (
               <div>
                 <h3 className="font-semibold mb-3">Recent Posts</h3>
                 <div className="space-y-3">

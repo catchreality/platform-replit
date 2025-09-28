@@ -23,6 +23,7 @@ interface MapboxMapProps {
     is360?: boolean;
     authorId?: string;
     hasProfile?: boolean;
+    media_url?: string;
   }>;
   onAddHotspot?: (hotspot: {
     lat: number;
@@ -56,6 +57,7 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
   const [newHotspotCoords, setNewHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isProfileViewerOpen, setIsProfileViewerOpen] = useState(false);
   const [currentProfileId, setCurrentProfileId] = useState('');
+  const [currentHotspotMedia, setCurrentHotspotMedia] = useState('');
 
   const validateAndSetToken = () => {
     if (tokenInput.startsWith('pk.')) {
@@ -125,6 +127,7 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         if (marker.hasProfile && marker.authorId) {
           // Open profile viewer for profile-linked hotspots
           setCurrentProfileId(marker.authorId);
+          setCurrentHotspotMedia(marker.media_url || '');
           setIsProfileViewerOpen(true);
         } else if (marker.url) {
           if (marker.is360) {
@@ -230,6 +233,7 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         isOpen={isProfileViewerOpen}
         onClose={() => setIsProfileViewerOpen(false)}
         profileId={currentProfileId}
+        hotspotMedia={currentHotspotMedia}
       />
     </>
   );

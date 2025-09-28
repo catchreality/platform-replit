@@ -82,6 +82,7 @@ export default function Spatial() {
   const [mapView, setMapView] = useState('map');
   const [proximityRadius, setProximityRadius] = useState([50]);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedUserFilter, setSelectedUserFilter] = useState('All');
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   const [user, setUser] = useState<any>(null);
@@ -90,8 +91,13 @@ export default function Spatial() {
 
   useEffect(() => {
     loadUser();
-    loadHotspots();
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadHotspots();
+    }
+  }, [user, selectedUserFilter]);
 
   const loadUser = async () => {
     const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -113,10 +119,65 @@ export default function Spatial() {
 
   const loadHotspots = async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('hotspots')
         .select('*')
         .order('created_at', { ascending: false });
+
+      // Apply user filter
+      if (user && selectedUserFilter !== 'All') {
+        if (selectedUserFilter === 'Connections') {
+          // Get connected users
+          const { data: connections } = await supabase
+            .from('connections')
+            .select('requester_id, recipient_id')
+            .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
+            .eq('status', 'accepted');
+          
+          const connectedUserIds = connections?.map(conn => 
+            conn.requester_id === user.id ? conn.recipient_id : conn.requester_id
+          ) || [];
+          
+          if (connectedUserIds.length > 0) {
+            query = query.in('author_id', connectedUserIds);
+          } else {
+            setHotspots([]);
+            return;
+          }
+        } else if (selectedUserFilter === 'Following') {
+          // Get following users
+          const { data: following } = await supabase
+            .from('follows')
+            .select('following_id')
+            .eq('follower_id', user.id);
+          
+          const followingIds = following?.map(f => f.following_id) || [];
+          
+          if (followingIds.length > 0) {
+            query = query.in('author_id', followingIds);
+          } else {
+            setHotspots([]);
+            return;
+          }
+        } else if (selectedUserFilter === 'Followers') {
+          // Get followers
+          const { data: followers } = await supabase
+            .from('follows')
+            .select('follower_id')
+            .eq('following_id', user.id);
+          
+          const followerIds = followers?.map(f => f.follower_id) || [];
+          
+          if (followerIds.length > 0) {
+            query = query.in('author_id', followerIds);
+          } else {
+            setHotspots([]);
+            return;
+          }
+        }
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       setHotspots(data || []);
@@ -217,7 +278,8 @@ export default function Spatial() {
       description: hotspot.description,
       is360: hotspot.is_360 || false,
       authorId: hotspot.author_id,
-      hasProfile: !!hotspot.link_profile, // Will be true if created with profile link
+      hasProfile: !!hotspot.link_profile,
+      media_url: hotspot.media_url,
     }))
   ];
 
@@ -346,6 +408,27 @@ export default function Spatial() {
                   step={1}
                   className="w-full"
                 />
+              </div>
+
+              {/* User Filter */}
+              <div>
+                <Label className="mb-3 block">Show Hotspots From</Label>
+                <div className="flex flex-wrap gap-2">
+                  {['All', 'Connections', 'Following', 'Followers'].map((filter) => (
+                    <Badge
+                      key={filter}
+                      variant={selectedUserFilter === filter ? "default" : "outline"}
+                      className={`cursor-pointer interactive ${
+                        selectedUserFilter === filter 
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'hover:bg-primary hover:text-primary-foreground'
+                      }`}
+                      onClick={() => setSelectedUserFilter(filter)}
+                    >
+                      {filter}
+                    </Badge>
+                  ))}
+                </div>
               </div>
 
               {/* Category Filter */}
