@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import Image360Viewer from './Image360Viewer';
 import ContentViewer from './ContentViewer';
 import CreateHotspotDialog from './CreateHotspotDialog';
+import ProfileViewer from './ProfileViewer';
 
 interface MapboxMapProps {
   onLocationSelect?: (lat: number, lng: number) => void;
@@ -20,6 +21,8 @@ interface MapboxMapProps {
     contentType?: string;
     description?: string;
     is360?: boolean;
+    authorId?: string;
+    hasProfile?: boolean;
   }>;
   onAddHotspot?: (hotspot: {
     lat: number;
@@ -30,6 +33,7 @@ interface MapboxMapProps {
     mediaUrl?: string;
     color?: string;
     is360?: boolean;
+    linkProfile?: boolean;
   }) => void;
 }
 
@@ -50,6 +54,8 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
   });
   const [isCreateHotspotOpen, setIsCreateHotspotOpen] = useState(false);
   const [newHotspotCoords, setNewHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [isProfileViewerOpen, setIsProfileViewerOpen] = useState(false);
+  const [currentProfileId, setCurrentProfileId] = useState('');
 
   const validateAndSetToken = () => {
     if (tokenInput.startsWith('pk.')) {
@@ -114,9 +120,13 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         .setLngLat([marker.lng, marker.lat])
         .addTo(map.current!);
 
-      // Handle click for markers with content
-      if (marker.url) {
-        markerElement.getElement().addEventListener('click', () => {
+      // Handle click for markers
+      markerElement.getElement().addEventListener('click', () => {
+        if (marker.hasProfile && marker.authorId) {
+          // Open profile viewer for profile-linked hotspots
+          setCurrentProfileId(marker.authorId);
+          setIsProfileViewerOpen(true);
+        } else if (marker.url) {
           if (marker.is360) {
             // Open 360 viewer for 360 content
             setCurrent360Image({ url: marker.url!, title: marker.title });
@@ -131,11 +141,15 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
             });
             setIsContentViewerOpen(true);
           }
-        });
-      } else {
-        // Add popup for markers without content
-        markerElement.setPopup(new mapboxgl.Popup().setHTML(`<h3>${marker.title}</h3>`));
-      }
+        } else {
+          // Add popup for markers without content or profile
+          const popup = new mapboxgl.Popup()
+            .setHTML(`<div style="color: white; padding: 8px;"><h3>${marker.title}</h3></div>`)
+            .addTo(map.current!);
+          markerElement.setPopup(popup);
+          popup.addTo(map.current!);
+        }
+      });
     });
 
     return () => {
@@ -152,6 +166,7 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
     mediaUrl?: string;
     color?: string;
     is360?: boolean;
+    linkProfile?: boolean;
   }) => {
     if (onAddHotspot) {
       onAddHotspot(hotspot);
@@ -209,6 +224,12 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
         onClose={() => setIsCreateHotspotOpen(false)}
         onCreateHotspot={handleCreateHotspot}
         coordinates={newHotspotCoords}
+      />
+      
+      <ProfileViewer
+        isOpen={isProfileViewerOpen}
+        onClose={() => setIsProfileViewerOpen(false)}
+        profileId={currentProfileId}
       />
     </>
   );

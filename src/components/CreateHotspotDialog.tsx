@@ -22,6 +22,7 @@ interface CreateHotspotDialogProps {
     mediaUrl?: string;
     color?: string;
     is360?: boolean;
+    linkProfile?: boolean;
   }) => void;
   coordinates: { lat: number; lng: number } | null;
 }
@@ -54,6 +55,7 @@ export default function CreateHotspotDialog({
   const [selectedColor, setSelectedColor] = useState('#00FFFF');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [is360Content, setIs360Content] = useState(false);
+  const [linkProfile, setLinkProfile] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
@@ -105,6 +107,7 @@ export default function CreateHotspotDialog({
         mediaUrl: mediaUrl || undefined,
         color: selectedColor,
         is360: (contentType === 'image' || contentType === 'video') ? is360Content : undefined,
+        linkProfile,
       };
 
       onCreateHotspot(hotspot);
@@ -116,6 +119,7 @@ export default function CreateHotspotDialog({
       setContentType('image');
       setSelectedColor('#00FFFF');
       setIs360Content(false);
+      setLinkProfile(false);
       
       toast({
         title: "Hotspot Created",
@@ -229,6 +233,17 @@ export default function CreateHotspotDialog({
               </Label>
             </div>
           )}
+
+          <div className="flex items-center space-x-2">
+            <Checkbox 
+              id="linkProfile" 
+              checked={linkProfile} 
+              onCheckedChange={(checked) => setLinkProfile(checked === true)}
+            />
+            <Label htmlFor="linkProfile" className="text-sm font-medium">
+              Link my profile to this hotspot
+            </Label>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="color">Hotspot Color</Label>

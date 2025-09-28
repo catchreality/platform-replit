@@ -136,6 +136,7 @@ export default function Spatial() {
     mediaUrl?: string;
     color?: string;
     is360?: boolean;
+    linkProfile?: boolean;
   }) => {
     if (!user) {
       toast({
@@ -211,6 +212,8 @@ export default function Spatial() {
       contentType: hotspot.content_type,
       description: hotspot.description,
       is360: hotspot.is_360 || false,
+      authorId: hotspot.author_id,
+      hasProfile: hotspot.linkProfile || false, // Will be true if created with profile link
     }))
   ];
 
