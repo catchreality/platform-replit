@@ -177,13 +177,15 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
           </Button>
 
           {/* Banner */}
-          <div className="h-32 bg-gradient-to-r from-primary/20 to-secondary/20 relative">
-            {profile.banner_url && (
+          <div className="h-32 bg-gradient-to-r from-primary/20 to-secondary/20 relative overflow-hidden rounded-t-2xl">
+            {profile.banner_url ? (
               <img 
                 src={profile.banner_url} 
-                alt="Banner" 
+                alt="Profile banner" 
                 className="w-full h-full object-cover"
               />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-r from-primary/30 to-secondary/30" />
             )}
           </div>
 
@@ -211,6 +213,19 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
                   <p className="text-muted-foreground">@{profile.handle}</p>
                 </div>
               </div>
+              
+              {/* Back to my profile button */}
+              {currentUser && currentUser.id !== profile.user_id && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/profile')}
+                  className="shrink-0"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Back to My Profile
+                </Button>
+              )}
             </div>
 
             {/* Bio */}

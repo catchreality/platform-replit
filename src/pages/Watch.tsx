@@ -70,11 +70,11 @@ const videos = [
   },
 ];
 
-const categories = ['All', 'Art', 'Music', 'Technology', 'Education', 'Entertainment'];
-const contentTypes = ['All Content', 'Video', 'Music', 'Video & Music'];
+const categories = ['All', 'Sport', 'Music', 'Film', 'Art', 'Education', 'Comedy', 'Gaming', 'Technology', 'Podcasts', 'AI'];
+const contentTypes = ['All Content', 'Video', 'Music', 'Immersive'];
 
 export default function Watch() {
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(['All']);
   const [selectedContentType, setSelectedContentType] = useState('All Content');
   const [customCategory, setCustomCategory] = useState('');
   const [sortBy, setSortBy] = useState('recent');
@@ -157,14 +157,29 @@ export default function Watch() {
         filtered = filtered.filter(post => post.type === 'video');
       } else if (selectedContentType === 'Music') {
         filtered = filtered.filter(post => post.type === 'music');
+      } else if (selectedContentType === 'Immersive') {
+        // Filter for content with 360 or 180 metadata (VR/AR content)
+        filtered = filtered.filter(post => 
+          post.body?.toLowerCase().includes('360') || 
+          post.body?.toLowerCase().includes('180') ||
+          post.body?.toLowerCase().includes('vr') ||
+          post.body?.toLowerCase().includes('ar') ||
+          post.tags?.some((tag: string) => 
+            tag.toLowerCase().includes('360') || 
+            tag.toLowerCase().includes('180') ||
+            tag.toLowerCase().includes('vr') ||
+            tag.toLowerCase().includes('ar')
+          )
+        );
       }
-      // For 'Video & Music', show all posts (both video and music)
     }
 
-    // Filter by category
-    if (selectedCategory !== 'All' && selectedCategory) {
+    // Filter by categories (multiple selection)
+    if (!selectedCategories.includes('All') && selectedCategories.length > 0) {
       filtered = filtered.filter(post => 
-        post.category?.toLowerCase() === selectedCategory.toLowerCase()
+        selectedCategories.some(cat => 
+          post.category?.toLowerCase() === cat.toLowerCase()
+        )
       );
     }
 
@@ -185,7 +200,7 @@ export default function Watch() {
     }
 
     setFilteredPosts(filtered);
-  }, [posts, selectedContentType, selectedCategory, showFreeOnly, includeSubscriptionContent, sortBy]);
+  }, [posts, selectedContentType, selectedCategories, showFreeOnly, includeSubscriptionContent, sortBy]);
 
   const formatViews = (views: number) => {
     if (views >= 1000000) {
@@ -259,22 +274,39 @@ export default function Watch() {
 
               {/* Categories */}
               <div>
-                <label className="text-sm font-medium mb-3 block">Category</label>
+                <label className="text-sm font-medium mb-3 block">Categories (Multiple Selection)</label>
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {categories.map((category) => (
-                    <Badge
-                      key={category}
-                      variant={selectedCategory === category ? "default" : "outline"}
-                      className={`cursor-pointer interactive ${
-                        selectedCategory === category 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'hover:bg-primary hover:text-primary-foreground'
-                      }`}
-                      onClick={() => setSelectedCategory(category)}
-                    >
-                      {category}
-                    </Badge>
-                  ))}
+                  {categories.map((category) => {
+                    const isSelected = selectedCategories.includes(category);
+                    return (
+                      <Badge
+                        key={category}
+                        variant={isSelected ? "default" : "outline"}
+                        className={`cursor-pointer interactive ${
+                          isSelected 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'hover:bg-primary hover:text-primary-foreground'
+                        }`}
+                        onClick={() => {
+                          if (category === 'All') {
+                            setSelectedCategories(['All']);
+                          } else {
+                            setSelectedCategories(prev => {
+                              const newCategories = prev.filter(c => c !== 'All');
+                              if (isSelected) {
+                                const filtered = newCategories.filter(c => c !== category);
+                                return filtered.length === 0 ? ['All'] : filtered;
+                              } else {
+                                return [...newCategories, category];
+                              }
+                            });
+                          }
+                        }}
+                      >
+                        {category}
+                      </Badge>
+                    );
+                  })}
                 </div>
                 <Input
                   placeholder="Or type custom category..."
@@ -282,7 +314,10 @@ export default function Watch() {
                   onChange={(e) => {
                     setCustomCategory(e.target.value);
                     if (e.target.value) {
-                      setSelectedCategory(e.target.value);
+                      setSelectedCategories(prev => {
+                        const newCategories = prev.filter(c => c !== 'All');
+                        return [...newCategories, e.target.value];
+                      });
                     }
                   }}
                   className="glass-card border-border/50"
@@ -315,7 +350,7 @@ export default function Watch() {
                   onValueChange={setDurationRange}
                   max={180}
                   min={0}
-                  step={5}
+                  step={1}
                   className="w-full"
                 />
               </div>
