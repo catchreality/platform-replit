@@ -7,8 +7,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/components/ui/use-toast';
-import { Send, ArrowLeft, MessageCircle } from 'lucide-react';
+import { Send, ArrowLeft, MessageCircle, Plus, Video } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import NewMessageDialog from './NewMessageDialog';
+import DraggableVideoChat from './DraggableVideoChat';
 
 interface Message {
   id: string;
@@ -53,6 +55,8 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
+  const [showVideoChat, setShowVideoChat] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -268,10 +272,27 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
         <Card className="glass-card h-full">
           <CardContent className="p-0">
             <div className="border-b border-border/50 p-4">
-              <h3 className="font-semibold flex items-center gap-2">
-                <MessageCircle className="h-4 w-4" />
-                Messages
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4" />
+                  Messages
+                </h3>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowVideoChat(true)}
+                  >
+                    <Video className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setShowNewMessageDialog(true)}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
             </div>
             <ScrollArea className="h-[500px]">
               {conversations.length === 0 ? (
@@ -425,6 +446,22 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* New Message Dialog */}
+      <NewMessageDialog
+        isOpen={showNewMessageDialog}
+        onClose={() => setShowNewMessageDialog(false)}
+        currentUser={user}
+        onMessageSent={() => {
+          loadConversations();
+        }}
+      />
+
+      {/* Video Chat */}
+      <DraggableVideoChat
+        isOpen={showVideoChat}
+        onClose={() => setShowVideoChat(false)}
+      />
     </div>
   );
 };
