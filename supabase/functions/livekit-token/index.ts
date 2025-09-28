@@ -92,7 +92,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ 
       token: token_jwt,
-      wsUrl: `wss://digitalself-yvfqrn7u.livekit.cloud`,
+      wsUrl: `wss://ds-live-ywsiqg0v.livekit.cloud`,
       roomName,
       participantName
     }), {
