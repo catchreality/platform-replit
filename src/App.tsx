@@ -14,6 +14,8 @@ import Spatial from "./pages/Spatial";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
+import Stream from "./pages/Stream";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -31,6 +33,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/:handle" element={<Profile />} />
               <Route path="/watch" element={<Watch />} />
+              <Route path="/stream/:streamId" element={<Stream />} />
               <Route path="/create" element={<Create />} />
               <Route path="/spatial" element={<Spatial />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import DraggableVideoChat from '@/components/DraggableVideoChat';
+import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 
 // Mock video data
 const videos = [
@@ -388,188 +389,201 @@ export default function Watch() {
             <div className="text-center py-12">
               <p className="text-muted-foreground">Loading videos...</p>
             </div>
-          ) : filteredPosts.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground mb-4">No content found matching your filters</p>
-              <p className="text-sm text-muted-foreground">Try adjusting your filters or upload some content!</p>
-            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {filteredPosts.map((post) => {
-                const profile = profiles[post.author_id];
-                if (!profile) return null;
-                
-                return (
-                <Card key={post.id} className="glass-card glow-hover group cursor-pointer">
-                  <div className="relative">
-                     {post.type === 'video' ? (
-                      <div className="relative">
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt="Video thumbnail"
-                            className="w-full h-48 object-cover rounded-t-2xl"
-                          />
-                        ) : (
-                          <video
-                            src={post.media_url}
-                            className="w-full h-48 object-cover rounded-t-2xl"
-                            muted
-                            poster=""
-                            onLoadedMetadata={(e) => {
-                              const video = e.currentTarget;
-                              video.currentTime = 1;
-                            }}
-                          />
-                        )}
-                        
-                        {/* Video Controls Overlay */}
-                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
-                          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                            <Button 
-                              size="sm" 
-                              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Create and show video player
-                                const video = document.createElement('video');
-                                video.src = post.media_url;
-                                video.controls = true;
-                                video.autoplay = true;
-                                video.className = 'w-full h-48 object-cover rounded-t-2xl';
-                                
-                                const container = e.currentTarget.parentElement?.parentElement?.parentElement;
-                                if (container) {
-                                  container.innerHTML = '';
-                                  container.appendChild(video);
-                                }
-                              }}
-                            >
-                              <Play className="h-3 w-3 mr-1" />
-                              Play
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Fullscreen functionality would go here
-                              }}
-                            >
-                              <Maximize className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : post.type === 'music' ? (
-                      <div className="relative">
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt="Music thumbnail"
-                            className="w-full h-48 object-cover rounded-t-2xl"
-                          />
-                        ) : (
-                          <div className="w-full h-48 bg-gradient-orb rounded-t-2xl flex items-center justify-center">
-                            <Music className="h-16 w-16 text-white" />
-                          </div>
-                        )}
-                        
-                        {/* Audio Controls Overlay */}
-                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl">
-                           <audio
-                             src={post.media_url}
-                             controls
-                             className="w-full h-8 opacity-60"
-                             style={{ 
-                               filter: 'opacity(0.6) brightness(0.7)', 
-                               transform: 'scaleY(0.7)' 
-                             }}
-                             preload="metadata"
-                           />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="w-full h-48 bg-gradient-orb rounded-t-2xl flex items-center justify-center">
-                        <Music className="h-16 w-16 text-white" />
-                      </div>
-                    )}
+            <>
+              {/* Live Streams Section */}
+              <div className="mb-8">
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                  <Radio className="h-5 w-5 text-red-500" />
+                  Live Streams
+                </h2>
+                <LiveStreamsGrid />
+              </div>
 
-                    {/* Price/Subscription indicators */}
-                    {post.price_cents > 0 && (
-                      <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                        <Lock className="h-3 w-3 mr-1" />
-                        {formatPrice(post.price_cents)}
-                      </Badge>
-                    )}
-                    {post.subscription_required && (
-                      <Badge className="absolute top-2 left-2 bg-secondary text-secondary-foreground">
-                        <Crown className="h-3 w-3 mr-1" />
-                        Sub
-                      </Badge>
-                    )}
-                  </div>
-
-                  <CardContent className="p-4">
-                    <h3 className="font-semibold mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-                      {post.body || `${post.type.charAt(0).toUpperCase() + post.type.slice(1)} Post`}
-                    </h3>
+              {/* Regular Content */}
+              {filteredPosts.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground mb-4">No content found matching your filters</p>
+                  <p className="text-sm text-muted-foreground">Try adjusting your filters or upload some content!</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredPosts.map((post) => {
+                    const profile = profiles[post.author_id];
+                    if (!profile) return null;
                     
-                    <div className="flex items-center space-x-2 mb-2">
-                      <Link to={`/profile/${profile.handle}`}>
-                        <Avatar className="h-6 w-6 cursor-pointer">
-                          <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
-                          <AvatarFallback className="text-xs">
-                            {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                      </Link>
-                      <Link to={`/profile/${profile.handle}`} className="hover:underline">
-                        <span className="text-sm font-medium">{profile.display_name || profile.handle}</span>
-                      </Link>
-                      {profile.is_verified && (
-                        <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
-                      )}
-                      <FollowButton 
-                        targetUserId={profile.user_id} 
-                        currentUser={user}
-                        variant="ghost"
-                        size="sm"
-                      />
-                    </div>
+                    return (
+                      <Card key={post.id} className="glass-card glow-hover group cursor-pointer">
+                        <div className="relative">
+                          {post.type === 'video' ? (
+                            <div className="relative">
+                              {post.thumbnail_url ? (
+                                <img
+                                  src={post.thumbnail_url}
+                                  alt="Video thumbnail"
+                                  className="w-full h-48 object-cover rounded-t-2xl"
+                                />
+                              ) : (
+                                <video
+                                  src={post.media_url}
+                                  className="w-full h-48 object-cover rounded-t-2xl"
+                                  muted
+                                  poster=""
+                                  onLoadedMetadata={(e) => {
+                                    const video = e.currentTarget;
+                                    video.currentTime = 1;
+                                  }}
+                                />
+                              )}
+                              
+                              {/* Video Controls Overlay */}
+                              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
+                                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                                  <Button 
+                                    size="sm" 
+                                    className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      // Create and show video player
+                                      const video = document.createElement('video');
+                                      video.src = post.media_url;
+                                      video.controls = true;
+                                      video.autoplay = true;
+                                      video.className = 'w-full h-48 object-cover rounded-t-2xl';
+                                      e.currentTarget.parentElement?.parentElement?.replaceWith(video);
+                                    }}
+                                  >
+                                    <Play className="h-3 w-3 mr-1" />
+                                    Play
+                                  </Button>
+                                  
+                                  <Button 
+                                    size="sm" 
+                                    className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      // Implement fullscreen
+                                      const video = document.createElement('video');
+                                      video.src = post.media_url;
+                                      video.controls = true;
+                                      video.autoplay = true;
+                                      video.requestFullscreen();
+                                      document.body.appendChild(video);
+                                      video.onended = () => document.body.removeChild(video);
+                                    }}
+                                  >
+                                    <Maximize className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="relative h-48 bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-t-2xl flex items-center justify-center">
+                              <Music className="h-12 w-12 text-primary/60" />
+                              
+                              {/* Audio Controls Overlay */}
+                              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
+                                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
+                                  <Button 
+                                    size="sm" 
+                                    className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const audio = new Audio(post.media_url);
+                                      audio.play();
+                                    }}
+                                  >
+                                    <Play className="h-3 w-3 mr-1" />
+                                    Play
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
 
-                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-2">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-1">
-                          <Users className="h-3 w-3" />
-                          <span>{formatViews(post.like_count || 0)}</span>
+                          {/* Duration badge */}
+                          {post.duration_seconds && (
+                            <Badge className="absolute top-2 right-2 bg-black/70 text-white text-xs">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {Math.floor(post.duration_seconds / 60)}:{(post.duration_seconds % 60).toString().padStart(2, '0')}
+                            </Badge>
+                          )}
                         </div>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Clock className="h-3 w-3" />
-                        <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
 
-                    {post.category && (
-                      <Badge variant="outline" className="text-xs mb-2">
-                        {post.category}
-                      </Badge>
-                    )}
+                        <CardContent className="p-4 space-y-3">
+                          <div>
+                            <h3 className="font-semibold line-clamp-2 text-sm mb-1">
+                              {post.body?.slice(0, 60)}...
+                            </h3>
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <span>{formatViews(post.like_count || 0)} likes</span>
+                              <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                            </div>
+                          </div>
 
-                    <PostActions 
-                      post={post} 
-                      user={user} 
-                      onStartWatchParty={(selectedPost) => {
-                        setSelectedPostForWatchParty(selectedPost);
-                        setIsWatchPartyOpen(true);
-                      }} 
-                    />
-                  </CardContent>
-                </Card>
-                );
-              })}
-            </div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-2">
+                              <Avatar className="h-6 w-6">
+                                <AvatarImage src={profile?.avatar_url} />
+                                <AvatarFallback className="text-xs">
+                                  {profile?.display_name?.charAt(0) || profile?.handle?.charAt(0) || '?'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-xs text-muted-foreground truncate">
+                                {profile?.display_name || profile?.handle}
+                              </span>
+                              {profile?.is_verified && (
+                                <Crown className="h-3 w-3 text-yellow-500" />
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              {post.category && (
+                                <Badge variant="outline" className="text-xs">
+                                  {post.category}
+                                </Badge>
+                              )}
+                              <FollowButton 
+                                targetUserId={post.author_id}
+                                currentUser={user}
+                                size="sm"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Pricing info */}
+                          <div className="flex items-center justify-between text-xs">
+                            {post.subscription_required ? (
+                              <Badge variant="secondary" className="bg-purple-500/20 text-purple-600">
+                                <Lock className="h-3 w-3 mr-1" />
+                                Subscribers only
+                              </Badge>
+                            ) : post.price_cents > 0 ? (
+                              <Badge variant="secondary" className="bg-green-500/20 text-green-600">
+                                {formatPrice(post.price_cents)}
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-green-600 border-green-600/20">
+                                Free
+                              </Badge>
+                            )}
+
+                            <PostActions 
+                              post={post} 
+                              user={user} 
+                              onStartWatchParty={(selectedPost) => {
+                                setSelectedPostForWatchParty(selectedPost);
+                                setIsWatchPartyOpen(true);
+                              }} 
+                            />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
 
           {/* Load More */}

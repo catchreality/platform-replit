@@ -223,6 +223,8 @@ export type Database = {
           description: string | null
           ended_at: string | null
           id: string
+          pay_per_view: boolean | null
+          price_cents: number | null
           scheduled_at: string | null
           started_at: string | null
           status: string
@@ -241,6 +243,8 @@ export type Database = {
           description?: string | null
           ended_at?: string | null
           id?: string
+          pay_per_view?: boolean | null
+          price_cents?: number | null
           scheduled_at?: string | null
           started_at?: string | null
           status?: string
@@ -259,6 +263,8 @@ export type Database = {
           description?: string | null
           ended_at?: string | null
           id?: string
+          pay_per_view?: boolean | null
+          price_cents?: number | null
           scheduled_at?: string | null
           started_at?: string | null
           status?: string

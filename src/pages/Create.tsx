@@ -1060,7 +1060,7 @@ export default function Create() {
                     </Select>
                   </div>
 
-                  {/* Monetization Settings */}
+                   {/* Monetization Settings */}
                   <Card className="glass-card">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm flex items-center space-x-2">
@@ -1079,6 +1079,31 @@ export default function Create() {
                           }
                         />
                       </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="pay-per-view" className="text-sm">Pay-per-view</Label>
+                        <Switch
+                          id="pay-per-view"
+                          checked={formData.monetization === 'payperstream'}
+                          onCheckedChange={(checked) => 
+                            setFormData({...formData, monetization: checked ? 'payperstream' : 'free'})
+                          }
+                        />
+                      </div>
+
+                      {formData.monetization === 'payperstream' && (
+                        <div>
+                          <Label htmlFor="stream-price">Price ($)</Label>
+                          <Input 
+                            id="stream-price" 
+                            type="number" 
+                            step="0.01"
+                            placeholder="9.99"
+                            value={formData.price}
+                            onChange={(e) => setFormData({...formData, price: e.target.value})}
+                          />
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
@@ -1122,6 +1147,8 @@ export default function Create() {
                 tags={formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag)}
                 visibility={formData.visibility}
                 subscriptionRequired={formData.monetization === 'subscription'}
+                payPerView={formData.monetization === 'payperstream'}
+                price={parseFloat(formData.price || '0')}
                 onClose={() => setIsLiveStreamDialogOpen(false)}
               />
             </DialogContent>
