@@ -63,14 +63,14 @@ serve(async (req) => {
       canPublishData: true,
     });
 
-    const token_jwt = at.toJwt();
+    const token_jwt = await at.toJwt();
 
-    // If streamId is provided, update the live stream status
+    // If streamId is provided, update the live stream status to 'live' (not 'active')
     if (streamId) {
       const { error: updateError } = await supabase
         .from('live_streams')
         .update({ 
-          status: 'active',
+          status: 'live',
           started_at: new Date().toISOString(),
           viewer_count: 0 
         })
@@ -82,7 +82,7 @@ serve(async (req) => {
       }
     }
 
-    console.log('LiveKit token created successfully');
+    console.log('LiveKit token created successfully:', token_jwt.substring(0, 50) + '...');
 
     return new Response(JSON.stringify({ 
       token: token_jwt,

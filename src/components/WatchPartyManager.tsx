@@ -239,7 +239,7 @@ const WatchPartyManager: React.FC<WatchPartyManagerProps> = ({ selectedPost, onC
 
   if (!selectedPost) return null;
 
-  const isParticipant = activeParty && participants.some(p => p.user_id === user?.id);
+  const isParticipant = activeParty && (isHost || participants.some(p => p.user_id === user?.id));
 
   return (
     <div className="space-y-6">
