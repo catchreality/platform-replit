@@ -40,23 +40,26 @@ const WatchPartyInviteDialog: React.FC<WatchPartyInviteDialogProps> = ({
         // Get accepted connections
         const { data: connectionData, error } = await supabase
           .from('connections')
-          .select(`
-            *,
-            requester_profile:profiles!connections_requester_id_fkey(user_id, display_name, handle, avatar_url),
-            recipient_profile:profiles!connections_recipient_id_fkey(user_id, display_name, handle, avatar_url)
-          `)
+          .select('*')
           .eq('status', 'accepted')
           .or(`requester_id.eq.${user.user.id},recipient_id.eq.${user.user.id}`);
 
         if (error) throw error;
 
-        // Process connections to get the other user's profile
-        const processedConnections = connectionData?.map(conn => {
-          const isRequester = conn.requester_id === user.user.id;
-          return isRequester ? conn.recipient_profile : conn.requester_profile;
+        // Get the user IDs from connections
+        const userIds = connectionData?.map(conn => {
+          return conn.requester_id === user.user.id ? conn.recipient_id : conn.requester_id;
         }) || [];
 
-        setConnections(processedConnections);
+        // Get profiles for these users
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, handle, avatar_url')
+          .in('user_id', userIds);
+
+        if (profilesError) throw profilesError;
+
+        setConnections(profiles || []);
 
         // Load current participants
         const { data: participantData, error: participantError } = await supabase
