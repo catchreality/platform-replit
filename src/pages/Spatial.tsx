@@ -24,6 +24,9 @@ interface Hotspot {
   color?: string;
   is_360?: boolean;
   author_id: string;
+  link_profile?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Mock spatial content data
@@ -160,6 +163,7 @@ export default function Spatial() {
           color: hotspot.color || '#00FFFF',
           is_360: hotspot.is360 || false,
           author_id: user.id,
+          link_profile: hotspot.linkProfile || false,
         })
         .select()
         .single();
@@ -213,7 +217,7 @@ export default function Spatial() {
       description: hotspot.description,
       is360: hotspot.is_360 || false,
       authorId: hotspot.author_id,
-      hasProfile: hotspot.linkProfile || false, // Will be true if created with profile link
+      hasProfile: !!hotspot.link_profile, // Will be true if created with profile link
     }))
   ];
 

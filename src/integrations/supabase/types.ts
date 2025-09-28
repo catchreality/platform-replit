@@ -148,6 +148,7 @@ export type Database = {
           id: string
           is_360: boolean | null
           lat: number
+          link_profile: boolean | null
           lng: number
           media_url: string | null
           title: string
@@ -162,6 +163,7 @@ export type Database = {
           id?: string
           is_360?: boolean | null
           lat: number
+          link_profile?: boolean | null
           lng: number
           media_url?: string | null
           title: string
@@ -176,6 +178,7 @@ export type Database = {
           id?: string
           is_360?: boolean | null
           lat?: number
+          link_profile?: boolean | null
           lng?: number
           media_url?: string | null
           title?: string
