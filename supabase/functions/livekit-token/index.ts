@@ -64,9 +64,12 @@ serve(async (req) => {
     });
 
     const token_jwt = await at.toJwt();
+    console.log('Generated token length:', token_jwt.length);
+    console.log('Token starts with:', token_jwt.substring(0, 20));
 
     // If streamId is provided, update the live stream status to 'live' (not 'active')
     if (streamId) {
+      console.log('Updating stream status to live for streamId:', streamId);
       const { error: updateError } = await supabase
         .from('live_streams')
         .update({ 
@@ -79,10 +82,13 @@ serve(async (req) => {
 
       if (updateError) {
         console.error('Error updating stream status:', updateError);
+        // Don't throw error - continue with token generation
+      } else {
+        console.log('Stream status updated successfully');
       }
     }
 
-    console.log('LiveKit token created successfully:', token_jwt.substring(0, 50) + '...');
+    console.log('LiveKit token created successfully');
 
     return new Response(JSON.stringify({ 
       token: token_jwt,
