@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Heart, MessageCircle, Share, Send } from 'lucide-react';
+import { Heart, MessageCircle, Share, Send, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -24,9 +24,10 @@ interface PostActionsProps {
   post: any;
   user: User | null;
   className?: string;
+  onStartWatchParty?: (post: any) => void;
 }
 
-export default function PostActions({ post, user, className = '' }: PostActionsProps) {
+export default function PostActions({ post, user, className = '', onStartWatchParty }: PostActionsProps) {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.like_count || 0);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -247,6 +248,20 @@ export default function PostActions({ post, user, className = '' }: PostActionsP
             <MessageCircle className="h-4 w-4 mr-2" />
             {formatNumber(comments.length)}
           </Button>
+          
+          {/* Watch Party Button - Only for video/audio content */}
+          {(post.type === 'video' || post.type === 'music') && post.media_url && onStartWatchParty && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-muted-foreground hover:text-primary transition-colors"
+              onClick={() => onStartWatchParty(post)}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Watch Party
+            </Button>
+          )}
+          
           <Button 
             variant="ghost" 
             size="sm" 

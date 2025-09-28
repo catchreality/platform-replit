@@ -462,6 +462,106 @@ export type Database = {
           },
         ]
       }
+      watch_parties: {
+        Row: {
+          created_at: string
+          host_id: string
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+          video_id: string | null
+          video_url: string
+        }
+        Insert: {
+          created_at?: string
+          host_id: string
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+          video_id?: string | null
+          video_url: string
+        }
+        Update: {
+          created_at?: string
+          host_id?: string
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+          video_id?: string | null
+          video_url?: string
+        }
+        Relationships: []
+      }
+      watch_party_participants: {
+        Row: {
+          id: string
+          is_active: boolean
+          joined_at: string
+          party_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          party_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          party_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watch_party_participants_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "watch_parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watch_party_state: {
+        Row: {
+          id: string
+          is_playing: boolean
+          last_updated: string
+          party_id: string
+          playback_time: number
+          updated_by: string
+        }
+        Insert: {
+          id?: string
+          is_playing?: boolean
+          last_updated?: string
+          party_id: string
+          playback_time?: number
+          updated_by: string
+        }
+        Update: {
+          id?: string
+          is_playing?: boolean
+          last_updated?: string
+          party_id?: string
+          playback_time?: number
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watch_party_state_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "watch_parties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

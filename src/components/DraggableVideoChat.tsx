@@ -2,13 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Move, Minimize2, Maximize2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import WatchPartyManager from './WatchPartyManager';
 
 interface DraggableVideoChatProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedPost?: any;
 }
 
-const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose }) => {
+const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose, selectedPost }) => {
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [size, setSize] = useState({ width: 400, height: 300 });
   const [isDragging, setIsDragging] = useState(false);
@@ -104,23 +106,29 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
         {/* Content */}
         {!isMinimized && (
           <div className="flex-1 relative overflow-hidden rounded-b-2xl">
-            <iframe
-              src="https://ds100.daily.co/wc"
-              className="w-full h-full border-0"
-              allow="camera; microphone; fullscreen; speaker; display-capture"
-              title="Watch Party Video Chat"
-            />
-            
-            {/* Overlay with chat info */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-3">
-              <div className="flex items-center justify-between text-white text-xs">
-                <span>Video Chat Active</span>
-                <div className="flex items-center space-x-2">
-                  <div className="w-1 h-1 bg-green-400 rounded-full animate-pulse" />
-                  <span>Connected</span>
+            {selectedPost ? (
+              <WatchPartyManager selectedPost={selectedPost} onClose={onClose} />
+            ) : (
+              <>
+                <iframe
+                  src="https://ds100.daily.co/wc"
+                  className="w-full h-full border-0"
+                  allow="camera; microphone; fullscreen; speaker; display-capture"
+                  title="Watch Party Video Chat"
+                />
+                
+                {/* Overlay with chat info */}
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-3">
+                  <div className="flex items-center justify-between text-white text-xs">
+                    <span>Video Chat Active</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-1 h-1 bg-green-400 rounded-full animate-pulse" />
+                      <span>Connected</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
             
             {/* Resize handle */}
             <div

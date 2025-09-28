@@ -88,6 +88,7 @@ export default function Watch() {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isWatchPartyOpen, setIsWatchPartyOpen] = useState(false);
+  const [selectedPostForWatchParty, setSelectedPostForWatchParty] = useState<any>(null);
 
   useEffect(() => {
     // Set up auth listener
@@ -556,7 +557,14 @@ export default function Watch() {
                       </Badge>
                     )}
 
-                    <PostActions post={post} user={user} />
+                    <PostActions 
+                      post={post} 
+                      user={user} 
+                      onStartWatchParty={(selectedPost) => {
+                        setSelectedPostForWatchParty(selectedPost);
+                        setIsWatchPartyOpen(true);
+                      }} 
+                    />
                   </CardContent>
                 </Card>
                 );
@@ -577,7 +585,11 @@ export default function Watch() {
       
       <DraggableVideoChat
         isOpen={isWatchPartyOpen}
-        onClose={() => setIsWatchPartyOpen(false)}
+        selectedPost={selectedPostForWatchParty}
+        onClose={() => {
+          setIsWatchPartyOpen(false);
+          setSelectedPostForWatchParty(null);
+        }}
       />
     </div>
   );
