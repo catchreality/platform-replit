@@ -14,6 +14,8 @@ interface LiveStreamSetupProps {
   tags: string[];
   visibility: string;
   subscriptionRequired: boolean;
+  payPerView: boolean;
+  price: number;
   onClose: () => void;
 }
 
@@ -24,6 +26,8 @@ export default function LiveStreamSetup({
   tags,
   visibility,
   subscriptionRequired,
+  payPerView,
+  price,
   onClose
 }: LiveStreamSetupProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -87,6 +91,8 @@ export default function LiveStreamSetup({
           tags: tags,
           visibility: visibility,
           subscription_required: subscriptionRequired,
+          pay_per_view: payPerView,
+          price_cents: payPerView ? Math.round(price * 100) : 0,
           status: 'inactive'
         })
         .select()
@@ -209,6 +215,11 @@ export default function LiveStreamSetup({
               </span>
               {subscriptionRequired && (
                 <Badge variant="default" className="text-xs">Subscription Required</Badge>
+              )}
+              {payPerView && (
+                <Badge variant="secondary" className="text-xs bg-green-500/20 text-green-500">
+                  Pay-per-view: ${price.toFixed(2)}
+                </Badge>
               )}
             </div>
           </div>
