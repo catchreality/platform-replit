@@ -1,0 +1,254 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import LiveStreamBroadcaster from './LiveStreamBroadcaster';
+import { Loader2, Radio } from 'lucide-react';
+
+interface LiveStreamSetupProps {
+  title: string;
+  description: string;
+  category: string;
+  tags: string[];
+  visibility: string;
+  subscriptionRequired: boolean;
+  onClose: () => void;
+}
+
+export default function LiveStreamSetup({
+  title,
+  description,
+  category,
+  tags,
+  visibility,
+  subscriptionRequired,
+  onClose
+}: LiveStreamSetupProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [streamData, setStreamData] = useState<{
+    roomName: string;
+    token: string;
+    wsUrl: string;
+    streamId: string;
+  } | null>(null);
+  const [streamId, setStreamId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const startLiveStream = async () => {
+    if (!title.trim()) {
+      toast({
+        title: "Title required",
+        description: "Please enter a title for your live stream",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Get current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        throw new Error('Authentication required');
+      }
+
+      // Get or create user profile
+      let authorId = user.id;
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!profile) {
+        // Try to get demo profile if user doesn't have one
+        const { data: demoProfile } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .limit(1)
+          .single();
+        
+        if (demoProfile) {
+          authorId = demoProfile.user_id;
+        }
+      }
+
+      // Create live stream record
+      const { data: stream, error: streamError } = await supabase
+        .from('live_streams')
+        .insert({
+          author_id: authorId,
+          title: title.trim(),
+          description: description.trim(),
+          category: category,
+          tags: tags,
+          visibility: visibility,
+          subscription_required: subscriptionRequired,
+          status: 'inactive'
+        })
+        .select()
+        .single();
+
+      if (streamError) throw streamError;
+
+      setStreamId(stream.id);
+
+      // Generate LiveKit token
+      const roomName = `stream_${stream.id}`;
+      const participantName = user.user_metadata?.full_name || user.email || 'Broadcaster';
+
+      const { data: tokenData, error: tokenError } = await supabase.functions.invoke('livekit-token', {
+        body: {
+          roomName,
+          participantName,
+          streamId: stream.id
+        }
+      });
+
+      if (tokenError) throw tokenError;
+
+      setStreamData({
+        roomName,
+        token: tokenData.token,
+        wsUrl: tokenData.wsUrl,
+        streamId: stream.id
+      });
+
+      toast({
+        title: "Stream ready!",
+        description: "Your live stream is now starting...",
+      });
+
+    } catch (error: any) {
+      console.error('Error starting live stream:', error);
+      toast({
+        title: "Failed to start stream",
+        description: error.message || "Please try again",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleStreamEnd = async () => {
+    try {
+      if (streamId) {
+        // Update stream status to ended
+        await supabase
+          .from('live_streams')
+          .update({ 
+            status: 'inactive',
+            ended_at: new Date().toISOString()
+          })
+          .eq('id', streamId);
+      }
+
+      toast({
+        title: "Stream ended",
+        description: "Your live stream has been ended successfully",
+      });
+
+      onClose();
+    } catch (error) {
+      console.error('Error ending stream:', error);
+      toast({
+        title: "Error ending stream",
+        description: "There was an issue ending your stream",
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (streamData) {
+    return (
+      <div className="space-y-4">
+        <LiveStreamBroadcaster
+          roomName={streamData.roomName}
+          token={streamData.token}
+          wsUrl={streamData.wsUrl}
+          onStreamEnd={handleStreamEnd}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stream Preview */}
+      <Card className="glass-card">
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold">{title || "Untitled Stream"}</h3>
+              <Badge variant="secondary" className="bg-red-500/20 text-red-500">
+                <Radio className="h-3 w-3 mr-1" />
+                Live Stream
+              </Badge>
+            </div>
+            
+            {description && (
+              <p className="text-muted-foreground">{description}</p>
+            )}
+            
+            <div className="flex flex-wrap gap-2">
+              {category && (
+                <Badge variant="outline">{category}</Badge>
+              )}
+              {tags.map((tag, index) => (
+                <Badge key={index} variant="secondary">#{tag}</Badge>
+              ))}
+            </div>
+            
+            <div className="flex items-center space-x-4 text-sm">
+              <span className="text-muted-foreground">
+                Visibility: <span className="capitalize text-foreground">{visibility}</span>
+              </span>
+              {subscriptionRequired && (
+                <Badge variant="default" className="text-xs">Subscription Required</Badge>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Stream Controls */}
+      <div className="text-center space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Make sure your camera and microphone are ready. Your stream will be visible to your audience immediately.
+        </p>
+        
+        <div className="flex items-center justify-center space-x-4">
+          <Button 
+            variant="outline" 
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+          
+          <Button 
+            onClick={startLiveStream}
+            disabled={isLoading || !title.trim()}
+            className="bg-red-500 hover:bg-red-600 text-white px-8"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Starting Stream...
+              </>
+            ) : (
+              <>
+                <Radio className="h-4 w-4 mr-2" />
+                Go Live
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

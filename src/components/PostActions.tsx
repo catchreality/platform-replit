@@ -228,25 +228,27 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
     <div className={className}>
       {/* Post Actions */}
       <div className="flex items-center justify-between pt-4 border-t border-border/30">
-        <div className="flex items-center space-x-6">
+        <div className="flex items-center flex-wrap gap-2 sm:gap-4">
           <Button 
             variant="ghost" 
             size="sm" 
-            className={`transition-colors ${isLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}
+            className={`transition-colors flex-shrink-0 ${isLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}
             onClick={handleLike}
             disabled={loading}
           >
-            <Heart className={`h-4 w-4 mr-2 ${isLiked ? 'fill-current' : ''}`} />
-            {formatNumber(likeCount)}
+            <Heart className={`h-4 w-4 mr-1 sm:mr-2 ${isLiked ? 'fill-current' : ''}`} />
+            <span className="hidden sm:inline">{formatNumber(likeCount)}</span>
+            <span className="sm:hidden">{formatNumber(likeCount)}</span>
           </Button>
           <Button 
             variant="ghost" 
             size="sm" 
-            className="text-muted-foreground hover:text-primary transition-colors"
+            className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
             onClick={() => setShowComments(!showComments)}
           >
-            <MessageCircle className="h-4 w-4 mr-2" />
-            {formatNumber(comments.length)}
+            <MessageCircle className="h-4 w-4 mr-1 sm:mr-2" />
+            <span className="hidden sm:inline">{formatNumber(comments.length)}</span>
+            <span className="sm:hidden">{formatNumber(comments.length)}</span>
           </Button>
           
           {/* Watch Party Button - Only for video/audio content */}
@@ -254,22 +256,24 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
             <Button 
               variant="ghost" 
               size="sm" 
-              className="text-muted-foreground hover:text-primary transition-colors"
+              className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
               onClick={() => onStartWatchParty(post)}
             >
-              <Users className="h-4 w-4 mr-2" />
-              Watch Party
+              <Users className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">Watch Party</span>
+              <span className="sm:hidden">Party</span>
             </Button>
           )}
           
           <Button 
             variant="ghost" 
             size="sm" 
-            className="text-muted-foreground hover:text-secondary transition-colors"
+            className="text-muted-foreground hover:text-secondary transition-colors flex-shrink-0"
             onClick={handleShare}
           >
-            <Share className="h-4 w-4 mr-2" />
-            Share
+            <Share className="h-4 w-4 mr-1 sm:mr-2" />
+            <span className="hidden sm:inline">Share</span>
+            <span className="sm:hidden">Share</span>
           </Button>
         </div>
       </div>

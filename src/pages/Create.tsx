@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useImageProcessor } from '@/hooks/useImageProcessor';
 import { supabase } from '@/integrations/supabase/client';
+import LiveStreamSetup from '@/components/LiveStreamSetup';
 
 const categories = [
   'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
@@ -973,144 +974,158 @@ export default function Create() {
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <Radio className="h-5 w-5 text-primary" />
-                <span>Live Stream</span>
+                <Radio className="h-5 w-5 text-accent" />
+                <span>Live Stream Setup</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="text-center py-8">
-                <Radio className="h-16 w-16 mx-auto mb-4 text-primary animate-pulse" />
-                <h3 className="text-xl font-semibold mb-2">Go Live Now</h3>
-                <p className="text-muted-foreground mb-6">
-                  Start streaming instantly or schedule for later
-                </p>
-                
-                <div className="flex justify-center space-x-4">
-                  <Button 
-                    className="bg-gradient-orb" 
-                    size="lg"
-                    onClick={() => document.getElementById('livestream-placeholder-input')?.click()}
-                  >
-                    <Radio className="h-5 w-5 mr-2" />
-                    Start Live Stream
-                  </Button>
-                  <input
-                    id="livestream-placeholder-input"
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        console.log('Livestream placeholder image selected:', file.name);
-                      }
-                    }}
-                  />
+              {/* Stream Configuration */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="stream-title">Stream Title</Label>
+                    <Input 
+                      id="stream-title" 
+                      placeholder="What's your stream about?"
+                      value={formData.title}
+                      onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    />
+                  </div>
                   
-                  <Dialog open={isLiveStreamDialogOpen} onOpenChange={setIsLiveStreamDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="lg" className="glass-card border-border/50">
-                        <Calendar className="h-5 w-5 mr-2" />
-                        Schedule Stream
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="glass-card">
-                      <DialogHeader>
-                        <DialogTitle>Schedule Live Stream</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <div>
-                          <Label>Stream Title</Label>
-                          <Input placeholder="What's your stream about?" />
-                        </div>
-                        <div>
-                          <Label>Stream Date</Label>
-                          <Input type="date" />
-                        </div>
-                        <div>
-                          <Label>Stream Time</Label>
-                          <Input type="time" />
-                        </div>
-                        <div>
-                          <Label>Description</Label>
-                          <Textarea placeholder="Tell viewers what to expect..." />
-                        </div>
-                        <Button className="w-full bg-gradient-orb">
-                          Schedule Stream
-                        </Button>
+                  <div>
+                    <Label htmlFor="stream-category">Category</Label>
+                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category.toLowerCase()}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="stream-description">Description</Label>
+                    <Textarea 
+                      id="stream-description" 
+                      placeholder="Describe your stream content..."
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
+                      className="min-h-[100px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="stream-tags">Tags</Label>
+                    <Input 
+                      id="stream-tags" 
+                      placeholder="gaming, music, art (comma separated)"
+                      value={formData.tags}
+                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="stream-visibility">Visibility</Label>
+                    <Select value={formData.visibility} onValueChange={(value) => setFormData({...formData, visibility: value})}>
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="public">
+                          <div className="flex items-center space-x-2">
+                            <Eye className="h-4 w-4" />
+                            <span>Public</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="followers">
+                          <div className="flex items-center space-x-2">
+                            <Users className="h-4 w-4" />
+                            <span>Followers Only</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="connections">
+                          <div className="flex items-center space-x-2">
+                            <Lock className="h-4 w-4" />
+                            <span>Connections Only</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Monetization Settings */}
+                  <Card className="glass-card">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm flex items-center space-x-2">
+                        <DollarSign className="h-4 w-4" />
+                        <span>Monetization</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="subscription-required" className="text-sm">Subscription Required</Label>
+                        <Switch
+                          id="subscription-required"
+                          checked={formData.monetization === 'subscription'}
+                          onCheckedChange={(checked) => 
+                            setFormData({...formData, monetization: checked ? 'subscription' : 'free'})
+                          }
+                        />
                       </div>
-                    </DialogContent>
-                  </Dialog>
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
 
-              {/* Stream Settings */}
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle className="text-lg">Stream Settings</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label>Quality</Label>
-                      <Select defaultValue="1080p">
-                        <SelectTrigger className="glass-card border-border/50">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="720p">720p HD</SelectItem>
-                          <SelectItem value="1080p">1080p Full HD</SelectItem>
-                          <SelectItem value="4k">4K Ultra HD</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div>
-                      <Label>Category</Label>
-                      <Select>
-                        <SelectTrigger className="glass-card border-border/50">
-                          <SelectValue placeholder="Select category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map((category) => (
-                            <SelectItem key={category} value={category.toLowerCase()}>
-                              {category}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+              {/* Stream Action */}
+              <div className="text-center py-8 border-t border-border/30">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-center space-x-2 text-muted-foreground mb-4">
+                    <Radio className="h-5 w-5" />
+                    <span>Ready to go live?</span>
                   </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Chat Enabled</Label>
-                      <p className="text-sm text-muted-foreground">Allow viewers to chat</p>
-                    </div>
-                    <Switch defaultChecked />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Save Recording</Label>
-                      <p className="text-sm text-muted-foreground">Save stream as VOD</p>
-                    </div>
-                    <Switch defaultChecked />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="bg-muted/30 rounded-2xl p-4">
-                <h4 className="font-semibold mb-2 flex items-center">
-                  <Badge className="mr-2 bg-orange-500">⚠️</Badge>
-                  Backend Required
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  Live streaming requires Supabase integration and LiveKit setup for real-time video streaming capabilities.
-                </p>
+                  
+                  <Button 
+                    className="bg-gradient-orb text-white px-8 py-3 text-lg"
+                    onClick={() => setIsLiveStreamDialogOpen(true)}
+                    disabled={!formData.title.trim()}
+                  >
+                    <Zap className="h-5 w-5 mr-2" />
+                    Start Live Stream
+                  </Button>
+                  
+                  <p className="text-xs text-muted-foreground">
+                    Camera and microphone permissions required • Stream will be saved as a video post
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Live Stream Dialog */}
+          <Dialog open={isLiveStreamDialogOpen} onOpenChange={setIsLiveStreamDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto glass-card">
+              <DialogHeader>
+                <DialogTitle>Live Stream</DialogTitle>
+              </DialogHeader>
+              <LiveStreamSetup
+                title={formData.title}
+                description={formData.description}
+                category={formData.category}
+                tags={formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag)}
+                visibility={formData.visibility}
+                subscriptionRequired={formData.monetization === 'subscription'}
+                onClose={() => setIsLiveStreamDialogOpen(false)}
+              />
+            </DialogContent>
+          </Dialog>
         </TabsContent>
       </Tabs>
     </div>
