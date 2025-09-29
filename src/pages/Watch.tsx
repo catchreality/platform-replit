@@ -417,11 +417,7 @@ export default function Watch() {
                       <VideoCard 
                         key={post.id} 
                         post={post} 
-                        profile={profile} 
-                        onWatchParty={() => {
-                          setSelectedPostForWatchParty(post);
-                          setIsWatchPartyOpen(true);
-                        }} 
+                        profile={profile}
                       />
                     );
                   })}

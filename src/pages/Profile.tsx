@@ -634,32 +634,39 @@ export default function Profile() {
           {/* Avatar & Basic Info */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-16 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-4">
-              <div className="relative">
-                <Avatar className="h-32 w-32 border-4 border-background">
+              <div className="relative group">
+                <Avatar className="h-32 w-32 border-4 border-background ring-2 ring-primary/20">
                   <AvatarImage src={profile.avatar_url || undefined} alt={profile.display_name || profile.handle} />
                   <AvatarFallback className="text-xl">
                     {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
                   </AvatarFallback>
                 </Avatar>
-                <Button
-                  size="icon"
-                  className="absolute bottom-2 right-2 h-8 w-8 bg-primary"
-                  onClick={() => document.getElementById('avatar-upload')?.click()}
-                >
-                  <Camera className="h-4 w-4" />
-                </Button>
-                <input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      uploadProfilePicture(file);
-                    }
-                  }}
-                />
+                {user && profile && user.id === profile.user_id && (
+                  <>
+                    <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <Camera className="h-8 w-8 text-white" />
+                    </div>
+                    <Button
+                      size="icon"
+                      className="absolute bottom-0 right-0 h-10 w-10 bg-primary hover:bg-primary/90 rounded-full shadow-lg"
+                      onClick={() => document.getElementById('avatar-upload')?.click()}
+                    >
+                      <Camera className="h-5 w-5" />
+                    </Button>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          uploadProfilePicture(file);
+                        }
+                      }}
+                    />
+                  </>
+                )}
               </div>
               
               <div className="mt-4 sm:mt-0 sm:mb-4">

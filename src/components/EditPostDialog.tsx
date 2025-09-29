@@ -6,7 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { X } from 'lucide-react';
+import { X, Upload } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface EditPostDialogProps {
   open: boolean;
@@ -38,6 +40,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     tags: [] as string[],
     newTag: ''
   });
+  const [newThumbnail, setNewThumbnail] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (post && open) {
@@ -48,6 +53,8 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         tags: post.tags || [],
         newTag: ''
       });
+      setNewThumbnail(null);
+      setThumbnailPreview(null);
     }
   }, [post, open]);
 
@@ -68,22 +75,66 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     }));
   };
 
+  const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setNewThumbnail(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setThumbnailPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
+      let thumbnailUrl = post.thumbnail_url;
+      
+      // Upload new thumbnail if one was selected
+      if (newThumbnail) {
+        const fileExt = newThumbnail.name.split('.').pop();
+        const fileName = `${post.author_id}/thumbnail-${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('thumbnails')
+          .upload(fileName, newThumbnail, { upsert: true });
+        
+        if (uploadError) throw uploadError;
+        
+        const { data: urlData } = supabase.storage
+          .from('thumbnails')
+          .getPublicUrl(fileName);
+        
+        thumbnailUrl = urlData.publicUrl;
+      }
+      
       const updates = {
         title: formData.title,
         body: formData.body,
         category: formData.category,
-        tags: formData.tags
+        tags: formData.tags,
+        thumbnail_url: thumbnailUrl
       };
 
       await onPostUpdated(post.id, updates);
+      
+      toast({
+        title: "Post updated",
+        description: "Your post has been updated successfully."
+      });
+      
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating post:', error);
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
@@ -119,6 +170,47 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                   <span className="text-white">Audio File</span>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Thumbnail Replacement for Video/Music */}
+          {(post.type === 'video' || post.type === 'music') && (
+            <div>
+              <Label>Thumbnail</Label>
+              <div className="mt-2 space-y-3">
+                {/* Current or new thumbnail preview */}
+                {(thumbnailPreview || post.thumbnail_url) && (
+                  <div className="relative rounded-lg overflow-hidden bg-muted">
+                    <img 
+                      src={thumbnailPreview || post.thumbnail_url} 
+                      alt="Thumbnail" 
+                      className="w-full h-auto max-h-48 object-contain"
+                    />
+                    {thumbnailPreview && (
+                      <Badge className="absolute top-2 right-2 bg-primary">New</Badge>
+                    )}
+                  </div>
+                )}
+                
+                {/* Upload new thumbnail */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => document.getElementById('thumbnail-upload-edit')?.click()}
+                  className="w-full"
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {thumbnailPreview ? 'Change Thumbnail' : 'Upload Thumbnail'}
+                </Button>
+                <input
+                  id="thumbnail-upload-edit"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleThumbnailChange}
+                />
+              </div>
             </div>
           )}
 

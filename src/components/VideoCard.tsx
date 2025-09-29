@@ -16,10 +16,9 @@ import { useToast } from '@/hooks/use-toast';
 interface VideoCardProps {
   post: any;
   profile: any;
-  onWatchParty?: () => void;
 }
 
-export default function VideoCard({ post, profile, onWatchParty }: VideoCardProps) {
+export default function VideoCard({ post, profile }: VideoCardProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
@@ -102,8 +101,8 @@ export default function VideoCard({ post, profile, onWatchParty }: VideoCardProp
 
   return (
     <>
-      <Card className="glass-card glow-hover group cursor-pointer">
-        <div className="relative">
+      <Card className="glass-card glow-hover group cursor-pointer flex flex-col">
+        <div className="relative shrink-0">
           {/* Media Section */}
           {isPlaying ? (
             // Show video/audio player when playing
@@ -185,79 +184,63 @@ export default function VideoCard({ post, profile, onWatchParty }: VideoCardProp
           </div>
         </div>
 
-        <CardContent>
-          <div className="p-4">
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex-1">
-                <h3 className="font-semibold text-lg leading-tight mb-2">{post.title || post.body || 'Untitled'}</h3>
-                
-                <div className="flex items-center space-x-3 mb-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={profile.avatar_url} />
-                    <AvatarFallback>{profile.display_name?.[0] || profile.handle?.[0] || 'U'}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-medium text-sm">{profile.display_name || profile.handle}</span>
-                      {profile.is_verified && <Badge variant="secondary" className="h-4 px-1 text-xs">✓</Badge>}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
-                    </p>
+        <CardContent className="flex-1 flex flex-col p-4">
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-base leading-tight mb-2 line-clamp-2">{post.title || post.body || 'Untitled'}</h3>
+              
+              <div className="flex items-center space-x-2 mb-2">
+                <Avatar className="h-7 w-7 shrink-0">
+                  <AvatarImage src={profile.avatar_url} />
+                  <AvatarFallback>{profile.display_name?.[0] || profile.handle?.[0] || 'U'}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center space-x-1">
+                    <span className="font-medium text-xs truncate">{profile.display_name || profile.handle}</span>
+                    {profile.is_verified && <Badge variant="secondary" className="h-3 px-1 text-[10px] shrink-0">✓</Badge>}
                   </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
+                  </p>
                 </div>
               </div>
-              
-              {isPostOwner && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setIsEditDialogOpen(true)}>
-                      <Edit className="h-4 w-4 mr-2" />
-                      Edit Post
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDeletePost(post.id)} className="text-destructive">
-                      <Trash className="h-4 w-4 mr-2" />
-                      Delete Post
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
             </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <PostActions post={post} user={user} />
-                <FollowButton targetUserId={profile.user_id} currentUser={user} />
-                {post.body && post.body !== post.title && (
-                  <Button 
-                    onClick={() => setIsDescriptionOpen(true)}
-                    size="sm" 
-                    variant="outline"
-                    className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground"
-                  >
-                    <MessageSquare className="h-4 w-4 mr-1" />
-                    Description
+            
+            {isPostOwner && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+                    <MoreHorizontal className="h-4 w-4" />
                   </Button>
-                )}
-              </div>
-              
-              {onWatchParty && (
-                <Button 
-                  onClick={onWatchParty} 
-                  size="sm" 
-                  variant="outline"
-                  className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground"
-                >
-                  <Video className="h-4 w-4 mr-1" />
-                  Watch Party
-                </Button>
-              )}
-            </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-popover z-50">
+                  <DropdownMenuItem onClick={() => setIsEditDialogOpen(true)}>
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Post
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDeletePost(post.id)} className="text-destructive">
+                    <Trash className="h-4 w-4 mr-2" />
+                    Delete Post
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+
+          <div className="flex items-center flex-wrap gap-2 mt-auto">
+            <PostActions post={post} user={user} />
+            <FollowButton targetUserId={profile.user_id} currentUser={user} />
+            {post.body && post.body !== post.title && (
+              <Button 
+                onClick={() => setIsDescriptionOpen(true)}
+                size="sm" 
+                variant="outline"
+                className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2"
+              >
+                <MessageSquare className="h-3 w-3 mr-1" />
+                Description
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
