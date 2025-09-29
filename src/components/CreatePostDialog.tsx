@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 interface CreatePostDialogProps {
   open: boolean;
@@ -25,6 +26,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   const [activeTab, setActiveTab] = useState('text');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -53,6 +55,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   const removeMedia = () => {
     setMediaFile(null);
     setMediaPreview(null);
+    setThumbnailFile(null);
+  };
+
+  const handleThumbnailSelect = (file: File) => {
+    setThumbnailFile(file);
+  };
+
+  const removeThumbnail = () => {
+    setThumbnailFile(null);
   };
 
   const uploadMedia = async (file: File) => {
@@ -116,8 +127,14 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
       }
 
       let mediaUrl = null;
+      let thumbnailUrl = null;
+      
       if (mediaFile) {
         mediaUrl = await uploadMedia(mediaFile);
+      }
+      
+      if (thumbnailFile) {
+        thumbnailUrl = await uploadMedia(thumbnailFile);
       }
 
       const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
@@ -143,6 +160,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           type: activeTab,
           body: formData.body,
           media_url: mediaUrl,
+          thumbnail_url: thumbnailUrl,
           embed_url: formData.embedUrl || null,
           category: formData.category,
           tags: tagsArray,
@@ -167,6 +185,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
       });
       setMediaFile(null);
       setMediaPreview(null);
+      setThumbnailFile(null);
       setActiveTab('text');
       
       onPostCreated();
@@ -322,6 +341,16 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   />
                 </div>
               </div>
+              
+              {/* Video Thumbnail Extraction */}
+              {mediaFile && mediaFile.type.startsWith('video/') && (
+                <VideoThumbnailExtractor
+                  videoFile={mediaFile}
+                  onThumbnailSelect={handleThumbnailSelect}
+                  selectedThumbnail={thumbnailFile || undefined}
+                  onRemoveThumbnail={removeThumbnail}
+                />
+              )}
             </TabsContent>
 
             <TabsContent value="music" className="space-y-4">

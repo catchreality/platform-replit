@@ -16,6 +16,7 @@ import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useImageProcessor } from '@/hooks/useImageProcessor';
 import { supabase } from '@/integrations/supabase/client';
 import LiveStreamSetup from '@/components/LiveStreamSetup';
+import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 const categories = [
   'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
@@ -323,12 +324,22 @@ export default function Create() {
                 )}
               </div>
 
+              {/* Video Thumbnail Options */}
+              {selectedFiles.video && (
+                <VideoThumbnailExtractor
+                  videoFile={selectedFiles.video}
+                  onThumbnailSelect={handleThumbnailSelect}
+                  selectedThumbnail={thumbnailFile || undefined}
+                  onRemoveThumbnail={removeThumbnail}
+                />
+              )}
+
               {/* Thumbnail Upload */}
               <Card className="glass-card">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center space-x-2">
                     <ImageIcon className="h-5 w-5 text-accent" />
-                    <span>Thumbnail</span>
+                    <span>Custom Thumbnail</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -359,7 +370,7 @@ export default function Create() {
                         onClick={() => document.getElementById('thumbnail-file-input')?.click()}
                       >
                         <ImageIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <h4 className="text-lg font-medium mb-2">Upload Thumbnail</h4>
+                        <h4 className="text-lg font-medium mb-2">Upload Custom Thumbnail</h4>
                         <p className="text-muted-foreground mb-3">Choose an existing image</p>
                         <Button variant="outline" type="button" className="glass-card">
                           Browse Files
