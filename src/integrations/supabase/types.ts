@@ -330,6 +330,7 @@ export type Database = {
           subscription_required: boolean | null
           tags: string[] | null
           thumbnail_url: string | null
+          title: string | null
           type: string
           updated_at: string
           visibility: string
@@ -352,6 +353,7 @@ export type Database = {
           subscription_required?: boolean | null
           tags?: string[] | null
           thumbnail_url?: string | null
+          title?: string | null
           type: string
           updated_at?: string
           visibility?: string
@@ -374,6 +376,7 @@ export type Database = {
           subscription_required?: boolean | null
           tags?: string[] | null
           thumbnail_url?: string | null
+          title?: string | null
           type?: string
           updated_at?: string
           visibility?: string
