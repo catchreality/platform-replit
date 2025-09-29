@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin } from 'lucide-react';
+import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink } from 'lucide-react';
 import MapboxMap from '@/components/MapboxMap';
+import { ThreeJSRoom } from '@/components/ThreeJSRoom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -248,6 +249,42 @@ export default function Spatial() {
     }
   };
 
+  const handleDeleteHotspot = async (hotspotId: string) => {
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "You need to be logged in to delete hotspots",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('hotspots')
+        .delete()
+        .eq('id', hotspotId)
+        .eq('author_id', user.id); // Ensure user can only delete their own hotspots
+
+      if (error) throw error;
+
+      // Remove from local state
+      setHotspots(prev => prev.filter(hotspot => hotspot.id !== hotspotId));
+
+      toast({
+        title: "Hotspot Deleted",
+        description: "Your spatial content has been removed",
+      });
+    } catch (error) {
+      console.error('Error deleting hotspot:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete hotspot",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Convert hotspots to markers format for MapboxMap
   const markers = [
     ...spatialContent.map(content => ({
@@ -280,6 +317,7 @@ export default function Spatial() {
       authorId: hotspot.author_id,
       hasProfile: !!hotspot.link_profile,
       media_url: hotspot.media_url,
+      canDelete: user && hotspot.author_id === user.id,
     }))
   ];
 
@@ -393,6 +431,26 @@ export default function Spatial() {
                     3D Room
                   </Button>
                 </div>
+                
+                {/* Spatial Web Buttons */}
+                <div className="flex flex-col space-y-2 mt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open('https://worldcomposer.com/profile', '_blank')}
+                    className="w-full"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Create Spatial Profile
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open('https://worldcomposer.com/boxing', '_blank')}
+                    className="w-full"
+                  >
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Enter Spatial Web
+                  </Button>
+                </div>
               </div>
 
               {/* Proximity Filter */}
@@ -492,22 +550,12 @@ export default function Spatial() {
                 console.log('Selected location:', lat, lng);
               }}
               onAddHotspot={handleAddHotspot}
+              onDeleteHotspot={handleDeleteHotspot}
             />
           ) : (
             /* 3D Room View */
-            <Card className="glass-card h-[600px]">
-              <div className="w-full h-full rounded-2xl bg-gradient-to-br from-muted/50 to-muted/30 flex items-center justify-center">
-                <div className="text-center">
-                  <Box className="h-16 w-16 mx-auto mb-4 text-primary animate-bounce" />
-                  <h3 className="text-xl font-semibold mb-2">3D Virtual Room</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Immersive 3D environment requires Three.js integration
-                  </p>
-                  <Badge variant="outline" className="bg-muted/50">
-                    Connect backend to enable 3D rendering
-                  </Badge>
-                </div>
-              </div>
+            <Card className="glass-card">
+              <ThreeJSRoom />
             </Card>
           )}
 
@@ -544,6 +592,16 @@ export default function Spatial() {
                         <span>{hotspot.lat.toFixed(4)}, {hotspot.lng.toFixed(4)}</span>
                       </div>
                     </div>
+                    {user && hotspot.author_id === user.id && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteHotspot(hotspot.id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 p-2"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </Card>
               ))}

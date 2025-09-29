@@ -24,6 +24,7 @@ interface MapboxMapProps {
     authorId?: string;
     hasProfile?: boolean;
     media_url?: string;
+    canDelete?: boolean;
   }>;
   onAddHotspot?: (hotspot: {
     lat: number;
@@ -36,9 +37,10 @@ interface MapboxMapProps {
     is360?: boolean;
     linkProfile?: boolean;
   }) => void;
+  onDeleteHotspot?: (hotspotId: string) => void;
 }
 
-const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], onAddHotspot }) => {
+const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], onAddHotspot, onDeleteHotspot }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [accessToken, setAccessToken] = useState('pk.eyJ1IjoiaWFuYjEwMDAiLCJhIjoiY21nMThuNndnMGM5cTJpcXM2a3JybnB6eCJ9.9_a-mThD0QbVWmJjEwfKQg');
@@ -153,6 +155,16 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
           popup.addTo(map.current!);
         }
       });
+
+      // Handle right-click for deletion (only for user's own hotspots)
+      if (marker.canDelete && onDeleteHotspot) {
+        markerElement.getElement().addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (confirm(`Delete "${marker.title}"?`)) {
+            onDeleteHotspot(marker.id);
+          }
+        });
+      }
     });
 
     return () => {
