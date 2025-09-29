@@ -3,6 +3,7 @@ import { X, Move, Minimize2, Maximize2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import WatchPartyManager from './WatchPartyManager';
+import SynchronizedWatchParty from './SynchronizedWatchParty';
 
 interface DraggableVideoChatProps {
   isOpen: boolean;
@@ -107,7 +108,11 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
         {!isMinimized && (
           <div className="flex-1 relative overflow-hidden rounded-b-2xl">
             {selectedPost ? (
-              <WatchPartyManager selectedPost={selectedPost} onClose={onClose} />
+              <WatchPartyManager 
+                selectedPost={selectedPost} 
+                onClose={onClose}
+                roomUrl="https://ds100.daily.co/wc"
+              />
             ) : (
               <>
                 <iframe

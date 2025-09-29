@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink } from 'lucide-react';
 import MapboxMap from '@/components/MapboxMap';
 import { ThreeJSRoom } from '@/components/ThreeJSRoom';
@@ -353,60 +354,22 @@ export default function Spatial() {
                   <h3 className="font-semibold">Controls</h3>
                 </div>
                 
-                <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" className="bg-gradient-orb">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Upload
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="glass-card">
-                    <DialogHeader>
-                      <DialogTitle>Upload 3D Content</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
-                        <Box className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">
-                          Drop 3D files here (.glb, .gltf, .obj)
-                        </p>
-                        <Button variant="outline" className="mt-2">
-                          Choose File
-                        </Button>
-                      </div>
-                      
-                      <div>
-                        <Label>Title</Label>
-                        <Input placeholder="Name your 3D content" />
-                      </div>
-                      
-                      <div>
-                        <Label>Location</Label>
-                        <Input placeholder="Where should this appear?" />
-                      </div>
-                      
-                      <div>
-                        <Label>Category</Label>
-                        <Select>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.slice(1).map((category) => (
-                              <SelectItem key={category} value={category.toLowerCase()}>
-                                {category}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <Button className="w-full bg-gradient-orb">
-                        Upload & Pin to Map
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                <Link to="/create">
+                  <Button size="sm" className="bg-gradient-orb">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload
+                  </Button>
+                </Link>
+                {/* 3D Room Instructions */}
+                <div className="mt-4 p-4 bg-muted/20 rounded-lg space-y-2">
+                  <h4 className="font-semibold text-sm">How to use 3D Room:</h4>
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    <li>• Click and drag to rotate the view</li>
+                    <li>• Use mouse wheel to zoom in/out</li>
+                    <li>• Right-click and drag to pan around</li>
+                    <li>• Explore the interactive 3D environment</li>
+                  </ul>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
