@@ -1,53 +1,30 @@
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export function useImageGeneration() {
   const [generating, setGenerating] = useState(false);
   const { toast } = useToast();
 
-  const generateThumbnail = async (prompt: string): Promise<Blob> => {
+  const generateImage = async (prompt: string, type: 'banner' | 'thumbnail' | 'general' = 'general'): Promise<Blob> => {
     if (!prompt.trim()) {
-      throw new Error('Please provide a description for the thumbnail');
+      throw new Error('Please provide a description for the image');
     }
 
     setGenerating(true);
     try {
-      // Create a temporary API key input for now since there's no Supabase edge function
-      const apiKey = window.prompt('Please enter your OpenAI API key (this is temporary - in production this would be handled securely):');
-      
-      if (!apiKey) {
-        throw new Error('API key is required');
-      }
-
-      const response = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'gpt-image-1',
-          prompt: `Create a compelling thumbnail image for: ${prompt}. High quality, eye-catching, suitable for video/music content thumbnails.`,
-          n: 1,
-          size: '1024x1024',
-          quality: 'high',
-          output_format: 'png'
-        }),
+      const { data, error } = await supabase.functions.invoke('generate-image', {
+        body: { prompt, type }
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `API request failed: ${response.status}`);
-      }
+      if (error) throw error;
 
-      const data = await response.json();
-      
-      if (!data.data?.[0]?.b64_json) {
-        throw new Error('No image data received from API');
+      if (!data?.imageData) {
+        throw new Error('No image data received from server');
       }
 
       // Convert base64 to blob
-      const base64Data = data.data[0].b64_json;
+      const base64Data = data.imageData;
       const byteCharacters = atob(base64Data);
       const byteNumbers = new Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i++) {
@@ -57,8 +34,8 @@ export function useImageGeneration() {
       const blob = new Blob([byteArray], { type: 'image/png' });
 
       toast({
-        title: "Thumbnail generated!",
-        description: "Your AI-generated thumbnail is ready."
+        title: "Image generated!",
+        description: `Your AI-generated ${type} is ready.`
       });
 
       return blob;
@@ -66,7 +43,7 @@ export function useImageGeneration() {
       console.error('Image generation error:', error);
       toast({
         title: "Generation failed",
-        description: error.message || "Failed to generate thumbnail",
+        description: error.message || "Failed to generate image",
         variant: "destructive"
       });
       throw error;
@@ -75,8 +52,19 @@ export function useImageGeneration() {
     }
   };
 
+  // Legacy method for backward compatibility
+  const generateThumbnail = async (prompt: string): Promise<Blob> => {
+    return generateImage(prompt, 'thumbnail');
+  };
+
+  const generateBanner = async (prompt: string): Promise<Blob> => {
+    return generateImage(prompt, 'banner');
+  };
+
   return {
+    generateImage,
     generateThumbnail,
+    generateBanner,
     generating
   };
 }

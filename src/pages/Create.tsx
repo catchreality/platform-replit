@@ -1149,6 +1149,7 @@ export default function Create() {
                 subscriptionRequired={formData.monetization === 'subscription'}
                 payPerView={formData.monetization === 'payperstream'}
                 price={parseFloat(formData.price || '0')}
+                bannerUrl={thumbnailPreview}
                 onClose={() => setIsLiveStreamDialogOpen(false)}
               />
             </DialogContent>

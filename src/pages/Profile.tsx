@@ -4,6 +4,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X } from 'lucide-react';
+import BannerUploadSection from '@/components/BannerUploadSection';
+import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -69,6 +71,7 @@ export default function Profile() {
   const [isEditPostOpen, setIsEditPostOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<any>(null);
   const [editFormData, setEditFormData] = useState({
+    handle: '',
     displayName: '',
     bio: '',
     location: '',
@@ -354,6 +357,7 @@ export default function Profile() {
       const { error } = await supabase
         .from('profiles')
         .update({
+          handle: editFormData.handle,
           display_name: editFormData.displayName,
           bio: editFormData.bio,
           location: editFormData.location,
@@ -365,6 +369,7 @@ export default function Profile() {
 
       setProfile(prev => prev ? {
         ...prev,
+        handle: editFormData.handle,
         display_name: editFormData.displayName,
         bio: editFormData.bio,
         location: editFormData.location,
@@ -478,6 +483,51 @@ export default function Profile() {
     }
   };
 
+  const uploadGeneratedBanner = async (blob: Blob) => {
+    if (!profile) return;
+    
+    try {
+      const fileName = `${profile.user_id}/banner-ai-${Date.now()}.png`;
+      
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, blob, { upsert: true });
+      
+      if (error) throw error;
+      
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+      
+      // Update profile with new banner URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ banner_url: urlData.publicUrl })
+        .eq('id', profile.id);
+      
+      if (updateError) {
+        console.error('Banner update error:', updateError);
+        throw updateError;
+      }
+      
+      // Update local state immediately
+      setProfile(prev => prev ? { ...prev, banner_url: urlData.publicUrl } : prev);
+      
+      toast({
+        title: "AI Banner generated!",
+        description: "Your new AI-generated banner has been uploaded."
+      });
+      
+      await loadProfile(profile.user_id);
+    } catch (error: any) {
+      toast({
+        title: "Banner upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto">
@@ -562,33 +612,23 @@ export default function Profile() {
       {/* Profile Header */}
       <Card className="glass-card glow-hover mb-6">
         {/* Banner */}
-        <div className="relative h-48 rounded-t-2xl overflow-hidden">
-          <img
-            src={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
-            alt="Profile banner"
-            className="w-full h-full object-cover"
+        {user && profile && user.id === profile.user_id ? (
+          <BannerUploadSection
+            currentBannerUrl={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
+            onBannerUpload={uploadBanner}
+            onBannerGenerated={uploadGeneratedBanner}
+            className="rounded-t-2xl"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-          <Button
-            size="icon"
-            className="absolute top-4 right-4 bg-background/80 backdrop-blur-sm"
-            onClick={() => document.getElementById('banner-upload')?.click()}
-          >
-            <Camera className="h-4 w-4" />
-          </Button>
-          <input
-            id="banner-upload"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                uploadBanner(file);
-              }
-            }}
-          />
-        </div>
+        ) : (
+          <div className="relative h-48 rounded-t-2xl overflow-hidden">
+            <img
+              src={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
+              alt="Profile banner"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          </div>
+        )}
 
         <CardContent className="pt-0">
           {/* Avatar & Basic Info */}
@@ -637,13 +677,14 @@ export default function Profile() {
               {user && profile && user.id === profile.user_id && (
                 <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
                   setIsEditDialogOpen(open);
-                  if (open) {
-                    setEditFormData({
-                      displayName: profile?.display_name || '',
-                      bio: profile?.bio || '',
-                      location: profile?.location || '',
-                      websiteUrl: profile?.website_url || ''
-                    });
+                   if (open) {
+                     setEditFormData({
+                       handle: profile?.handle || '',
+                       displayName: profile?.display_name || '',
+                       bio: profile?.bio || '',
+                       location: profile?.location || '',
+                       websiteUrl: profile?.website_url || ''
+                     });
                   }
                 }}>
                   <DialogTrigger asChild>
@@ -656,15 +697,24 @@ export default function Profile() {
                     <DialogHeader>
                       <DialogTitle>Edit Profile</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="name">Display Name</Label>
-                        <Input 
-                          id="name" 
-                          value={editFormData.displayName}
-                          onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
-                        />
-                      </div>
+                     <div className="space-y-4">
+                       <div>
+                         <Label htmlFor="handle">Handle</Label>
+                         <Input 
+                           id="handle" 
+                           placeholder="@yourhandle"
+                           value={editFormData.handle}
+                           onChange={(e) => setEditFormData(prev => ({...prev, handle: e.target.value}))}
+                         />
+                       </div>
+                       <div>
+                         <Label htmlFor="name">Display Name</Label>
+                         <Input 
+                           id="name" 
+                           value={editFormData.displayName}
+                           onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
+                         />
+                       </div>
                       <div>
                         <Label htmlFor="bio">Bio</Label>
                         <Textarea 

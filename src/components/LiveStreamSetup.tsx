@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import LiveStreamBroadcaster from './LiveStreamBroadcaster';
+import BannerUploadSection from './BannerUploadSection';
 import { Loader2, Radio } from 'lucide-react';
 
 interface LiveStreamSetupProps {
@@ -16,6 +17,7 @@ interface LiveStreamSetupProps {
   subscriptionRequired: boolean;
   payPerView: boolean;
   price: number;
+  bannerUrl?: string;
   onClose: () => void;
 }
 
@@ -28,6 +30,7 @@ export default function LiveStreamSetup({
   subscriptionRequired,
   payPerView,
   price,
+  bannerUrl,
   onClose
 }: LiveStreamSetupProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -38,6 +41,7 @@ export default function LiveStreamSetup({
     streamId: string;
   } | null>(null);
   const [streamId, setStreamId] = useState<string | null>(null);
+  const [currentBannerUrl, setCurrentBannerUrl] = useState<string | undefined>(bannerUrl);
   const { toast } = useToast();
 
   const startLiveStream = async () => {
@@ -164,6 +168,65 @@ export default function LiveStreamSetup({
       toast({
         title: "Error ending stream",
         description: "There was an issue ending your stream",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBannerUpload = async (file: File) => {
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `streams/banner-${Date.now()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, file, { upsert: true });
+      
+      if (error) throw error;
+      
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+      
+      setCurrentBannerUrl(urlData.publicUrl);
+      
+      toast({
+        title: "Banner uploaded!",
+        description: "Your stream banner has been uploaded."
+      });
+    } catch (error: any) {
+      toast({
+        title: "Banner upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBannerGenerated = async (blob: Blob) => {
+    try {
+      const fileName = `streams/banner-ai-${Date.now()}.png`;
+      
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, blob, { upsert: true });
+      
+      if (error) throw error;
+      
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+      
+      setCurrentBannerUrl(urlData.publicUrl);
+      
+      toast({
+        title: "AI Banner generated!",
+        description: "Your AI-generated stream banner has been uploaded."
+      });
+    } catch (error: any) {
+      toast({
+        title: "Banner generation failed",
+        description: error.message,
         variant: "destructive"
       });
     }
