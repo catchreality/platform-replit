@@ -9,16 +9,14 @@ import { Users, Play, Calendar, ExternalLink, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 import WatchPartyController from './WatchPartyController';
-import SynchronizedWatchParty from './SynchronizedWatchParty';
 import WatchPartyInviteDialog from './WatchPartyInviteDialog';
 
 interface WatchPartyManagerProps {
   selectedPost?: any;
   onClose: () => void;
-  roomUrl?: string;
 }
 
-const WatchPartyManager: React.FC<WatchPartyManagerProps> = ({ selectedPost, onClose, roomUrl }) => {
+const WatchPartyManager: React.FC<WatchPartyManagerProps> = ({ selectedPost, onClose }) => {
   const [activeParty, setActiveParty] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
   const [isHost, setIsHost] = useState(false);
@@ -328,24 +326,13 @@ const WatchPartyManager: React.FC<WatchPartyManagerProps> = ({ selectedPost, onC
 
           {/* Video Controller (only if participant) */}
           {isParticipant && (
-            roomUrl ? (
-              <SynchronizedWatchParty
-                partyId={activeParty.id}
-                videoUrl={selectedPost.media_url}
-                isHost={isHost}
-                participants={participants}
-                roomUrl={roomUrl}
-                onInvite={() => setShowInviteDialog(true)}
-              />
-            ) : (
-              <WatchPartyController
-                partyId={activeParty.id}
-                videoUrl={selectedPost.media_url}
-                isHost={isHost}
-                participants={participants}
-                onInvite={() => setShowInviteDialog(true)}
-              />
-            )
+            <WatchPartyController
+              partyId={activeParty.id}
+              videoUrl={selectedPost.media_url}
+              isHost={isHost}
+              participants={participants}
+              onInvite={() => setShowInviteDialog(true)}
+            />
           )}
 
           {/* Invite Dialog */}
