@@ -18,7 +18,7 @@ interface CreatePostDialogProps {
 }
 
 const categories = [
-  'Sport', 'Music', 'Film', 'Art', 'Education', 'Comedy', 'Gaming', 'Technology', 'Podcasts', 'AI', 'Other'
+  'Sport', 'Music', 'Film', 'Showreels', 'Art', 'Education', 'Comedy', 'Gaming', 'Technology', 'Podcasts', 'AI', 'Other'
 ];
 
 export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: CreatePostDialogProps) {
@@ -30,6 +30,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
+    title: '',
     body: '',
     category: '',
     tags: '',
@@ -158,6 +159,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         .insert({
           author_id: authorId,
           type: activeTab,
+          title: formData.title,
           body: formData.body,
           media_url: mediaUrl,
           thumbnail_url: thumbnailUrl,
@@ -177,6 +179,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
 
       // Reset form
       setFormData({
+        title: '',
         body: '',
         category: '',
         tags: '',
@@ -231,6 +234,16 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
 
             <TabsContent value="text" className="space-y-4">
               <div>
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  placeholder="Give your post a title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                  required
+                />
+              </div>
+              <div>
                 <Label htmlFor="body">What's on your mind?</Label>
                 <Textarea
                   id="body"
@@ -244,6 +257,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
             </TabsContent>
 
             <TabsContent value="image" className="space-y-4">
+              <div>
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  placeholder="Give your image a title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                />
+              </div>
               <div>
                 <Label htmlFor="body">Caption</Label>
                 <Textarea
@@ -290,6 +312,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
             </TabsContent>
 
             <TabsContent value="video" className="space-y-4">
+              <div>
+                <Label htmlFor="title">Video Title</Label>
+                <Input
+                  id="title"
+                  placeholder="Give your video a title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                />
+              </div>
               <div>
                 <Label htmlFor="body">Video Description</Label>
                 <Textarea
@@ -354,6 +385,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
             </TabsContent>
 
             <TabsContent value="music" className="space-y-4">
+              <div>
+                <Label htmlFor="title">Track Title</Label>
+                <Input
+                  id="title"
+                  placeholder="Give your track a title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                />
+              </div>
               <div>
                 <Label htmlFor="body">Track Description</Label>
                 <Textarea
@@ -440,7 +480,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           <Button 
             type="submit" 
             className="w-full bg-gradient-orb" 
-            disabled={loading || (!formData.body && !mediaFile && !formData.embedUrl)}
+            disabled={loading || (!formData.title && !formData.body && !mediaFile && !formData.embedUrl)}
           >
             {loading ? 'Creating Post...' : 'Create Post'}
           </Button>

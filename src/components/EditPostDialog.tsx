@@ -16,9 +16,10 @@ interface EditPostDialogProps {
 }
 
 const categories = [
-  'Art & Design',
-  'Music & Audio',
-  'Video & Film',
+  'Art',
+  'Music',
+  'Film',
+  'Showreels',
   'Technology',
   'Education',
   'Entertainment',
@@ -31,6 +32,7 @@ const categories = [
 export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated }: EditPostDialogProps) {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
+    title: '',
     body: '',
     category: '',
     tags: [] as string[],
@@ -40,6 +42,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   useEffect(() => {
     if (post && open) {
       setFormData({
+        title: post.title || '',
         body: post.body || '',
         category: post.category || '',
         tags: post.tags || [],
@@ -71,6 +74,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
 
     try {
       const updates = {
+        title: formData.title,
         body: formData.body,
         category: formData.category,
         tags: formData.tags
@@ -117,6 +121,17 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
               )}
             </div>
           )}
+
+          {/* Title */}
+          <div>
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              placeholder="Enter post title..."
+              value={formData.title}
+              onChange={(e) => setFormData({...formData, title: e.target.value})}
+            />
+          </div>
 
           {/* Description */}
           <div>

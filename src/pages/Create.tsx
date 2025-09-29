@@ -19,7 +19,7 @@ import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 const categories = [
-  'Art', 'Music', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
+  'Art', 'Music', 'Film', 'Showreels', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
 ];
 
 export default function Create() {
@@ -189,6 +189,7 @@ export default function Create() {
         .insert({
           author_id: authorId,
           type: mediaType,
+          title: formData.title,
           body: formData.description,
           media_url: result.url,
           thumbnail_url: thumbnailUrl,
