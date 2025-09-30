@@ -1,4 +1,4 @@
-import { Search, Bell, Home, Play, PlusCircle, Zap, X } from 'lucide-react';
+import { Search, Bell, Home, Play, PlusCircle, Zap, X, User as UserIcon, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -220,10 +220,14 @@ export default function Layout({ children }: LayoutProps) {
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="glass-card">
+                  <DropdownMenuContent align="end" className="glass-card z-50 bg-background">
                     <DropdownMenuItem onClick={() => navigate('/profile')}>
-                      <Bell className="h-4 w-4 mr-2" />
+                      <UserIcon className="h-4 w-4 mr-2" />
                       Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      <SettingsIcon className="h-4 w-4 mr-2" />
+                      Settings
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>
@@ -244,9 +248,26 @@ export default function Layout({ children }: LayoutProps) {
               )}
 
               {/* Notifications */}
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-4 w-4" />
-              </Button>
+              {user && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative">
+                      <Bell className="h-4 w-4" />
+                      <span className="absolute top-1 right-1 h-2 w-2 bg-primary rounded-full" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="glass-card z-50 bg-background w-80">
+                    <div className="p-2">
+                      <h3 className="font-semibold mb-2">Notifications</h3>
+                      <div className="space-y-1 max-h-96 overflow-y-auto">
+                        <div className="text-sm text-muted-foreground p-4 text-center">
+                          No new notifications
+                        </div>
+                      </div>
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
 
               {/* Mobile menu button */}
               <Button

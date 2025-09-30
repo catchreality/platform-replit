@@ -669,7 +669,7 @@ export default function Profile() {
                 )}
               </div>
               
-              <div className="mt-4 sm:mt-0 sm:mb-4">
+              <div className="mt-6 sm:mt-0 sm:mb-4">
                 <div className="flex items-center space-x-2">
                   <h1 className="text-2xl font-bold">{profile.display_name || profile.handle}</h1>
                   {profile.is_verified && (
