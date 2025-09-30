@@ -72,7 +72,7 @@ const videos = [
   },
 ];
 
-const categories = ['All', 'Sport', 'Music', 'Film', 'Art', 'Education', 'Comedy', 'Gaming', 'Technology', 'Podcasts', 'AI'];
+const categories = ['All', 'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 const contentTypes = ['All Content', 'Video', 'Music', 'Immersive'];
 
 export default function Watch() {

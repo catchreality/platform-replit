@@ -19,7 +19,7 @@ import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 const categories = [
-  'Art', 'Music', 'Film', 'Showreels', 'Technology', 'Education', 'Entertainment', 'Gaming', 'Lifestyle', 'Other'
+  'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
 ];
 
 export default function Create() {

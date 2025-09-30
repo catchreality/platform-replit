@@ -905,31 +905,29 @@ export default function Profile() {
                                   alt="Post media"
                                   className="w-full aspect-video object-contain bg-black interactive"
                                 />
-                              ) : post.type === 'video' ? (
-                                post.thumbnail_url ? (
-                                  <div className="relative w-full aspect-video">
-                                    <img
-                                      src={post.thumbnail_url}
-                                      alt="Video thumbnail"
-                                      className="w-full h-full object-cover"
-                                    />
-                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center hover:bg-black/20 transition-colors cursor-pointer">
-                                      <Button
-                                        size="lg"
-                                        className="bg-white text-black hover:bg-white/90"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          const container = e.currentTarget.parentElement?.parentElement;
-                                          if (container) {
-                                            container.innerHTML = `<video src="${post.media_url}" controls autoplay class="w-full aspect-video object-contain bg-black interactive" preload="metadata"></video>`;
-                                          }
-                                        }}
-                                      >
-                                        <Play className="h-6 w-6 mr-2" />
-                                        Play
-                                      </Button>
-                                    </div>
-                                  </div>
+                               ) : post.type === 'video' ? (
+                                 post.thumbnail_url ? (
+                                   <div className="relative w-full aspect-video group cursor-pointer">
+                                     <img
+                                       src={post.thumbnail_url}
+                                       alt="Video thumbnail"
+                                       className="w-full h-full object-cover"
+                                     />
+                                     <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                                       <div 
+                                         className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full"
+                                         onClick={(e) => {
+                                           e.stopPropagation();
+                                           const container = e.currentTarget.parentElement?.parentElement;
+                                           if (container) {
+                                             container.innerHTML = `<video src="${post.media_url}" controls autoplay class="w-full aspect-video object-contain bg-black interactive" preload="metadata"></video>`;
+                                           }
+                                         }}
+                                       >
+                                         <Play className="h-12 w-12 text-white fill-white" />
+                                       </div>
+                                     </div>
+                                   </div>
                                 ) : (
                                   <video
                                     src={post.media_url}

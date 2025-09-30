@@ -18,7 +18,7 @@ interface CreatePostDialogProps {
 }
 
 const categories = [
-  'Sport', 'Music', 'Film', 'Showreels', 'Art', 'Education', 'Comedy', 'Gaming', 'Technology', 'Podcasts', 'AI', 'Other'
+  'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
 ];
 
 export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: CreatePostDialogProps) {

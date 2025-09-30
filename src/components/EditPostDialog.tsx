@@ -18,17 +18,22 @@ interface EditPostDialogProps {
 }
 
 const categories = [
-  'Art',
+  'Sport',
   'Music',
   'Film',
-  'Showreels',
-  'Technology',
+  'Documentary',
+  'Art',
   'Education',
-  'Entertainment',
+  'Dance',
+  'Comedy',
+  'Travel',
   'Gaming',
-  'Lifestyle',
-  'Business',
-  'Other'
+  'Technology',
+  'Showreels',
+  'Events',
+  'Corporate',
+  'Podcasts',
+  'AI'
 ];
 
 export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated }: EditPostDialogProps) {
