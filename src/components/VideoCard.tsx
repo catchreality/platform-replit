@@ -16,9 +16,11 @@ import { useToast } from '@/hooks/use-toast';
 interface VideoCardProps {
   post: any;
   profile: any;
+  currentUser?: any;
+  onPostUpdated?: (postId: string, updates: any) => void;
 }
 
-export default function VideoCard({ post, profile }: VideoCardProps) {
+export default function VideoCard({ post, profile, currentUser, onPostUpdated }: VideoCardProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);

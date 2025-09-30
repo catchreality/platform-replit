@@ -150,6 +150,18 @@ export default function Watch() {
     }
   };
 
+  const handlePostUpdated = async (postId: string, updates: any) => {
+    const { error } = await supabase
+      .from('posts')
+      .update(updates)
+      .eq('id', postId);
+
+    if (error) throw error;
+    
+    // Reload posts to reflect changes
+    await loadPosts();
+  };
+
   // Filter posts based on selected filters
   useEffect(() => {
     let filtered = [...posts];
@@ -418,6 +430,8 @@ export default function Watch() {
                         key={post.id} 
                         post={post} 
                         profile={profile}
+                        currentUser={user}
+                        onPostUpdated={handlePostUpdated}
                       />
                     );
                   })}
