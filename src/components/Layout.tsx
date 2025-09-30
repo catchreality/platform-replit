@@ -32,6 +32,8 @@ export default function Layout({ children }: LayoutProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,16 +83,82 @@ export default function Layout({ children }: LayoutProps) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
+      if (session?.user) {
+        loadNotifications(session.user.id);
+      }
     });
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      if (session?.user) {
+        loadNotifications(session.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Load notifications
+  const loadNotifications = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      
+      setNotifications(data || []);
+      setUnreadCount(data?.filter(n => !n.read).length || 0);
+    } catch (error) {
+      console.error('Error loading notifications:', error);
+    }
+  };
+
+  // Mark notification as read
+  const markNotificationAsRead = async (notificationId: string) => {
+    try {
+      await supabase
+        .from('notifications')
+        .update({ read: true })
+        .eq('id', notificationId);
+      
+      if (user) {
+        loadNotifications(user.id);
+      }
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
+  // Set up realtime subscription for notifications
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('notifications-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => {
+          loadNotifications(user.id);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
 
   // Close search results when clicking outside
   useEffect(() => {
@@ -253,16 +321,43 @@ export default function Layout({ children }: LayoutProps) {
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="relative">
                       <Bell className="h-4 w-4" />
-                      <span className="absolute top-1 right-1 h-2 w-2 bg-primary rounded-full" />
+                      {unreadCount > 0 && (
+                        <span className="absolute top-1 right-1 h-2 w-2 bg-primary rounded-full" />
+                      )}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="glass-card z-50 bg-background w-80">
                     <div className="p-2">
                       <h3 className="font-semibold mb-2">Notifications</h3>
                       <div className="space-y-1 max-h-96 overflow-y-auto">
-                        <div className="text-sm text-muted-foreground p-4 text-center">
-                          No new notifications
-                        </div>
+                        {notifications.length === 0 ? (
+                          <div className="text-sm text-muted-foreground p-4 text-center">
+                            No new notifications
+                          </div>
+                        ) : (
+                          notifications.map((notification) => (
+                            <div
+                              key={notification.id}
+                              className={`p-3 rounded-md cursor-pointer hover:bg-accent transition-colors ${
+                                !notification.read ? 'bg-accent/50' : ''
+                              }`}
+                              onClick={() => {
+                                markNotificationAsRead(notification.id);
+                                if (notification.link) {
+                                  navigate(notification.link);
+                                }
+                              }}
+                            >
+                              <div className="font-medium text-sm">{notification.title}</div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {notification.message}
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {new Date(notification.created_at).toLocaleDateString()}
+                              </div>
+                            </div>
+                          ))
+                        )}
                       </div>
                     </div>
                   </DropdownMenuContent>

@@ -57,6 +57,7 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
   const [showVideoChat, setShowVideoChat] = useState(false);
+  const [connectionRequests, setConnectionRequests] = useState<any[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -69,8 +70,78 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
 
   useEffect(() => {
     loadConversations();
+    loadConnectionRequests();
     setupRealtimeSubscription();
   }, [user.id]);
+
+  const loadConnectionRequests = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('connections')
+        .select(`
+          *,
+          requester:profiles!connections_requester_id_fkey(display_name, handle, avatar_url)
+        `)
+        .eq('recipient_id', user.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setConnectionRequests(data || []);
+    } catch (error) {
+      console.error('Error loading connection requests:', error);
+    }
+  };
+
+  const handleAcceptConnection = async (connectionId: string) => {
+    try {
+      const { error } = await supabase
+        .from('connections')
+        .update({ status: 'accepted' })
+        .eq('id', connectionId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Connection accepted",
+        description: "You are now connected!",
+      });
+
+      loadConnectionRequests();
+    } catch (error) {
+      console.error('Error accepting connection:', error);
+      toast({
+        title: "Error",
+        description: "Failed to accept connection request",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRejectConnection = async (connectionId: string) => {
+    try {
+      const { error } = await supabase
+        .from('connections')
+        .delete()
+        .eq('id', connectionId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Connection rejected",
+        description: "Connection request has been declined.",
+      });
+
+      loadConnectionRequests();
+    } catch (error) {
+      console.error('Error rejecting connection:', error);
+      toast({
+        title: "Error",
+        description: "Failed to reject connection request",
+        variant: "destructive",
+      });
+    }
+  };
 
   const loadConversations = async () => {
     try {
@@ -237,7 +308,7 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
   };
 
   const setupRealtimeSubscription = () => {
-    const channel = supabase
+    const messagesChannel = supabase
       .channel('messages-changes')
       .on(
         'postgres_changes',
@@ -256,8 +327,25 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
       )
       .subscribe();
 
+    const connectionsChannel = supabase
+      .channel('connections-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'connections',
+          filter: `recipient_id=eq.${user.id}`
+        },
+        () => {
+          loadConnectionRequests();
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(messagesChannel);
+      supabase.removeChannel(connectionsChannel);
     };
   };
 
@@ -295,7 +383,54 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
               </div>
             </div>
             <ScrollArea className="h-[500px]">
-              {conversations.length === 0 ? (
+              {/* Connection Requests Section */}
+              {connectionRequests.length > 0 && (
+                <div className="border-b border-border/50 p-4 bg-accent/20">
+                  <h4 className="font-semibold text-sm mb-3">Connection Requests</h4>
+                  {connectionRequests.map((request) => (
+                    <div key={request.id} className="mb-3 p-3 bg-background rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={request.requester?.avatar_url || ''} />
+                          <AvatarFallback>
+                            {request.requester?.display_name?.[0] || request.requester?.handle?.[0] || '?'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm">
+                            {request.requester?.display_name || request.requester?.handle}
+                          </p>
+                          {request.message && (
+                            <p className="text-xs text-muted-foreground truncate">
+                              {request.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2 mt-3">
+                        <Button
+                          size="sm"
+                          onClick={() => handleAcceptConnection(request.id)}
+                          className="flex-1"
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleRejectConnection(request.id)}
+                          className="flex-1"
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Conversations List */}
+              {conversations.length === 0 && connectionRequests.length === 0 ? (
                 <div className="text-center py-8 px-4">
                   <p className="text-muted-foreground">No conversations yet</p>
                   <p className="text-sm text-muted-foreground mt-2">
