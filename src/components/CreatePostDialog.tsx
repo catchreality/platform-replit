@@ -32,7 +32,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   const [formData, setFormData] = useState({
     title: '',
     body: '',
-    category: '',
+    categories: [] as string[],
     tags: '',
     embedUrl: '',
     visibility: 'public'
@@ -164,7 +164,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           media_url: mediaUrl,
           thumbnail_url: thumbnailUrl,
           embed_url: formData.embedUrl || null,
-          category: formData.category,
+          category: formData.categories.join(', '),
           tags: tagsArray,
           visibility: formData.visibility,
           content_type: contentType
@@ -181,7 +181,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
       setFormData({
         title: '',
         body: '',
-        category: '',
+        categories: [],
         tags: '',
         embedUrl: '',
         visibility: 'public'
@@ -434,23 +434,29 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           </Tabs>
 
           {/* Category and Tags */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-4">
             <div>
-              <Label htmlFor="category">Category</Label>
-              <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
-                <SelectTrigger className="glass-card border-border/50">
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category.toLowerCase()}>
-                      {category}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="category">Categories (select multiple)</Label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
+                {categories.map((category) => (
+                  <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                    <input
+                      type="checkbox"
+                      checked={formData.categories.includes(category)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setFormData({...formData, categories: [...formData.categories, category]});
+                        } else {
+                          setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
+                        }
+                      }}
+                      className="rounded"
+                    />
+                    <span className="text-sm">{category}</span>
+                  </label>
+                ))}
+              </div>
             </div>
-            
             <div>
               <Label htmlFor="tags">Tags</Label>
               <Input

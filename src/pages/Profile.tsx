@@ -894,6 +894,7 @@ export default function Profile() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
+                      {post.title && <h3 className="mt-2 font-semibold text-lg">{post.title}</h3>}
                       {post.body && <p className="mt-2 mb-4">{post.body}</p>}
                       {post.media_url && (
                         <div className="flex flex-col md:flex-row gap-4 mb-4">
@@ -960,12 +961,12 @@ export default function Profile() {
                               ) : null}
                             </div>
                           </div>
-                          {(post.body || post.category) && (
+                          {(post.title || post.category) && (
                             <div className="md:w-1/2 space-y-3">
-                              {post.body && (
+                              {post.title && (
                                 <div>
-                                  <h5 className="font-medium mb-2">Description</h5>
-                                  <p className="text-muted-foreground">{post.body}</p>
+                                  <h5 className="font-medium mb-2">Title</h5>
+                                  <p className="text-muted-foreground">{post.title}</p>
                                 </div>
                               )}
                               {post.category && (
