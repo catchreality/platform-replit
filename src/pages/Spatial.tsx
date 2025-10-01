@@ -611,14 +611,8 @@ export default function Spatial() {
                 <Card 
                   key={hotspot.id} 
                   className="glass-card p-4 cursor-pointer hover:bg-muted/20 transition-colors"
-                   onClick={() => {
-                    if (hotspot.link_profile) {
-                      setCurrentProfileId(hotspot.author_id);
-                      setCurrentHotspotMedia(hotspot.media_url || '');
-                      setCurrentHotspotTitle(hotspot.title);
-                      setCurrentHotspotDescription(hotspot.description || '');
-                      setIsProfileViewerOpen(true);
-                    } else if (mapView === 'map' && mapRef.current?.flyTo) {
+                  onClick={() => {
+                    if (mapView === 'map' && mapRef.current?.flyTo) {
                       mapRef.current.flyTo(hotspot.lat, hotspot.lng, 15);
                     }
                   }}
