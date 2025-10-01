@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Upload, MapPin, Image, Video, Music, FileText } from 'lucide-react';
+import { Upload, MapPin, Image, Video, Music, FileText, Box } from 'lucide-react';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 
@@ -32,6 +32,7 @@ const contentTypes = [
   { value: 'video', label: 'Video', icon: Video },
   { value: 'music', label: 'Music', icon: Music },
   { value: 'text', label: 'Text', icon: FileText },
+  { value: '3d-model', label: '3D Model', icon: Box },
 ];
 
 const colors = [
@@ -64,6 +65,27 @@ export default function CreateHotspotDialog({
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Validate file type based on content type
+      const validTypes: Record<string, string[]> = {
+        'image': ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'video': ['video/mp4', 'video/webm', 'video/quicktime'],
+        'music': ['audio/mpeg', 'audio/wav', 'audio/ogg'],
+        '3d-model': ['model/gltf-binary', 'model/gltf+json', 'application/octet-stream', 'text/plain']
+      };
+
+      const acceptedTypes = validTypes[contentType] || [];
+      const fileExtension = file.name.split('.').pop()?.toLowerCase();
+      const is3DModel = ['glb', 'gltf', 'obj', 'fbx'].includes(fileExtension || '');
+      
+      if (contentType === '3d-model' && !is3DModel) {
+        toast({
+          title: "Invalid file type",
+          description: "Please select a valid 3D model file (.glb, .gltf, .obj, .fbx)",
+          variant: "destructive",
+        });
+        return;
+      }
+
       setSelectedFile(file);
     }
   };
@@ -92,8 +114,12 @@ export default function CreateHotspotDialog({
             ? ['image/jpeg', 'image/png', 'image/webp']
             : contentType === 'video'
             ? ['video/mp4', 'video/webm', 'video/quicktime']
+            : contentType === '3d-model'
+            ? ['model/gltf-binary', 'model/gltf+json', 'application/octet-stream']
             : ['audio/mpeg', 'audio/wav', 'audio/ogg'],
-          maxSize: contentType === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024
+          maxSize: contentType === 'video' ? 100 * 1024 * 1024 : 
+                   contentType === '3d-model' ? 50 * 1024 * 1024 : 
+                   10 * 1024 * 1024
         });
         mediaUrl = uploadResult.url;
       }
@@ -207,7 +233,9 @@ export default function CreateHotspotDialog({
                   onChange={handleFileSelect}
                   accept={
                     contentType === 'image' ? 'image/*' :
-                    contentType === 'video' ? 'video/*' : 'audio/*'
+                    contentType === 'video' ? 'video/*' : 
+                    contentType === 'music' ? 'audio/*' :
+                    contentType === '3d-model' ? '.glb,.gltf,.obj,.fbx' : undefined
                   }
                   className="flex-1"
                 />

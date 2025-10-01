@@ -89,6 +89,7 @@ export default function Spatial() {
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
 
   useEffect(() => {
     loadUser();
@@ -545,6 +546,7 @@ export default function Spatial() {
           {mapView === 'map' ? (
             /* Map View */
             <MapboxMap 
+              ref={mapRef}
               markers={markers}
               onLocationSelect={(lat, lng) => {
                 console.log('Selected location:', lat, lng);
@@ -564,7 +566,15 @@ export default function Spatial() {
             <h3 className="text-lg font-semibold mb-4">Your Hotspots ({hotspots.length} total)</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {hotspots.map((hotspot) => (
-                <Card key={hotspot.id} className="glass-card p-4">
+                <Card 
+                  key={hotspot.id} 
+                  className="glass-card p-4 cursor-pointer hover:bg-muted/20 transition-colors"
+                  onClick={() => {
+                    if (mapView === 'map' && mapRef.current?.flyTo) {
+                      mapRef.current.flyTo(hotspot.lat, hotspot.lng, 15);
+                    }
+                  }}
+                >
                   <div className="flex items-start gap-3">
                     <div 
                       className="w-3 h-3 rounded-full flex-shrink-0 mt-2"
@@ -596,7 +606,10 @@ export default function Spatial() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDeleteHotspot(hotspot.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteHotspot(hotspot.id);
+                        }}
                         className="text-destructive hover:text-destructive hover:bg-destructive/10 p-2"
                       >
                         <Trash2 className="h-4 w-4" />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { Input } from '@/components/ui/input';
@@ -40,9 +40,23 @@ interface MapboxMapProps {
   onDeleteHotspot?: (hotspotId: string) => void;
 }
 
-const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], onAddHotspot, onDeleteHotspot }) => {
+const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers = [], onAddHotspot, onDeleteHotspot }, ref) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+
+  // Expose map methods to parent component
+  useImperativeHandle(ref, () => ({
+    flyTo: (lat: number, lng: number, zoom = 15) => {
+      if (map.current) {
+        map.current.flyTo({
+          center: [lng, lat],
+          zoom: zoom,
+          duration: 2000,
+          essential: true
+        });
+      }
+    }
+  }));
   const [accessToken, setAccessToken] = useState('pk.eyJ1IjoiaWFuYjEwMDAiLCJhIjoiY21nMThuNndnMGM5cTJpcXM2a3JybnB6eCJ9.9_a-mThD0QbVWmJjEwfKQg');
   const [tokenInput, setTokenInput] = useState('');
   const [isTokenValid, setIsTokenValid] = useState(true);
@@ -249,6 +263,8 @@ const MapboxMap: React.FC<MapboxMapProps> = ({ onLocationSelect, markers = [], o
       />
     </>
   );
-};
+});
+
+MapboxMap.displayName = 'MapboxMap';
 
 export default MapboxMap;
