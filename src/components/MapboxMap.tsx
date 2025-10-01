@@ -4,6 +4,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Search } from 'lucide-react';
 import Image360Viewer from './Image360Viewer';
 import ContentViewer from './ContentViewer';
 import CreateHotspotDialog from './CreateHotspotDialog';
@@ -25,6 +26,7 @@ interface MapboxMapProps {
     hasProfile?: boolean;
     media_url?: string;
     canDelete?: boolean;
+    canEdit?: boolean;
   }>;
   onAddHotspot?: (hotspot: {
     lat: number;
@@ -38,11 +40,14 @@ interface MapboxMapProps {
     linkProfile?: boolean;
   }) => void;
   onDeleteHotspot?: (hotspotId: string) => void;
+  onEditHotspot?: (hotspotId: string) => void;
 }
 
-const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers = [], onAddHotspot, onDeleteHotspot }, ref) => {
+const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers = [], onAddHotspot, onDeleteHotspot, onEditHotspot }, ref) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
 
   // Expose map methods to parent component
   useImperativeHandle(ref, () => ({
@@ -170,12 +175,27 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
         }
       });
 
-      // Handle right-click for deletion (only for user's own hotspots)
-      if (marker.canDelete && onDeleteHotspot) {
+      // Handle right-click for edit/delete menu (only for user's own hotspots)
+      if ((marker.canEdit || marker.canDelete) && (onEditHotspot || onDeleteHotspot)) {
         markerElement.getElement().addEventListener('contextmenu', (e) => {
           e.preventDefault();
-          if (confirm(`Delete "${marker.title}"?`)) {
-            onDeleteHotspot(marker.id);
+          
+          const actions = [];
+          if (marker.canEdit && onEditHotspot) {
+            actions.push(`Edit "${marker.title}"`);
+          }
+          if (marker.canDelete && onDeleteHotspot) {
+            actions.push(`Delete "${marker.title}"`);
+          }
+          
+          const action = confirm(actions.join(' or ') + '?\n\nClick OK to Edit, Cancel to Delete');
+          
+          if (action && marker.canEdit && onEditHotspot) {
+            onEditHotspot(marker.id);
+          } else if (!action && marker.canDelete && onDeleteHotspot) {
+            if (confirm(`Are you sure you want to delete "${marker.title}"?`)) {
+              onDeleteHotspot(marker.id);
+            }
           }
         });
       }
@@ -199,6 +219,36 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
   }) => {
     if (onAddHotspot) {
       onAddHotspot(hotspot);
+    }
+  };
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim() || !accessToken) return;
+    
+    setIsSearching(true);
+    try {
+      const response = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${accessToken}&limit=1`
+      );
+      
+      const data = await response.json();
+      
+      if (data.features && data.features.length > 0) {
+        const [lng, lat] = data.features[0].center;
+        
+        if (map.current) {
+          map.current.flyTo({
+            center: [lng, lat],
+            zoom: 12,
+            duration: 2000,
+            essential: true
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error searching location:', error);
+    } finally {
+      setIsSearching(false);
     }
   };
 
@@ -230,6 +280,28 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
     <>
       <div className="relative w-full h-[600px]">
         <div ref={mapContainer} className="absolute inset-0 rounded-2xl overflow-hidden" />
+        
+        {/* Search Bar */}
+        <div className="absolute top-4 left-4 right-4 z-10 flex gap-2">
+          <div className="flex-1 relative">
+            <Input
+              type="text"
+              placeholder="Search for a location..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              className="glass-card pr-10"
+            />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          </div>
+          <Button 
+            onClick={handleSearch} 
+            disabled={isSearching || !searchQuery.trim()}
+            className="glass-card"
+          >
+            {isSearching ? 'Searching...' : 'Search'}
+          </Button>
+        </div>
       </div>
       
       <Image360Viewer

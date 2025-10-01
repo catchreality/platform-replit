@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink } from 'lucide-react';
+import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink, Edit } from 'lucide-react';
 import MapboxMap from '@/components/MapboxMap';
 import { ThreeJSRoom } from '@/components/ThreeJSRoom';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Slider } from '@/components/ui/slider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import EditHotspotDialog from '@/components/EditHotspotDialog';
 
 interface Hotspot {
   id: string;
@@ -90,6 +91,8 @@ export default function Spatial() {
   const { toast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingHotspot, setEditingHotspot] = useState<Hotspot | null>(null);
 
   useEffect(() => {
     loadUser();
@@ -265,11 +268,10 @@ export default function Spatial() {
         .from('hotspots')
         .delete()
         .eq('id', hotspotId)
-        .eq('author_id', user.id); // Ensure user can only delete their own hotspots
+        .eq('author_id', user.id);
 
       if (error) throw error;
 
-      // Remove from local state
       setHotspots(prev => prev.filter(hotspot => hotspot.id !== hotspotId));
 
       toast({
@@ -281,6 +283,79 @@ export default function Spatial() {
       toast({
         title: "Error",
         description: "Failed to delete hotspot",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEditHotspot = (hotspotId: string) => {
+    const hotspot = hotspots.find(h => h.id === hotspotId);
+    if (hotspot) {
+      setEditingHotspot(hotspot);
+      setIsEditDialogOpen(true);
+    }
+  };
+
+  const handleUpdateHotspot = async (updatedHotspot: {
+    id: string;
+    title: string;
+    description?: string;
+    contentType: string;
+    mediaUrl?: string;
+    color?: string;
+    is360?: boolean;
+    linkProfile?: boolean;
+  }) => {
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "You need to be logged in to edit hotspots",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('hotspots')
+        .update({
+          title: updatedHotspot.title,
+          description: updatedHotspot.description,
+          content_type: updatedHotspot.contentType,
+          media_url: updatedHotspot.mediaUrl,
+          color: updatedHotspot.color,
+          is_360: updatedHotspot.is360,
+          link_profile: updatedHotspot.linkProfile,
+        })
+        .eq('id', updatedHotspot.id)
+        .eq('author_id', user.id);
+
+      if (error) throw error;
+
+      setHotspots(prev => prev.map(h => 
+        h.id === updatedHotspot.id 
+          ? { 
+              ...h, 
+              title: updatedHotspot.title,
+              description: updatedHotspot.description,
+              content_type: updatedHotspot.contentType,
+              media_url: updatedHotspot.mediaUrl,
+              color: updatedHotspot.color,
+              is_360: updatedHotspot.is360,
+              link_profile: updatedHotspot.linkProfile,
+            }
+          : h
+      ));
+
+      toast({
+        title: "Hotspot Updated",
+        description: "Your hotspot has been updated",
+      });
+    } catch (error) {
+      console.error('Error updating hotspot:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update hotspot",
         variant: "destructive",
       });
     }
@@ -319,6 +394,7 @@ export default function Spatial() {
       hasProfile: !!hotspot.link_profile,
       media_url: hotspot.media_url,
       canDelete: user && hotspot.author_id === user.id,
+      canEdit: user && hotspot.author_id === user.id,
     }))
   ];
 
@@ -553,6 +629,7 @@ export default function Spatial() {
               }}
               onAddHotspot={handleAddHotspot}
               onDeleteHotspot={handleDeleteHotspot}
+              onEditHotspot={handleEditHotspot}
             />
           ) : (
             /* 3D Room View */
@@ -603,17 +680,30 @@ export default function Spatial() {
                       </div>
                     </div>
                     {user && hotspot.author_id === user.id && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteHotspot(hotspot.id);
-                        }}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10 p-2"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditHotspot(hotspot.id);
+                          }}
+                          className="hover:bg-primary/10 p-2"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteHotspot(hotspot.id);
+                          }}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 p-2"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </Card>
@@ -690,6 +780,16 @@ export default function Spatial() {
           </div>
         </div>
       </div>
+      
+      <EditHotspotDialog
+        isOpen={isEditDialogOpen}
+        onClose={() => {
+          setIsEditDialogOpen(false);
+          setEditingHotspot(null);
+        }}
+        onEditHotspot={handleUpdateHotspot}
+        hotspot={editingHotspot}
+      />
     </div>
   );
 }
