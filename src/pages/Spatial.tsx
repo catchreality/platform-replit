@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink, Edit } from 'lucide-react';
+import { Map, Upload, Layers, Filter, Globe, Pin, Box, Users, Star, MapPin, Trash2, ExternalLink, Edit, ChevronDown } from 'lucide-react';
 import MapboxMap from '@/components/MapboxMap';
 import { ThreeJSRoom } from '@/components/ThreeJSRoom';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import EditHotspotDialog from '@/components/EditHotspotDialog';
@@ -84,7 +85,9 @@ const spatialContent = [
 export default function Spatial() {
   const [mapView, setMapView] = useState('map');
   const [proximityRadius, setProximityRadius] = useState([50]);
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(['All']);
+  const [categoryMatchMode, setCategoryMatchMode] = useState<'any' | 'all'>('any');
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [selectedUserFilter, setSelectedUserFilter] = useState('All');
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
@@ -109,7 +112,7 @@ export default function Spatial() {
     if (user) {
       loadHotspots();
     }
-  }, [user, selectedUserFilter]);
+  }, [user, selectedUserFilter, selectedCategories, categoryMatchMode]);
 
   const loadUser = async () => {
     const { data: { user: authUser } } = await supabase.auth.getUser();
@@ -138,7 +141,9 @@ export default function Spatial() {
 
       // Apply user filter
       if (user && selectedUserFilter !== 'All') {
-        if (selectedUserFilter === 'Connections') {
+        if (selectedUserFilter === 'Me') {
+          query = query.eq('author_id', user.id);
+        } else if (selectedUserFilter === 'Connections') {
           // Get connected users
           const { data: connections } = await supabase
             .from('connections')
@@ -192,7 +197,28 @@ export default function Spatial() {
       const { data, error } = await query;
 
       if (error) throw error;
-      setHotspots(data || []);
+      
+      // Apply category filtering (client-side for multi-select with AND/OR logic)
+      let filteredData = data || [];
+      if (!selectedCategories.includes('All') && selectedCategories.length > 0) {
+        if (categoryMatchMode === 'any') {
+          // Show hotspots that have ANY of the selected categories
+          filteredData = filteredData.filter(hotspot => 
+            !hotspot.content_type || selectedCategories.some(cat => 
+              hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
+            )
+          );
+        } else {
+          // Show hotspots that have ALL of the selected categories
+          filteredData = filteredData.filter(hotspot => 
+            selectedCategories.every(cat => 
+              hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
+            )
+          );
+        }
+      }
+      
+      setHotspots(filteredData);
     } catch (error) {
       console.error('Error loading hotspots:', error);
       toast({
@@ -412,7 +438,7 @@ export default function Spatial() {
     return num.toString();
   };
 
-  const categories = ['All', 'Art', 'Music', 'Interactive', 'Architecture', 'Games'];
+  const categories = ['All', 'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -514,7 +540,7 @@ export default function Spatial() {
               <div>
                 <Label className="mb-3 block">Show Hotspots From</Label>
                 <div className="flex flex-wrap gap-2">
-                  {['All', 'Connections', 'Following', 'Followers'].map((filter) => (
+                  {['All', 'Me', 'Connections', 'Following', 'Followers'].map((filter) => (
                     <Badge
                       key={filter}
                       variant={selectedUserFilter === filter ? "default" : "outline"}
@@ -532,25 +558,89 @@ export default function Spatial() {
               </div>
 
               {/* Category Filter */}
-              <div>
-                <Label className="mb-3 block">Category</Label>
-                <div className="flex flex-wrap gap-2">
-                  {categories.map((category) => (
-                    <Badge
-                      key={category}
-                      variant={selectedCategory === category ? "default" : "outline"}
-                      className={`cursor-pointer interactive ${
-                        selectedCategory === category 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'hover:bg-primary hover:text-primary-foreground'
-                      }`}
-                      onClick={() => setSelectedCategory(category)}
+              <Collapsible
+                open={isCategoryOpen}
+                onOpenChange={setIsCategoryOpen}
+              >
+                <div className="space-y-3">
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-between p-0 hover:bg-transparent"
+                      onDoubleClick={() => setIsCategoryOpen(!isCategoryOpen)}
                     >
-                      {category}
-                    </Badge>
-                  ))}
+                      <Label className="cursor-pointer">
+                        Categories {selectedCategories.length > 0 && !selectedCategories.includes('All') && 
+                          <span className="text-primary">({selectedCategories.length})</span>
+                        }
+                      </Label>
+                      <ChevronDown className={`h-4 w-4 transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                  
+                  <CollapsibleContent className="space-y-3">
+                    {/* AND/OR Toggle */}
+                    {selectedCategories.length > 1 && !selectedCategories.includes('All') && (
+                      <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                        <span className="text-sm text-muted-foreground">Match mode:</span>
+                        <div className="flex gap-1">
+                          <Button
+                            variant={categoryMatchMode === 'any' ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setCategoryMatchMode('any')}
+                            className="h-7 text-xs"
+                          >
+                            ANY
+                          </Button>
+                          <Button
+                            variant={categoryMatchMode === 'all' ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setCategoryMatchMode('all')}
+                            className="h-7 text-xs"
+                          >
+                            ALL
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Category badges */}
+                    <div className="flex flex-wrap gap-2">
+                      {categories.map((category) => {
+                        const isSelected = selectedCategories.includes(category);
+                        return (
+                          <Badge
+                            key={category}
+                            variant={isSelected ? "default" : "outline"}
+                            className={`cursor-pointer interactive ${
+                              isSelected 
+                                ? 'bg-primary text-primary-foreground' 
+                                : 'hover:bg-primary hover:text-primary-foreground'
+                            }`}
+                            onClick={() => {
+                              if (category === 'All') {
+                                setSelectedCategories(['All']);
+                              } else {
+                                setSelectedCategories(prev => {
+                                  const newCategories = prev.filter(c => c !== 'All');
+                                  if (isSelected) {
+                                    const filtered = newCategories.filter(c => c !== category);
+                                    return filtered.length === 0 ? ['All'] : filtered;
+                                  } else {
+                                    return [...newCategories, category];
+                                  }
+                                });
+                              }
+                            }}
+                          >
+                            {category}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                  </CollapsibleContent>
                 </div>
-              </div>
+              </Collapsible>
 
               {/* Nearby Content */}
               <div>
