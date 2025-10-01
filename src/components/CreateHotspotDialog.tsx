@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Upload, MapPin, Image, Video, Music, FileText, Box } from 'lucide-react';
+import { Upload, MapPin, Image, Video, Music, FileText, Box, Search } from 'lucide-react';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 
@@ -58,9 +58,73 @@ export default function CreateHotspotDialog({
   const [is360Content, setIs360Content] = useState(false);
   const [linkProfile, setLinkProfile] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [address, setAddress] = useState('');
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [localCoordinates, setLocalCoordinates] = useState(coordinates);
   
   const { uploadFile, uploading } = useFileUpload();
   const { toast } = useToast();
+
+  useEffect(() => {
+    setLocalCoordinates(coordinates);
+  }, [coordinates]);
+
+  const handleGeocodeAddress = async () => {
+    if (!address.trim()) {
+      toast({
+        title: "No address",
+        description: "Please enter an address to search",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeocoding(true);
+    try {
+      const mapboxToken = localStorage.getItem('mapboxToken');
+      if (!mapboxToken) {
+        toast({
+          title: "Mapbox token missing",
+          description: "Please configure your Mapbox token first",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const response = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapboxToken}&limit=1`
+      );
+
+      if (!response.ok) {
+        throw new Error('Geocoding failed');
+      }
+
+      const data = await response.json();
+      if (data.features && data.features.length > 0) {
+        const [lng, lat] = data.features[0].center;
+        setLocalCoordinates({ lat, lng });
+        toast({
+          title: "Location found",
+          description: `Coordinates updated to: ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+        });
+      } else {
+        toast({
+          title: "Location not found",
+          description: "Could not find the address. Please try a different search.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Geocoding error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to geocode address. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -92,10 +156,10 @@ export default function CreateHotspotDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coordinates || !title.trim()) {
+    if (!localCoordinates || !title.trim()) {
       toast({
         title: "Missing Information",
-        description: "Please provide a title for the hotspot.",
+        description: "Please provide a title and location for the hotspot.",
         variant: "destructive"
       });
       return;
@@ -125,8 +189,8 @@ export default function CreateHotspotDialog({
       }
 
       const hotspot = {
-        lat: coordinates.lat,
-        lng: coordinates.lng,
+        lat: localCoordinates.lat,
+        lng: localCoordinates.lng,
         title,
         description: description || undefined,
         contentType,
@@ -146,6 +210,7 @@ export default function CreateHotspotDialog({
       setSelectedColor('#00FFFF');
       setIs360Content(false);
       setLinkProfile(false);
+      setAddress('');
       
       toast({
         title: "Hotspot Created",
@@ -199,6 +264,28 @@ export default function CreateHotspotDialog({
               placeholder="Describe what's at this location"
               rows={3}
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="address">Address (Optional)</Label>
+            <div className="flex gap-2">
+              <Input
+                id="address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Enter an address to pin to map"
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleGeocodeAddress())}
+              />
+              <Button 
+                type="button" 
+                onClick={handleGeocodeAddress}
+                disabled={isGeocoding || !address.trim()}
+                variant="outline"
+                size="icon"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -295,9 +382,9 @@ export default function CreateHotspotDialog({
             </Select>
           </div>
 
-          {coordinates && (
+          {localCoordinates && (
             <div className="text-sm text-muted-foreground">
-              Location: {coordinates.lat.toFixed(4)}, {coordinates.lng.toFixed(4)}
+              Location: {localCoordinates.lat.toFixed(4)}, {localCoordinates.lng.toFixed(4)}
             </div>
           )}
 
