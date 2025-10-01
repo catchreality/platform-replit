@@ -16,7 +16,9 @@ interface ProfileViewerProps {
   isOpen: boolean;
   onClose: () => void;
   profileId: string;
-  hotspotMedia?: string; // Optional hotspot media URL to show instead of posts
+  hotspotMedia?: string;
+  hotspotTitle?: string;
+  hotspotDescription?: string;
 }
 
 interface Profile {
@@ -47,7 +49,9 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
   isOpen, 
   onClose, 
   profileId,
-  hotspotMedia
+  hotspotMedia,
+  hotspotTitle,
+  hotspotDescription
 }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -278,9 +282,15 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
             {/* Hotspot media or recent posts */}
             {hotspotMedia ? (
               <div>
-                <h3 className="font-semibold mb-3">Hotspot Media</h3>
+                <h3 className="font-semibold mb-3">Hotspot</h3>
                 <Card className="glass-card">
                   <CardContent className="p-4">
+                    {hotspotTitle && (
+                      <h4 className="text-lg font-semibold mb-2">{hotspotTitle}</h4>
+                    )}
+                    {hotspotDescription && (
+                      <p className="text-sm text-muted-foreground mb-3">{hotspotDescription}</p>
+                    )}
                     <div className="rounded-lg overflow-hidden">
                       {hotspotMedia.includes('.mp4') || hotspotMedia.includes('.webm') || hotspotMedia.includes('.mov') ? (
                         <video 

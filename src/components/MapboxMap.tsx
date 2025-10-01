@@ -149,6 +149,7 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
           // Open profile viewer for profile-linked hotspots
           setCurrentProfileId(marker.authorId);
           setCurrentHotspotMedia(marker.media_url || '');
+          setCurrent360Image({ url: marker.title, title: marker.description || '' });
           setIsProfileViewerOpen(true);
         } else if (marker.url) {
           if (marker.is360) {
@@ -332,6 +333,8 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
         onClose={() => setIsProfileViewerOpen(false)}
         profileId={currentProfileId}
         hotspotMedia={currentHotspotMedia}
+        hotspotTitle={current360Image.url}
+        hotspotDescription={current360Image.title}
       />
     </>
   );

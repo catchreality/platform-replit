@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import EditHotspotDialog from '@/components/EditHotspotDialog';
+import ProfileViewer from '@/components/ProfileViewer';
 
 interface Hotspot {
   id: string;
@@ -93,6 +94,11 @@ export default function Spatial() {
   const mapRef = useRef<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingHotspot, setEditingHotspot] = useState<Hotspot | null>(null);
+  const [isProfileViewerOpen, setIsProfileViewerOpen] = useState(false);
+  const [currentProfileId, setCurrentProfileId] = useState('');
+  const [currentHotspotMedia, setCurrentHotspotMedia] = useState('');
+  const [currentHotspotTitle, setCurrentHotspotTitle] = useState('');
+  const [currentHotspotDescription, setCurrentHotspotDescription] = useState('');
 
   useEffect(() => {
     loadUser();
@@ -646,8 +652,14 @@ export default function Spatial() {
                 <Card 
                   key={hotspot.id} 
                   className="glass-card p-4 cursor-pointer hover:bg-muted/20 transition-colors"
-                  onClick={() => {
-                    if (mapView === 'map' && mapRef.current?.flyTo) {
+                   onClick={() => {
+                    if (hotspot.link_profile) {
+                      setCurrentProfileId(hotspot.author_id);
+                      setCurrentHotspotMedia(hotspot.media_url || '');
+                      setCurrentHotspotTitle(hotspot.title);
+                      setCurrentHotspotDescription(hotspot.description || '');
+                      setIsProfileViewerOpen(true);
+                    } else if (mapView === 'map' && mapRef.current?.flyTo) {
                       mapRef.current.flyTo(hotspot.lat, hotspot.lng, 15);
                     }
                   }}
@@ -789,6 +801,15 @@ export default function Spatial() {
         }}
         onEditHotspot={handleUpdateHotspot}
         hotspot={editingHotspot}
+      />
+      
+      <ProfileViewer
+        isOpen={isProfileViewerOpen}
+        onClose={() => setIsProfileViewerOpen(false)}
+        profileId={currentProfileId}
+        hotspotMedia={currentHotspotMedia}
+        hotspotTitle={currentHotspotTitle}
+        hotspotDescription={currentHotspotDescription}
       />
     </div>
   );

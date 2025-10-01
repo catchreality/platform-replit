@@ -227,8 +227,14 @@ export default function EditHotspotDialog({
           {contentType !== 'text' && (
             <div className="space-y-2">
               <Label htmlFor="file">Upload New File (Optional)</Label>
-              <div className="flex items-center gap-2">
-                <Input
+              <label htmlFor="file" className="flex items-center gap-2 cursor-pointer">
+                <Button type="button" variant="outline" className="w-full" asChild>
+                  <span>
+                    <Upload className="h-4 w-4 mr-2" />
+                    {selectedFile ? selectedFile.name : 'Choose File'}
+                  </span>
+                </Button>
+                <input
                   id="file"
                   type="file"
                   onChange={handleFileSelect}
@@ -238,15 +244,9 @@ export default function EditHotspotDialog({
                     contentType === 'music' ? 'audio/*' :
                     contentType === '3d-model' ? '.glb,.gltf,.obj,.fbx' : undefined
                   }
-                  className="flex-1"
+                  className="hidden"
                 />
-                <Upload className="h-4 w-4 text-muted-foreground" />
-              </div>
-              {selectedFile && (
-                <p className="text-sm text-muted-foreground">
-                  Selected: {selectedFile.name}
-                </p>
-              )}
+              </label>
             </div>
           )}
 
