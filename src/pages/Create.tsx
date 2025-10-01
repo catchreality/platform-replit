@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
@@ -346,11 +347,13 @@ export default function Create() {
                 <CardContent className="space-y-4">
                   {thumbnailFile ? (
                     <div className="relative">
-                      <img 
-                        src={thumbnailPreview} 
-                        alt="Thumbnail preview"
-                        className="w-full max-h-48 object-cover rounded-lg mb-4" 
-                      />
+                      <AspectRatio ratio={16 / 9} className="mb-4">
+                        <img 
+                          src={thumbnailPreview} 
+                          alt="Thumbnail preview"
+                          className="w-full h-full object-contain rounded-lg bg-muted" 
+                        />
+                      </AspectRatio>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                         <span className="text-sm font-medium">{thumbnailFile.name}</span>
                         <Button
@@ -717,11 +720,13 @@ export default function Create() {
                 <CardContent className="space-y-4">
                   {thumbnailFile ? (
                     <div className="relative">
-                      <img 
-                        src={thumbnailPreview} 
-                        alt="Album art preview"
-                        className="w-full max-h-48 object-cover rounded-lg mb-4" 
-                      />
+                      <AspectRatio ratio={16 / 9} className="mb-4">
+                        <img 
+                          src={thumbnailPreview} 
+                          alt="Album art preview"
+                          className="w-full h-full object-contain rounded-lg bg-muted" 
+                        />
+                      </AspectRatio>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                         <span className="text-sm font-medium">{thumbnailFile.name}</span>
                         <Button
