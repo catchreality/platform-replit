@@ -8,12 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import EditHotspotDialog from '@/components/EditHotspotDialog';
+import CreateHotspotDialog from '@/components/CreateHotspotDialog';
 import ProfileViewer from '@/components/ProfileViewer';
 
 interface Hotspot {
@@ -99,6 +99,7 @@ export default function Spatial() {
   const [currentHotspotMedia, setCurrentHotspotMedia] = useState('');
   const [currentHotspotTitle, setCurrentHotspotTitle] = useState('');
   const [currentHotspotDescription, setCurrentHotspotDescription] = useState('');
+  const [createHotspotCoords, setCreateHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
     loadUser();
@@ -436,60 +437,18 @@ export default function Spatial() {
                   <h3 className="font-semibold">Controls</h3>
                 </div>
                 
-                <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" className="bg-gradient-orb">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Upload
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="glass-card">
-                    <DialogHeader>
-                      <DialogTitle>Upload 3D Content</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
-                        <Box className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">
-                          Drop 3D files here (.glb, .gltf, .obj)
-                        </p>
-                        <Button variant="outline" className="mt-2">
-                          Choose File
-                        </Button>
-                      </div>
-                      
-                      <div>
-                        <Label>Title</Label>
-                        <Input placeholder="Name your 3D content" />
-                      </div>
-                      
-                      <div>
-                        <Label>Location</Label>
-                        <Input placeholder="Where should this appear?" />
-                      </div>
-                      
-                      <div>
-                        <Label>Category</Label>
-                        <Select>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.slice(1).map((category) => (
-                              <SelectItem key={category} value={category.toLowerCase()}>
-                                {category}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <Button className="w-full bg-gradient-orb">
-                        Upload & Pin to Map
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                <Button 
+                  size="sm" 
+                  className="bg-gradient-orb"
+                  onClick={() => {
+                    // Set default coordinates (can be updated by clicking on map)
+                    setCreateHotspotCoords({ lat: 51.5074, lng: -0.1278 });
+                    setIsUploadDialogOpen(true);
+                  }}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -801,6 +760,16 @@ export default function Spatial() {
         }}
         onEditHotspot={handleUpdateHotspot}
         hotspot={editingHotspot}
+      />
+      
+      <CreateHotspotDialog
+        isOpen={isUploadDialogOpen}
+        onClose={() => {
+          setIsUploadDialogOpen(false);
+          setCreateHotspotCoords(null);
+        }}
+        onCreateHotspot={handleAddHotspot}
+        coordinates={createHotspotCoords || { lat: 51.5074, lng: -0.1278 }}
       />
       
       <ProfileViewer
