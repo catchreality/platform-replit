@@ -847,33 +847,38 @@ export default function Create() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="music-title">Track Title</Label>
-                    <Input id="music-title" placeholder="Enter track title" />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="music-artist">Artist</Label>
-                    <Input id="music-artist" placeholder="Artist name" />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="music-album">Album</Label>
-                    <Input id="music-album" placeholder="Album name (optional)" />
+                    <Input 
+                      id="music-title" 
+                      placeholder="Enter track title"
+                      value={formData.title}
+                      onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    />
                   </div>
 
                   <div>
-                    <Label htmlFor="music-genre">Genre</Label>
-                    <Select>
+                    <Label htmlFor="music-category">Category</Label>
+                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
                       <SelectTrigger className="glass-card border-border/50">
-                        <SelectValue placeholder="Select genre" />
+                        <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="electronic">Electronic</SelectItem>
-                        <SelectItem value="ambient">Ambient</SelectItem>
-                        <SelectItem value="experimental">Experimental</SelectItem>
-                        <SelectItem value="synthwave">Synthwave</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category.toLowerCase()}>
+                            {category}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="music-tags">Tags</Label>
+                    <Input 
+                      id="music-tags" 
+                      placeholder="Add tags separated by commas"
+                      value={formData.tags}
+                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                    />
                   </div>
                 </div>
 
@@ -884,12 +889,9 @@ export default function Create() {
                       id="music-description" 
                       placeholder="Tell us about your track..."
                       className="h-32"
+                      value={formData.description}
+                      onChange={(e) => setFormData({...formData, description: e.target.value})}
                     />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="music-tags">Tags</Label>
-                    <Input id="music-tags" placeholder="Add tags separated by commas" />
                   </div>
                 </div>
               </div>
