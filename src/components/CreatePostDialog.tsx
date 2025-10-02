@@ -17,8 +17,12 @@ interface CreatePostDialogProps {
   onPostCreated: () => void;
 }
 
-const categories = [
-  'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
+const videoCategories = [
+  'Sport', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
+];
+
+const musicCategories = [
+  'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
 ];
 
 export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: CreatePostDialogProps) {
@@ -430,6 +434,51 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   </div>
                 )}
               </div>
+              
+              {/* Music Thumbnail Upload */}
+              {mediaFile && mediaFile.type.startsWith('audio/') && (
+                <div>
+                  <Label>Music Thumbnail/Cover Art</Label>
+                  <div className="border-2 border-dashed border-border rounded-xl p-6 text-center mt-2">
+                    {thumbnailFile ? (
+                      <div className="relative">
+                        <img 
+                          src={URL.createObjectURL(thumbnailFile)} 
+                          alt="Thumbnail preview" 
+                          className="max-h-48 mx-auto rounded-lg" 
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="destructive"
+                          className="absolute top-2 right-2"
+                          onClick={removeThumbnail}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div>
+                        <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-muted-foreground mb-2">Upload cover art for your music</p>
+                        <Button type="button" onClick={() => document.getElementById('music-thumbnail-upload')?.click()}>
+                          Choose Thumbnail
+                        </Button>
+                        <input
+                          id="music-thumbnail-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleThumbnailSelect(file);
+                          }}
+                          className="hidden"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
 
@@ -438,7 +487,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
             <div>
               <Label htmlFor="category">Categories (select multiple)</Label>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-                {categories.map((category) => (
+                {(activeTab === 'music' ? musicCategories : videoCategories).map((category) => (
                   <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
                     <input
                       type="checkbox"

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare } from 'lucide-react';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
+  const { isAdmin } = useIsAdmin();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -98,8 +100,9 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
     return `$${(cents / 100).toFixed(2)}`;
   };
 
-  // Check if current user is the post author
+  // Check if current user is the post author or an admin
   const isPostOwner = user?.id === post.author_id;
+  const canEditPost = isPostOwner || isAdmin;
 
   return (
     <>
@@ -150,9 +153,17 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
                   />
                 )
               ) : (
-                <div className="h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-t-2xl flex items-center justify-center">
-                  <Music className="h-12 w-12 text-primary/60" />
-                </div>
+                post.thumbnail_url ? (
+                  <img
+                    src={post.thumbnail_url}
+                    alt="Music cover art"
+                    className="w-full h-full object-cover rounded-t-2xl"
+                  />
+                ) : (
+                  <div className="h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-t-2xl flex items-center justify-center">
+                    <Music className="h-12 w-12 text-primary/60" />
+                  </div>
+                )
               )}
               
               {/* Play overlay */}
@@ -208,7 +219,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
               </div>
             </div>
             
-            {isPostOwner && (
+            {canEditPost && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">

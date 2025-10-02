@@ -17,9 +17,8 @@ interface EditPostDialogProps {
   onPostUpdated: (postId: string, updates: any) => void;
 }
 
-const categories = [
+const videoCategories = [
   'Sport',
-  'Music',
   'Film',
   'Documentary',
   'Art',
@@ -34,6 +33,10 @@ const categories = [
   'Corporate',
   'Podcasts',
   'AI'
+];
+
+const musicCategories = [
+  'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
 ];
 
 export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated }: EditPostDialogProps) {
@@ -247,7 +250,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
           <div>
             <Label htmlFor="category">Categories (select multiple)</Label>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-              {categories.map((category) => (
+              {(post.type === 'music' ? musicCategories : videoCategories).map((category) => (
                 <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
                   <input
                     type="checkbox"

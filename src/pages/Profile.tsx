@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import UsersTab from '@/components/UsersTab';
 import { useToast } from '@/hooks/use-toast';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import CreateProfileDialog from '@/components/CreateProfileDialog';
 import CreatePostDialog from '@/components/CreatePostDialog';
@@ -91,6 +92,7 @@ export default function Profile() {
   const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
   const [connectionMessages, setConnectionMessages] = useState<any[]>([]);
   const { toast } = useToast();
+  const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
   const { handle } = useParams();
 
@@ -876,7 +878,7 @@ export default function Profile() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass-card border-border/50">
-                            {user && profile && user.id === profile.user_id && (
+                            {(user && profile && (user.id === profile.user_id || isAdmin)) && (
                               <>
                                 <DropdownMenuItem className="cursor-pointer" onClick={() => handleEditPost(post)}>
                                   <Edit className="h-4 w-4 mr-2" />

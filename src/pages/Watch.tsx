@@ -72,7 +72,8 @@ const videos = [
   },
 ];
 
-const categories = ['All', 'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
+const videoCategories = ['All', 'Sport', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
+const musicCategories = ['All', 'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'];
 const contentTypes = ['All Content', 'Video', 'Music', 'Immersive'];
 
 export default function Watch() {
@@ -291,7 +292,7 @@ export default function Watch() {
               <div>
                 <label className="text-sm font-medium mb-3 block">Categories (Multiple Selection)</label>
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {categories.map((category) => {
+                  {(selectedContentType === 'Music' ? musicCategories : videoCategories).map((category) => {
                     const isSelected = selectedCategories.includes(category);
                     return (
                       <Badge
