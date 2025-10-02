@@ -2,6 +2,8 @@ import React, { useRef, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 
 interface Video360ViewerProps {
   isOpen: boolean;
@@ -10,86 +12,97 @@ interface Video360ViewerProps {
   title: string;
 }
 
-const Video360Viewer: React.FC<Video360ViewerProps> = ({ isOpen, onClose, videoUrl, title }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [lastMouseX, setLastMouseX] = useState(0);
-  const [lastMouseY, setLastMouseY] = useState(0);
-  const [yaw, setYaw] = useState(0);
-  const [pitch, setPitch] = useState(0);
-  const animationFrameRef = useRef<number>();
+function VideoSphere({ videoUrl }: { videoUrl: string }) {
+  const videoRef = useRef<HTMLVideoElement>(document.createElement('video'));
+  const textureRef = useRef<THREE.VideoTexture | null>(null);
+  const { camera, gl } = useThree();
 
   useEffect(() => {
-    if (!isOpen || !canvasRef.current || !videoRef.current) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
     const video = videoRef.current;
-    if (!ctx) return;
+    video.src = videoUrl;
+    video.crossOrigin = 'anonymous';
+    video.loop = true;
+    video.muted = false;
+    video.play();
 
-    const drawFrame = () => {
-      if (video.paused || video.ended) {
-        animationFrameRef.current = requestAnimationFrame(drawFrame);
-        return;
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Calculate view parameters
-      const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight) * (1 + Math.abs(pitch) * 0.5);
-      
-      // Save context state
-      ctx.save();
-      
-      // Apply transformations for 360 viewing
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(yaw * 0.1);
-      ctx.scale(scale, scale);
-      ctx.translate(-video.videoWidth / 2, -video.videoHeight / 2);
-      
-      // Draw the video frame
-      ctx.drawImage(video, 0, 0);
-      
-      // Restore context state
-      ctx.restore();
-      
-      animationFrameRef.current = requestAnimationFrame(drawFrame);
-    };
-
-    video.addEventListener('play', drawFrame);
-    animationFrameRef.current = requestAnimationFrame(drawFrame);
+    const texture = new THREE.VideoTexture(video);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.format = THREE.RGBAFormat;
+    textureRef.current = texture;
 
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-      video.removeEventListener('play', drawFrame);
+      video.pause();
+      texture.dispose();
     };
-  }, [isOpen, yaw, pitch]);
+  }, [videoUrl]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setLastMouseX(e.clientX);
-    setLastMouseY(e.clientY);
-  };
+  useFrame(() => {
+    if (textureRef.current) {
+      textureRef.current.needsUpdate = true;
+    }
+  });
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    
-    const deltaX = e.clientX - lastMouseX;
-    const deltaY = e.clientY - lastMouseY;
-    
-    setYaw(prev => prev - deltaX * 0.01);
-    setPitch(prev => Math.max(-Math.PI/2, Math.min(Math.PI/2, prev - deltaY * 0.01)));
-    
-    setLastMouseX(e.clientX);
-    setLastMouseY(e.clientY);
-  };
+  return (
+    <mesh>
+      <sphereGeometry args={[500, 60, 40]} />
+      <meshBasicMaterial map={textureRef.current} side={THREE.BackSide} />
+    </mesh>
+  );
+}
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
+function CameraController() {
+  const { camera, gl } = useThree();
+  const [isRotating, setIsRotating] = useState(false);
+  const [rotation, setRotation] = useState({ x: 0, y: 0 });
+  const previousMouse = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      setIsRotating(true);
+      previousMouse.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isRotating) return;
+
+      const deltaX = e.clientX - previousMouse.current.x;
+      const deltaY = e.clientY - previousMouse.current.y;
+
+      setRotation((prev) => ({
+        x: prev.x + deltaY * 0.002,
+        y: prev.y + deltaX * 0.002,
+      }));
+
+      previousMouse.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleMouseUp = () => {
+      setIsRotating(false);
+    };
+
+    gl.domElement.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      gl.domElement.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isRotating, gl.domElement]);
+
+  useFrame(() => {
+    camera.rotation.x = THREE.MathUtils.clamp(rotation.x, -Math.PI / 2, Math.PI / 2);
+    camera.rotation.y = rotation.y;
+    camera.rotation.order = 'YXZ';
+  });
+
+  return null;
+}
+
+const Video360Viewer: React.FC<Video360ViewerProps> = ({ isOpen, onClose, videoUrl, title }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -109,46 +122,18 @@ const Video360Viewer: React.FC<Video360ViewerProps> = ({ isOpen, onClose, videoU
             <X className="h-4 w-4" />
           </Button>
           
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            className="hidden"
-            controls={false}
-            loop
-            autoPlay
-          />
+          <Canvas
+            camera={{ position: [0, 0, 0.1], fov: 75 }}
+            style={{ width: '100%', height: '100%', cursor: 'grab' }}
+          >
+            <VideoSphere videoUrl={videoUrl} />
+            <CameraController />
+          </Canvas>
           
-          <canvas
-            ref={canvasRef}
-            width={800}
-            height={600}
-            className="w-full h-full cursor-grab active:cursor-grabbing"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
-          />
-          
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 flex items-center gap-4">
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10">
             <div className="bg-black/50 text-white px-4 py-2 rounded-full text-sm backdrop-blur-sm">
-              Use mouse to explore • Yaw: {(yaw * 180 / Math.PI).toFixed(0)}° • Pitch: {(pitch * 180 / Math.PI).toFixed(0)}°
+              Drag to explore the 360° video
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                if (videoRef.current) {
-                  if (videoRef.current.paused) {
-                    videoRef.current.play();
-                  } else {
-                    videoRef.current.pause();
-                  }
-                }
-              }}
-            >
-              {videoRef.current?.paused ? 'Play' : 'Pause'}
-            </Button>
           </div>
         </div>
       </DialogContent>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare } from 'lucide-react';
+import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -183,7 +183,25 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
           )}
 
           {/* Badges */}
-          <div className="absolute top-2 left-2 flex space-x-1">
+          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+            {/* Content Type Badge */}
+            {post.is_360 ? (
+              <Badge variant="secondary" className="bg-purple-500/90 text-white flex items-center gap-1">
+                <Globe className="h-3 w-3" />
+                Immersive
+              </Badge>
+            ) : post.type === 'video' ? (
+              <Badge variant="secondary" className="bg-blue-500/90 text-white flex items-center gap-1">
+                <Video className="h-3 w-3" />
+                Video
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="bg-pink-500/90 text-white flex items-center gap-1">
+                <Music className="h-3 w-3" />
+                Music
+              </Badge>
+            )}
+            
             {post.subscription_required && (
               <Badge variant="secondary" className="bg-yellow-500/80 text-white">
                 Sub
@@ -266,6 +284,23 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-muted-foreground whitespace-pre-wrap">{post.body}</p>
+            
+            {/* Categories Section */}
+            {post.category && (
+              <div className="pt-4 border-t border-border/50">
+                <h4 className="text-sm font-semibold mb-2">Categories</h4>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline" className="text-xs">
+                    {post.category}
+                  </Badge>
+                  {post.tags && post.tags.map((tag: string, index: number) => (
+                    <Badge key={index} variant="outline" className="text-xs">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
