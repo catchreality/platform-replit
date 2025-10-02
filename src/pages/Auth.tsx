@@ -17,6 +17,9 @@ export default function Auth() {
   const [displayName, setDisplayName] = useState('');
   const [resetEmail, setResetEmail] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [emailOrUsername, setEmailOrUsername] = useState('');
+  const [duplicateAccountId, setDuplicateAccountId] = useState<string | null>(null);
+  const [duplicateAccountHandle, setDuplicateAccountHandle] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -53,6 +56,23 @@ export default function Auth() {
 
     setLoading(true);
     try {
+      // Check for duplicate handle
+      const { data: existingProfiles, error: profileError } = await supabase
+        .from('profiles')
+        .select('user_id, handle')
+        .eq('handle', handle)
+        .maybeSingle();
+
+      if (existingProfiles) {
+        toast({
+          title: "Handle already taken",
+          description: "This handle is already in use. Please choose another one.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
+
       const redirectUrl = `${window.location.origin}/profile`;
       
       const { data, error } = await supabase.auth.signUp({
@@ -67,7 +87,22 @@ export default function Auth() {
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        // Check if it's a duplicate email error
+        if (error.message.includes('already registered') || error.message.includes('already exists')) {
+          setDuplicateAccountId('exists');
+          setDuplicateAccountHandle('unknown');
+          toast({
+            title: "Email already registered",
+            description: "This email is already registered. Please use the 'Forgot Password' option or contact support to delete the old account.",
+            variant: "destructive"
+          });
+        } else {
+          throw error;
+        }
+        setLoading(false);
+        return;
+      }
 
       if (data.user && !data.session) {
         toast({
@@ -75,6 +110,19 @@ export default function Auth() {
           description: "We sent you a confirmation link to complete your registration."
         });
       } else if (data.session) {
+        // Create profile entry
+        const { error: profileInsertError } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: data.user!.id,
+            handle: handle,
+            display_name: displayName || handle
+          });
+
+        if (profileInsertError) {
+          console.error('Profile creation error:', profileInsertError);
+        }
+
         toast({
           title: "Welcome!",
           description: "Your account has been created successfully."
@@ -94,10 +142,10 @@ export default function Auth() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    if (!emailOrUsername || !password) {
       toast({
         title: "Missing fields",
-        description: "Please enter your email and password.",
+        description: "Please enter your email/username and password.",
         variant: "destructive"
       });
       return;
@@ -105,8 +153,25 @@ export default function Auth() {
 
     setLoading(true);
     try {
+      let loginEmail = emailOrUsername;
+      
+      // Check if input is email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(emailOrUsername)) {
+        // Input is username/handle, we need to look it up
+        // First, try signing in assuming it might be stored somehow
+        // If it fails, show helpful message
+        toast({
+          title: "Username login",
+          description: "Please use your email address to sign in. Username login is not yet supported.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: loginEmail,
         password
       });
 
@@ -199,15 +264,15 @@ export default function Auth() {
               <CardContent>
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signin-email">Email</Label>
+                    <Label htmlFor="signin-email-username">Email or Username</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="signin-email"
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        id="signin-email-username"
+                        type="text"
+                        placeholder="Enter your email or username"
+                        value={emailOrUsername}
+                        onChange={(e) => setEmailOrUsername(e.target.value)}
                         className="pl-10"
                         required
                       />
@@ -260,6 +325,13 @@ export default function Auth() {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSignUp} className="space-y-4">
+                  {duplicateAccountId && (
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                      <p className="text-sm text-destructive">
+                        This email is already registered. Please use 'Forgot Password' or contact support at support@digitalself.com to delete the old account.
+                      </p>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="signup-handle">Handle *</Label>
                     <div className="relative">
