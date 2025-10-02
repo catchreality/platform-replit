@@ -6,9 +6,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { X, Upload } from 'lucide-react';
+import { X, Upload, Wand2, Film } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useVideoThumbnail } from '@/hooks/useVideoThumbnail';
+import { useImageGeneration } from '@/hooks/useImageGeneration';
+import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 interface EditPostDialogProps {
   open: boolean;
@@ -50,7 +53,13 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   });
   const [newThumbnail, setNewThumbnail] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [showExtractor, setShowExtractor] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [generatingAI, setGeneratingAI] = useState(false);
   const { toast } = useToast();
+  const { extractThumbnailFromVideo } = useVideoThumbnail();
+  const { generateThumbnail, generating } = useImageGeneration();
 
   useEffect(() => {
     if (post && open) {
@@ -93,6 +102,71 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         setThumbnailPreview(reader.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleExtractThumbnail = async () => {
+    if (!post.media_url) return;
+    
+    try {
+      const response = await fetch(post.media_url);
+      const blob = await response.blob();
+      const file = new File([blob], 'video.mp4', { type: 'video/mp4' });
+      setVideoFile(file);
+      setShowExtractor(true);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to load video for thumbnail extraction",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleThumbnailSelect = async (blob: Blob) => {
+    const file = new File([blob], 'thumbnail.jpg', { type: 'image/jpeg' });
+    setNewThumbnail(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setThumbnailPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    setShowExtractor(false);
+  };
+
+  const handleGenerateAIThumbnail = async () => {
+    if (!aiPrompt.trim()) {
+      toast({
+        title: "Prompt required",
+        description: "Please enter a description for the AI to generate a thumbnail",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setGeneratingAI(true);
+    try {
+      const blob = await generateThumbnail(aiPrompt);
+      const file = new File([blob], 'ai-thumbnail.png', { type: 'image/png' });
+      setNewThumbnail(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setThumbnailPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+      setAiPrompt('');
+      toast({
+        title: "Thumbnail generated",
+        description: "AI has generated your thumbnail successfully"
+      });
+    } catch (error: any) {
+      toast({
+        title: "Generation failed",
+        description: error.message || "Failed to generate thumbnail",
+        variant: "destructive"
+      });
+    } finally {
+      setGeneratingAI(false);
     }
   };
 
@@ -153,7 +227,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card max-w-2xl">
+      <DialogContent className="glass-card max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl text-gradient">Edit Post</DialogTitle>
         </DialogHeader>
@@ -201,17 +275,96 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                   </div>
                 )}
                 
-                {/* Upload new thumbnail */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById('thumbnail-upload-edit')?.click()}
-                  className="w-full"
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  {thumbnailPreview ? 'Change Thumbnail' : 'Upload Thumbnail'}
-                </Button>
+                {/* Video Thumbnail Extractor */}
+                {showExtractor && videoFile && (
+                  <div className="border border-border rounded-lg p-4 space-y-3">
+                    <VideoThumbnailExtractor
+                      videoFile={videoFile}
+                      onThumbnailSelect={handleThumbnailSelect}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowExtractor(false)}
+                      className="w-full"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+                
+                {/* Thumbnail Options */}
+                {!showExtractor && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => document.getElementById('thumbnail-upload-edit')?.click()}
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload
+                    </Button>
+                    
+                    {post.type === 'video' && post.media_url && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleExtractThumbnail}
+                        className="w-full"
+                      >
+                        <Film className="h-4 w-4 mr-2" />
+                        Extract
+                      </Button>
+                    )}
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAiPrompt('')}
+                      className="w-full"
+                    >
+                      <Wand2 className="h-4 w-4 mr-2" />
+                      AI Generate
+                    </Button>
+                  </div>
+                )}
+                
+                {/* AI Generation Input */}
+                {aiPrompt !== null && aiPrompt !== undefined && !showExtractor && (
+                  <div className="space-y-2 border border-border rounded-lg p-4">
+                    <Label>AI Thumbnail Prompt</Label>
+                    <Textarea
+                      placeholder="Describe the thumbnail you want to generate..."
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      className="h-20"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        onClick={handleGenerateAIThumbnail}
+                        disabled={generatingAI || !aiPrompt.trim()}
+                        className="flex-1"
+                      >
+                        <Wand2 className="h-4 w-4 mr-2" />
+                        {generatingAI ? 'Generating...' : 'Generate'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAiPrompt('')}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
                 <input
                   id="thumbnail-upload-edit"
                   type="file"
