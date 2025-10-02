@@ -639,6 +639,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user: {
+        Args: { target_user_id: string }
+        Returns: boolean
+      }
       admin_update_user_email: {
         Args: { new_email: string; target_user_id: string }
         Returns: boolean

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, Users, Mail, Edit, Search } from 'lucide-react';
+import { Shield, Users, Mail, Edit, Search, Trash2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
@@ -113,6 +113,34 @@ export default function Admin() {
     } catch (error: any) {
       toast({
         title: "Error updating email",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, handle: string) => {
+    if (!confirm(`Are you sure you want to delete user "${handle}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase.rpc('admin_delete_user', {
+        target_user_id: userId
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "User deleted",
+        description: `User ${handle} has been deleted successfully`
+      });
+
+      loadProfiles();
+      findDuplicateEmails();
+    } catch (error: any) {
+      toast({
+        title: "Error deleting user",
         description: error.message,
         variant: "destructive"
       });
@@ -227,20 +255,21 @@ export default function Admin() {
                       <TableCell>{profile.display_name || '-'}</TableCell>
                       <TableCell>{profile.email || '-'}</TableCell>
                       <TableCell>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setEditingUser(profile);
-                                setNewEmail(profile.email || '');
-                              }}
-                            >
-                              <Edit className="h-4 w-4 mr-2" />
-                              Change Email
-                            </Button>
-                          </DialogTrigger>
+                        <div className="flex gap-2">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setEditingUser(profile);
+                                  setNewEmail(profile.email || '');
+                                }}
+                              >
+                                <Edit className="h-4 w-4 mr-2" />
+                                Change Email
+                              </Button>
+                            </DialogTrigger>
                           <DialogContent>
                             <DialogHeader>
                               <DialogTitle>Update Email Address</DialogTitle>
@@ -274,6 +303,15 @@ export default function Admin() {
                             </DialogFooter>
                           </DialogContent>
                         </Dialog>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteUser(profile.user_id, profile.handle)}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -309,28 +347,29 @@ export default function Admin() {
                         <span className="ml-2 text-xs text-destructive">⚠ Duplicate</span>
                       )}
                     </TableCell>
-                    <TableCell className="space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/profile/${profile.handle}`)}
-                      >
-                        View Profile
-                      </Button>
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setEditingUser(profile);
-                              setNewEmail(profile.email || '');
-                            }}
-                          >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Email
-                          </Button>
-                        </DialogTrigger>
+                    <TableCell>
+                      <div className="flex gap-2 flex-wrap">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/profile/${profile.handle}`)}
+                        >
+                          View Profile
+                        </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setEditingUser(profile);
+                                setNewEmail(profile.email || '');
+                              }}
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Email
+                            </Button>
+                          </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
                             <DialogTitle>Update Email Address</DialogTitle>
@@ -364,6 +403,15 @@ export default function Admin() {
                           </DialogFooter>
                         </DialogContent>
                       </Dialog>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDeleteUser(profile.user_id, profile.handle)}
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
