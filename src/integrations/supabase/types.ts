@@ -437,6 +437,7 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          email: string | null
           handle: string
           id: string
           is_verified: boolean | null
@@ -451,6 +452,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           handle: string
           id?: string
           is_verified?: boolean | null
@@ -465,6 +467,7 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          email?: string | null
           handle?: string
           id?: string
           is_verified?: boolean | null

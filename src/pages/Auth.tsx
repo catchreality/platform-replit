@@ -110,13 +110,16 @@ export default function Auth() {
           description: "We sent you a confirmation link to complete your registration."
         });
       } else if (data.session) {
-        // Create profile entry
+        // Create profile entry (trigger should handle this, but we ensure it's there)
         const { error: profileInsertError } = await supabase
           .from('profiles')
-          .insert({
+          .upsert({
             user_id: data.user!.id,
             handle: handle,
-            display_name: displayName || handle
+            display_name: displayName || handle,
+            email: email
+          }, {
+            onConflict: 'user_id'
           });
 
         if (profileInsertError) {
@@ -158,16 +161,24 @@ export default function Auth() {
       // Check if input is email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(emailOrUsername)) {
-        // Input is username/handle, we need to look it up
-        // First, try signing in assuming it might be stored somehow
-        // If it fails, show helpful message
-        toast({
-          title: "Username login",
-          description: "Please use your email address to sign in. Username login is not yet supported.",
-          variant: "destructive"
-        });
-        setLoading(false);
-        return;
+        // Input is username/handle, look up email from profiles
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('handle', emailOrUsername.toLowerCase())
+          .maybeSingle();
+
+        if (profileError || !profile || !profile.email) {
+          toast({
+            title: "Sign in failed",
+            description: "Username not found. Please check your username or use your email.",
+            variant: "destructive"
+          });
+          setLoading(false);
+          return;
+        }
+        
+        loginEmail = profile.email;
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
