@@ -72,7 +72,8 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
     url: '', 
     title: '', 
     contentType: '', 
-    description: '' 
+    description: '',
+    is360: false
   });
   const [isCreateHotspotOpen, setIsCreateHotspotOpen] = useState(false);
   const [newHotspotCoords, setNewHotspotCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -152,17 +153,18 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
           setCurrent360Image({ url: marker.title, title: marker.description || '' });
           setIsProfileViewerOpen(true);
         } else if (marker.url) {
-          if (marker.is360) {
-            // Open 360 viewer for 360 content
+          if (marker.is360 && marker.contentType === 'image') {
+            // Open 360 viewer specifically for 360 images
             setCurrent360Image({ url: marker.url!, title: marker.title });
             setIs360ViewerOpen(true);
           } else {
-            // Open regular content viewer
+            // Open content viewer (handles 360 videos and regular content)
             setCurrentContent({ 
               url: marker.url!, 
               title: marker.title,
               contentType: marker.contentType || 'image',
-              description: marker.description || ''
+              description: marker.description || '',
+              is360: marker.is360 || false
             });
             setIsContentViewerOpen(true);
           }
@@ -319,6 +321,7 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
         contentType={currentContent.contentType}
         title={currentContent.title}
         description={currentContent.description}
+        is360={currentContent.is360}
       />
       
       <CreateHotspotDialog

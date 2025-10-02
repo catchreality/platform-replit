@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
@@ -39,7 +40,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
     categories: [] as string[],
     tags: '',
     embedUrl: '',
-    visibility: 'public'
+    visibility: 'public',
+    is360: false
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -171,7 +173,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           category: formData.categories.join(', '),
           tags: tagsArray,
           visibility: formData.visibility,
-          content_type: contentType
+          content_type: contentType,
+          is_360: formData.is360
         });
 
       if (error) throw error;
@@ -188,7 +191,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         categories: [],
         tags: '',
         embedUrl: '',
-        visibility: 'public'
+        visibility: 'public',
+        is360: false
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -210,7 +214,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card max-w-2xl">
+      <DialogContent className="glass-card max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl text-gradient">Create New Post</DialogTitle>
         </DialogHeader>
@@ -218,8 +222,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Tabs value={activeTab} onValueChange={(value) => {
             setActiveTab(value);
-            // Clear categories when switching tabs to avoid confusion between music/video categories
-            setFormData({...formData, categories: []});
+            // Clear categories and 360 when switching tabs
+            setFormData({...formData, categories: [], is360: false});
           }}>
             <TabsList className="glass-card w-full">
               <TabsTrigger value="text" className="flex items-center space-x-2">
@@ -285,6 +289,17 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                 />
               </div>
               
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="is360-image"
+                  checked={formData.is360}
+                  onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
+                />
+                <Label htmlFor="is360-image" className="cursor-pointer">
+                  360° Image (Immersive)
+                </Label>
+              </div>
+              
               {/* File Upload */}
               <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
                 {mediaPreview ? (
@@ -338,6 +353,17 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   onChange={(e) => setFormData({...formData, body: e.target.value})}
                   className="h-24"
                 />
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="is360-video"
+                  checked={formData.is360}
+                  onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
+                />
+                <Label htmlFor="is360-video" className="cursor-pointer">
+                  360° Video (Immersive)
+                </Label>
               </div>
               
               {/* File Upload or Embed */}

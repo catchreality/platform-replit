@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import Image360Viewer from '@/components/Image360Viewer';
+import Video360Viewer from '@/components/Video360Viewer';
 
 interface ContentViewerProps {
   isOpen: boolean;
@@ -10,6 +12,7 @@ interface ContentViewerProps {
   contentType: string;
   title: string;
   description?: string;
+  is360?: boolean;
 }
 
 const ContentViewer: React.FC<ContentViewerProps> = ({ 
@@ -18,8 +21,35 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
   contentUrl, 
   contentType, 
   title, 
-  description 
+  description,
+  is360 = false
 }) => {
+  const [show360Image, setShow360Image] = useState(false);
+  const [show360Video, setShow360Video] = useState(false);
+
+  // If 360 content, show dedicated 360 viewers
+  if (is360 && contentType === 'image') {
+    return (
+      <Image360Viewer
+        isOpen={isOpen}
+        onClose={onClose}
+        imageUrl={contentUrl}
+        title={title}
+      />
+    );
+  }
+
+  if (is360 && contentType === 'video') {
+    return (
+      <Video360Viewer
+        isOpen={isOpen}
+        onClose={onClose}
+        videoUrl={contentUrl}
+        title={title}
+      />
+    );
+  }
+
   const renderContent = () => {
     switch (contentType) {
       case 'image':
