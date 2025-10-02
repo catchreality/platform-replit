@@ -216,7 +216,11 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <Tabs value={activeTab} onValueChange={(value) => {
+            setActiveTab(value);
+            // Clear categories when switching tabs to avoid confusion between music/video categories
+            setFormData({...formData, categories: []});
+          }}>
             <TabsList className="glass-card w-full">
               <TabsTrigger value="text" className="flex items-center space-x-2">
                 <Type className="h-4 w-4" />
@@ -285,7 +289,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
               <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
                 {mediaPreview ? (
                   <div className="relative">
-                    <img src={mediaPreview} alt="Preview" className="max-h-48 mx-auto rounded-lg" />
+                    <img src={mediaPreview} alt="Preview" className="max-h-48 w-auto mx-auto rounded-lg object-contain" />
                     <Button
                       type="button"
                       size="icon"
@@ -445,7 +449,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                         <img 
                           src={URL.createObjectURL(thumbnailFile)} 
                           alt="Thumbnail preview" 
-                          className="max-h-48 mx-auto rounded-lg" 
+                          className="max-h-48 w-auto mx-auto rounded-lg object-contain" 
                         />
                         <Button
                           type="button"
