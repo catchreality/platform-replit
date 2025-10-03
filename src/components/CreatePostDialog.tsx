@@ -301,7 +301,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
                 />
                 <Label htmlFor="is360-image" className="cursor-pointer">
-                  360° Image (Immersive)
+                  This is 360° (Equirectangular format)
                 </Label>
               </div>
               
@@ -367,7 +367,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
                 />
                 <Label htmlFor="is360-video" className="cursor-pointer">
-                  360° Video (Immersive)
+                  This is 360° (Equirectangular format)
                 </Label>
               </div>
               
