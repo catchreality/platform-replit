@@ -15,7 +15,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import logo from '@/assets/new-logo.png';
 
 const navigation = [
-  { name: 'Home', href: '/', icon: Home },
+  { name: 'Feed', href: '/', icon: Home },
   { name: 'Profile', href: '/profile', icon: Bell },
   { name: 'Watch', href: '/watch', icon: Play },
   { name: 'Create', href: '/create', icon: PlusCircle },

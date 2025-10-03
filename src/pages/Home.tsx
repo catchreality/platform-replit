@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
+import ContentViewer from '@/components/ContentViewer';
 
 // Mock data for the feed
 const feedPosts = [
@@ -83,6 +84,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [contentViewerOpen, setContentViewerOpen] = useState(false);
+  const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -330,26 +333,39 @@ export default function Home() {
                             <div className="rounded-xl overflow-hidden aspect-video">
                               {post.type === 'video' ? (
                                 post.thumbnail_url ? (
-                                  <div className="relative w-full h-full">
+                                  <div 
+                                    className="relative w-full h-full cursor-pointer"
+                                    onClick={() => {
+                                      setSelectedContent({
+                                        url: post.media_url,
+                                        type: 'video',
+                                        title: post.title || 'Video',
+                                        is360: post.is_360 || false
+                                      });
+                                      setContentViewerOpen(true);
+                                    }}
+                                  >
                                     <img
                                       src={post.thumbnail_url}
                                       alt="Video thumbnail"
                                       className="w-full h-full object-cover"
                                     />
-                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center group-hover:bg-black/10 transition-colors">
+                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center hover:bg-black/10 transition-colors">
                                       <Button
                                         size="sm"
                                         className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          const container = e.currentTarget.parentElement?.parentElement;
-                                          if (container) {
-                                            container.innerHTML = `<video src="${post.media_url}" controls autoplay className="w-full h-full object-cover interactive" preload="metadata"></video>`;
-                                          }
-                                        }}
                                       >
-                                        <Play className="h-3 w-3 mr-1" />
-                                        Play
+                                        {post.is_360 ? (
+                                          <>
+                                            <Globe className="h-3 w-3 mr-1" />
+                                            360°
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Play className="h-3 w-3 mr-1" />
+                                            Play
+                                          </>
+                                        )}
                                       </Button>
                                     </div>
                                   </div>
@@ -428,6 +444,20 @@ export default function Home() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {selectedContent && (
+        <ContentViewer
+          isOpen={contentViewerOpen}
+          onClose={() => {
+            setContentViewerOpen(false);
+            setSelectedContent(null);
+          }}
+          contentUrl={selectedContent.url}
+          contentType={selectedContent.type}
+          title={selectedContent.title}
+          is360={selectedContent.is360}
+        />
+      )}
     </div>
   );
 }

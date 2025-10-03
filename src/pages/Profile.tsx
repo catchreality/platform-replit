@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
-import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X, Globe } from 'lucide-react';
 import BannerUploadSection from '@/components/BannerUploadSection';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import EditPostDialog from '@/components/EditPostDialog';
 import Messages from '@/components/Messages';
 import FollowButton from '@/components/FollowButton';
 import ConnectionButton from '@/components/ConnectionButton';
+import ContentViewer from '@/components/ContentViewer';
 
 // Mock user data
 const user = {
@@ -91,6 +92,8 @@ export default function Profile() {
   const [followerUsers, setFollowerUsers] = useState<any[]>([]);
   const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
   const [connectionMessages, setConnectionMessages] = useState<any[]>([]);
+  const [contentViewerOpen, setContentViewerOpen] = useState(false);
+  const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
@@ -910,24 +913,30 @@ export default function Profile() {
                                 />
                                ) : post.type === 'video' ? (
                                  post.thumbnail_url ? (
-                                   <div className="relative w-full aspect-video group cursor-pointer">
+                                   <div 
+                                     className="relative w-full aspect-video group cursor-pointer"
+                                     onClick={() => {
+                                       setSelectedContent({
+                                         url: post.media_url,
+                                         type: 'video',
+                                         title: post.title || 'Video',
+                                         is360: post.is_360 || false
+                                       });
+                                       setContentViewerOpen(true);
+                                     }}
+                                   >
                                      <img
                                        src={post.thumbnail_url}
                                        alt="Video thumbnail"
                                        className="w-full h-full object-cover"
                                      />
                                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                                       <div 
-                                         className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full"
-                                         onClick={(e) => {
-                                           e.stopPropagation();
-                                           const container = e.currentTarget.parentElement?.parentElement;
-                                           if (container) {
-                                             container.innerHTML = `<video src="${post.media_url}" controls autoplay class="w-full aspect-video object-contain bg-black interactive" preload="metadata"></video>`;
-                                           }
-                                         }}
-                                       >
-                                         <Play className="h-12 w-12 text-white fill-white" />
+                                       <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
+                                         {post.is_360 ? (
+                                           <Globe className="h-12 w-12 text-white fill-white" />
+                                         ) : (
+                                           <Play className="h-12 w-12 text-white fill-white" />
+                                         )}
                                        </div>
                                      </div>
                                    </div>
@@ -1376,6 +1385,20 @@ export default function Profile() {
         post={editingPost}
         onPostUpdated={handleUpdatePost}
       />
+
+      {selectedContent && (
+        <ContentViewer
+          isOpen={contentViewerOpen}
+          onClose={() => {
+            setContentViewerOpen(false);
+            setSelectedContent(null);
+          }}
+          contentUrl={selectedContent.url}
+          contentType={selectedContent.type}
+          title={selectedContent.title}
+          is360={selectedContent.is360}
+        />
+      )}
     </div>
   );
 }
