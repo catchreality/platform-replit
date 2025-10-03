@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
@@ -92,6 +93,7 @@ export default function Watch() {
   const [session, setSession] = useState<Session | null>(null);
   const [isWatchPartyOpen, setIsWatchPartyOpen] = useState(false);
   const [selectedPostForWatchParty, setSelectedPostForWatchParty] = useState<any>(null);
+  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
 
   useEffect(() => {
     // Set up auth listener
@@ -289,56 +291,63 @@ export default function Watch() {
               </div>
 
               {/* Categories */}
-              <div>
-                <label className="text-sm font-medium mb-3 block">Categories (Multiple Selection)</label>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {(selectedContentType === 'Music' ? musicCategories : videoCategories).map((category) => {
-                    const isSelected = selectedCategories.includes(category);
-                    return (
-                      <Badge
-                        key={category}
-                        variant={isSelected ? "default" : "outline"}
-                        className={`cursor-pointer interactive ${
-                          isSelected 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'hover:bg-primary hover:text-primary-foreground'
-                        }`}
-                        onClick={() => {
-                          if (category === 'All') {
-                            setSelectedCategories(['All']);
-                          } else {
-                            setSelectedCategories(prev => {
-                              const newCategories = prev.filter(c => c !== 'All');
-                              if (isSelected) {
-                                const filtered = newCategories.filter(c => c !== category);
-                                return filtered.length === 0 ? ['All'] : filtered;
-                              } else {
-                                return [...newCategories, category];
-                              }
-                            });
-                          }
-                        }}
-                      >
-                        {category}
-                      </Badge>
-                    );
-                  })}
-                </div>
-                <Input
-                  placeholder="Or type custom category..."
-                  value={customCategory}
-                  onChange={(e) => {
-                    setCustomCategory(e.target.value);
-                    if (e.target.value) {
-                      setSelectedCategories(prev => {
-                        const newCategories = prev.filter(c => c !== 'All');
-                        return [...newCategories, e.target.value];
-                      });
-                    }
-                  }}
-                  className="glass-card border-border/50"
-                />
-              </div>
+              <Collapsible open={isCategoriesOpen} onOpenChange={setIsCategoriesOpen}>
+                <CollapsibleTrigger className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <label className="text-sm font-medium">Categories (Multiple Selection)</label>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${isCategoriesOpen ? 'rotate-180' : ''}`} />
+                  </div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3">
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {(selectedContentType === 'Music' ? musicCategories : videoCategories).map((category) => {
+                      const isSelected = selectedCategories.includes(category);
+                      return (
+                        <Badge
+                          key={category}
+                          variant={isSelected ? "default" : "outline"}
+                          className={`cursor-pointer interactive ${
+                            isSelected 
+                              ? 'bg-primary text-primary-foreground' 
+                              : 'hover:bg-primary hover:text-primary-foreground'
+                          }`}
+                          onClick={() => {
+                            if (category === 'All') {
+                              setSelectedCategories(['All']);
+                            } else {
+                              setSelectedCategories(prev => {
+                                const newCategories = prev.filter(c => c !== 'All');
+                                if (isSelected) {
+                                  const filtered = newCategories.filter(c => c !== category);
+                                  return filtered.length === 0 ? ['All'] : filtered;
+                                } else {
+                                  return [...newCategories, category];
+                                }
+                              });
+                            }
+                          }}
+                        >
+                          {category}
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                  <Input
+                    placeholder="Or type custom category..."
+                    value={customCategory}
+                    onChange={(e) => {
+                      setCustomCategory(e.target.value);
+                      if (e.target.value) {
+                        setSelectedCategories(prev => {
+                          const newCategories = prev.filter(c => c !== 'All');
+                          return [...newCategories, e.target.value];
+                        });
+                      }
+                    }}
+                    className="glass-card border-border/50"
+                  />
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Sort By */}
               <div>

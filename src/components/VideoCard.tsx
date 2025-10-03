@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe } from 'lucide-react';
+import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -184,21 +184,25 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
 
           {/* Badges */}
           <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-            {/* Content Type Badge */}
+            {/* Content Type Badge - Icon Only */}
             {post.is_360 ? (
-              <Badge variant="secondary" className="bg-purple-500/90 text-white flex items-center gap-1">
+              <Badge variant="secondary" className="bg-purple-500/90 text-white p-1.5" title="Immersive 360°">
                 <Globe className="h-3 w-3" />
-                Immersive
               </Badge>
             ) : post.type === 'video' ? (
-              <Badge variant="secondary" className="bg-blue-500/90 text-white flex items-center gap-1">
+              <Badge variant="secondary" className="bg-blue-500/90 text-white p-1.5" title="Video">
                 <Video className="h-3 w-3" />
-                Video
               </Badge>
             ) : (
-              <Badge variant="secondary" className="bg-pink-500/90 text-white flex items-center gap-1">
+              <Badge variant="secondary" className="bg-pink-500/90 text-white p-1.5" title="Music">
                 <Music className="h-3 w-3" />
-                Music
+              </Badge>
+            )}
+            
+            {/* AI Generated Badge */}
+            {post.ai_generated && (
+              <Badge variant="secondary" className="bg-cyan-500/90 text-white p-1.5" title="AI Generated">
+                <Sparkles className="h-3 w-3" />
               </Badge>
             )}
             

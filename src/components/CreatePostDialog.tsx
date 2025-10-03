@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Video, Music, Type, Upload, X } from 'lucide-react';
+import { Image, Video, Music, Type, Upload, X, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
@@ -32,6 +33,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [isAIInfoOpen, setIsAIInfoOpen] = useState(false);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -41,7 +43,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
     tags: '',
     embedUrl: '',
     visibility: 'public',
-    is360: false
+    is360: false,
+    ai_generated: false
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,7 +177,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           tags: tagsArray,
           visibility: formData.visibility,
           content_type: contentType,
-          is_360: formData.is360
+          is_360: formData.is360,
+          ai_generated: formData.ai_generated
         });
 
       if (error) throw error;
@@ -192,7 +196,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         tags: '',
         embedUrl: '',
         visibility: 'public',
-        is360: false
+        is360: false,
+        ai_generated: false
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -223,7 +228,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           <Tabs value={activeTab} onValueChange={(value) => {
             setActiveTab(value);
             // Clear categories and 360 when switching tabs
-            setFormData({...formData, categories: [], is360: false});
+            setFormData({...formData, categories: [], is360: false, ai_generated: false});
           }}>
             <TabsList className="glass-card w-full">
               <TabsTrigger value="text" className="flex items-center space-x-2">
@@ -545,6 +550,34 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                 onChange={(e) => setFormData({...formData, tags: e.target.value})}
               />
             </div>
+          </div>
+
+          {/* AI Generated Content */}
+          <div className="space-y-2">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="ai-generated"
+                checked={formData.ai_generated}
+                onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
+              />
+              <Label htmlFor="ai-generated" className="cursor-pointer">
+                This content is made using AI
+              </Label>
+            </div>
+            
+            <Collapsible open={isAIInfoOpen} onOpenChange={setIsAIInfoOpen}>
+              <CollapsibleTrigger className="flex items-center space-x-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <span>More Info</span>
+                <ChevronDown className={`h-3 w-3 transition-transform ${isAIInfoOpen ? 'rotate-180' : ''}`} />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 p-3 glass-card border border-border/50 rounded-lg text-sm text-muted-foreground">
+                <p>
+                  We embrace the experimental creativity that comes with AI while recognising the importance of process and attribution. 
+                  As the line between human-led and AI-generated content shifts, we ask you to mark work made predominantly through direct AI prompting. 
+                  This helps foster trust, give audiences context, and support the evolving dialogue around how creativity is made.
+                </p>
+              </CollapsibleContent>
+            </Collapsible>
           </div>
 
           {/* Visibility */}
