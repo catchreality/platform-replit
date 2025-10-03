@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -44,7 +45,16 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
     embedUrl: '',
     visibility: 'public',
     is360: false,
-    ai_generated: false
+    ai_generated: false,
+    subscription_required: false,
+    allow_advertising: false
+  });
+
+  const [bankDetails, setBankDetails] = useState({
+    account_holder_name: '',
+    account_number: '',
+    sort_code: '',
+    bank_name: ''
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -178,10 +188,31 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           visibility: formData.visibility,
           content_type: contentType,
           is_360: formData.is360,
-          ai_generated: formData.ai_generated
+          ai_generated: formData.ai_generated,
+          subscription_required: formData.subscription_required,
+          allow_advertising: formData.allow_advertising
         });
 
       if (error) throw error;
+
+      // Insert bank details if provided
+      if (user && bankDetails.account_holder_name && bankDetails.account_number && bankDetails.sort_code) {
+        const { error: bankError } = await supabase
+          .from('user_bank_details')
+          .upsert({
+            user_id: user.id,
+            ...bankDetails
+          });
+        
+        if (bankError) {
+          console.error('Error saving bank details:', bankError);
+          toast({
+            title: "Bank details not saved",
+            description: "Your post was created but bank details couldn't be saved.",
+            variant: "destructive",
+          });
+        }
+      }
 
       toast({
         title: "Post created successfully!",
@@ -197,7 +228,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
         embedUrl: '',
         visibility: 'public',
         is360: false,
-        ai_generated: false
+        ai_generated: false,
+        subscription_required: false,
+        allow_advertising: false
+      });
+      setBankDetails({
+        account_holder_name: '',
+        account_number: '',
+        sort_code: '',
+        bank_name: ''
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -228,7 +267,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           <Tabs value={activeTab} onValueChange={(value) => {
             setActiveTab(value);
             // Clear categories and 360 when switching tabs
-            setFormData({...formData, categories: [], is360: false, ai_generated: false});
+            setFormData({...formData, categories: [], is360: false, ai_generated: false, subscription_required: false, allow_advertising: false});
           }}>
             <TabsList className="glass-card w-full">
               <TabsTrigger value="text" className="flex items-center space-x-2">
@@ -595,7 +634,58 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
             </Select>
           </div>
 
-          <Button 
+          {/* Monetization */}
+          <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+            <h3 className="font-medium">Monetization</h3>
+            
+            <div className="flex items-center justify-between">
+              <Label htmlFor="subscription-required" className="cursor-pointer">
+                Subscription Required
+              </Label>
+              <Switch
+                id="subscription-required"
+                checked={formData.subscription_required}
+                onCheckedChange={(checked) => setFormData({...formData, subscription_required: checked})}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-advertising" className="cursor-pointer">
+                Allow Advertising
+              </Label>
+              <Switch
+                id="allow-advertising"
+                checked={formData.allow_advertising}
+                onCheckedChange={(checked) => setFormData({...formData, allow_advertising: checked})}
+              />
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-border/50">
+              <Label className="text-sm font-medium">Bank Details for Payments</Label>
+              <Input
+                placeholder="Account Holder Name"
+                value={bankDetails.account_holder_name}
+                onChange={(e) => setBankDetails({...bankDetails, account_holder_name: e.target.value})}
+              />
+              <Input
+                placeholder="Account Number"
+                value={bankDetails.account_number}
+                onChange={(e) => setBankDetails({...bankDetails, account_number: e.target.value})}
+              />
+              <Input
+                placeholder="Sort Code"
+                value={bankDetails.sort_code}
+                onChange={(e) => setBankDetails({...bankDetails, sort_code: e.target.value})}
+              />
+              <Input
+                placeholder="Bank Name (Optional)"
+                value={bankDetails.bank_name}
+                onChange={(e) => setBankDetails({...bankDetails, bank_name: e.target.value})}
+              />
+            </div>
+          </div>
+
+          <Button
             type="submit" 
             className="w-full bg-gradient-orb" 
             disabled={loading || (!formData.title && !formData.body && !mediaFile && !formData.embedUrl)}
