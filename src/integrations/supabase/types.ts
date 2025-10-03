@@ -352,8 +352,6 @@ export type Database = {
       }
       posts: {
         Row: {
-          ai_generated: boolean | null
-          allow_advertising: boolean | null
           author_id: string
           body: string | null
           category: string | null
@@ -363,7 +361,6 @@ export type Database = {
           duration_seconds: number | null
           embed_url: string | null
           id: string
-          is_360: boolean | null
           like_count: number | null
           media_url: string | null
           price_cents: number | null
@@ -378,8 +375,6 @@ export type Database = {
           visibility: string
         }
         Insert: {
-          ai_generated?: boolean | null
-          allow_advertising?: boolean | null
           author_id: string
           body?: string | null
           category?: string | null
@@ -389,7 +384,6 @@ export type Database = {
           duration_seconds?: number | null
           embed_url?: string | null
           id?: string
-          is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
           price_cents?: number | null
@@ -404,8 +398,6 @@ export type Database = {
           visibility?: string
         }
         Update: {
-          ai_generated?: boolean | null
-          allow_advertising?: boolean | null
           author_id?: string
           body?: string | null
           category?: string | null
@@ -415,7 +407,6 @@ export type Database = {
           duration_seconds?: number | null
           embed_url?: string | null
           id?: string
-          is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
           price_cents?: number | null
@@ -521,39 +512,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      user_bank_details: {
-        Row: {
-          account_holder_name: string
-          account_number: string
-          bank_name: string | null
-          created_at: string | null
-          id: string
-          sort_code: string
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          account_holder_name: string
-          account_number: string
-          bank_name?: string | null
-          created_at?: string | null
-          id?: string
-          sort_code: string
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          account_holder_name?: string
-          account_number?: string
-          bank_name?: string | null
-          created_at?: string | null
-          id?: string
-          sort_code?: string
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: []
       }
       user_roles: {
         Row: {
