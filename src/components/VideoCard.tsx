@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import EditPostDialog from '@/components/EditPostDialog';
+import ContentViewer from '@/components/ContentViewer';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +26,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
@@ -109,8 +111,8 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
       <Card className="glass-card glow-hover group cursor-pointer flex flex-col">
         <div className="relative shrink-0">
           {/* Media Section */}
-          {isPlaying ? (
-            // Show video/audio player when playing
+          {isPlaying && !post.is_360 ? (
+            // Show video/audio player when playing (not for 360 videos)
             <div className="relative h-48">
               {post.type === 'video' ? (
                 <video
@@ -136,7 +138,13 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
             // Show thumbnail when not playing
             <div 
               className="relative h-48 cursor-pointer"
-              onClick={() => setIsPlaying(true)}
+              onClick={() => {
+                if (post.is_360) {
+                  setIs360ViewerOpen(true);
+                } else {
+                  setIsPlaying(true);
+                }
+              }}
             >
               {post.type === 'video' ? (
                 post.thumbnail_url ? (
@@ -173,10 +181,14 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
                   className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsPlaying(true);
+                    if (post.is_360) {
+                      setIs360ViewerOpen(true);
+                    } else {
+                      setIsPlaying(true);
+                    }
                   }}
                 >
-                  <Play className="h-6 w-6" />
+                  {post.is_360 ? <Globe className="h-6 w-6" /> : <Play className="h-6 w-6" />}
                 </Button>
               </div>
             </div>
@@ -315,6 +327,19 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
         post={post}
         onPostUpdated={handleUpdatePost}
       />
+
+      {/* 360 Content Viewer */}
+      {post.is_360 && (
+        <ContentViewer
+          isOpen={is360ViewerOpen}
+          onClose={() => setIs360ViewerOpen(false)}
+          contentUrl={post.media_url}
+          contentType={post.type}
+          title={post.title || post.body || 'Untitled'}
+          description={post.body}
+          is360={true}
+        />
+      )}
     </>
   );
 }

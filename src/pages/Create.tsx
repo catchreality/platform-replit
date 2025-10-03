@@ -647,17 +647,19 @@ export default function Create() {
                           />
                         </div>
                       )}
-                      
-                      <Collapsible open={isBankDetailsOpen} onOpenChange={setIsBankDetailsOpen} className="border-t border-border/30 pt-4">
-                        <CollapsibleTrigger asChild>
-                          <Button variant="outline" className="w-full justify-between glass-card border-border/50">
-                            <span>Bank Details for Payments</span>
-                            <span className="text-xs text-muted-foreground">
-                              {isBankDetailsOpen ? 'Hide' : 'Show'}
-                            </span>
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="space-y-4 mt-4">
+                    </div>
+                  )}
+
+                  <Collapsible open={isBankDetailsOpen} onOpenChange={setIsBankDetailsOpen} className="border-t border-border/30 pt-4">
+                    <CollapsibleTrigger asChild>
+                      <Button variant="outline" className="w-full justify-between glass-card border-border/50">
+                        <span>Bank Details for Payments</span>
+                        <span className="text-xs text-muted-foreground">
+                          {isBankDetailsOpen ? 'Hide' : 'Show'}
+                        </span>
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4 mt-4">
                           <div>
                             <Label htmlFor="account-holder">Account Holder Name</Label>
                             <Input 
@@ -708,8 +710,6 @@ export default function Create() {
                           </div>
                         </CollapsibleContent>
                       </Collapsible>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
 
