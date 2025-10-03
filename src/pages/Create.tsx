@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
@@ -40,8 +42,18 @@ export default function Create() {
     visibility: 'public',
     monetization: 'free',
     price: '',
-    subscriptionPrice: ''
+    subscriptionPrice: '',
+    is360: false,
+    ai_generated: false,
+    allow_advertising: false,
+    bankDetails: {
+      account_holder_name: '',
+      account_number: '',
+      sort_code: '',
+      bank_name: ''
+    }
   });
+  const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
   const { generateThumbnail, generating } = useImageGeneration();
@@ -199,10 +211,35 @@ export default function Create() {
           visibility: formData.visibility,
           price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
           subscription_required: formData.monetization === 'subscription',
-          content_type: contentType
+          content_type: contentType,
+          is_360: formData.is360,
+          ai_generated: formData.ai_generated,
+          allow_advertising: formData.allow_advertising
         });
 
       if (error) throw error;
+
+      // Upload bank details if provided and monetization is enabled
+      if (formData.monetization !== 'free' && 
+          (formData.bankDetails.account_holder_name || formData.bankDetails.account_number)) {
+        try {
+          const { error: bankError } = await supabase
+            .from('user_bank_details' as any)
+            .upsert({
+              user_id: authorId,
+              account_holder_name: formData.bankDetails.account_holder_name,
+              account_number: formData.bankDetails.account_number,
+              sort_code: formData.bankDetails.sort_code,
+              bank_name: formData.bankDetails.bank_name
+            }, {
+              onConflict: 'user_id'
+            });
+          
+          if (bankError) console.warn('Bank details save failed:', bankError);
+        } catch (bankError) {
+          console.warn('Bank details save error:', bankError);
+        }
+      }
 
       toast({
         title: "Upload successful!",
@@ -218,11 +255,21 @@ export default function Create() {
         visibility: 'public',
         monetization: 'free',
         price: '',
-        subscriptionPrice: ''
+        subscriptionPrice: '',
+        is360: false,
+        ai_generated: false,
+        allow_advertising: false,
+        bankDetails: {
+          account_holder_name: '',
+          account_number: '',
+          sort_code: '',
+          bank_name: ''
+        }
       });
       setThumbnailFile(null);
       setThumbnailPreview('');
       setThumbnailPrompt('');
+      setIsBankDetailsOpen(false);
       removeFile(type);
 
     } catch (error: any) {
@@ -494,6 +541,31 @@ export default function Create() {
                 </div>
               </div>
 
+              {/* Video Options */}
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="video-is360"
+                    checked={formData.is360}
+                    onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
+                  />
+                  <Label htmlFor="video-is360" className="cursor-pointer">
+                    This is 360° video (Equirectangular format)
+                  </Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="video-ai-generated"
+                    checked={formData.ai_generated}
+                    onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
+                  />
+                  <Label htmlFor="video-ai-generated" className="cursor-pointer">
+                    This content was AI generated
+                  </Label>
+                </div>
+              </div>
+
               {/* Monetization */}
               <Card className="glass-card">
                 <CardHeader>
@@ -536,6 +608,17 @@ export default function Create() {
                     />
                   </div>
 
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Allow Advertising</Label>
+                      <p className="text-sm text-muted-foreground">Enable ads on this content</p>
+                    </div>
+                    <Switch 
+                      checked={formData.allow_advertising}
+                      onCheckedChange={(checked) => setFormData({...formData, allow_advertising: checked as boolean})}
+                    />
+                  </div>
+
                   {formData.monetization !== 'free' && (
                     <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
                       {formData.monetization === 'payperstream' && (
@@ -564,6 +647,67 @@ export default function Create() {
                           />
                         </div>
                       )}
+                      
+                      <Collapsible open={isBankDetailsOpen} onOpenChange={setIsBankDetailsOpen} className="border-t border-border/30 pt-4">
+                        <CollapsibleTrigger asChild>
+                          <Button variant="outline" className="w-full justify-between glass-card border-border/50">
+                            <span>Bank Details for Payments</span>
+                            <span className="text-xs text-muted-foreground">
+                              {isBankDetailsOpen ? 'Hide' : 'Show'}
+                            </span>
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="space-y-4 mt-4">
+                          <div>
+                            <Label htmlFor="account-holder">Account Holder Name</Label>
+                            <Input 
+                              id="account-holder" 
+                              placeholder="John Doe"
+                              value={formData.bankDetails.account_holder_name}
+                              onChange={(e) => setFormData({
+                                ...formData, 
+                                bankDetails: {...formData.bankDetails, account_holder_name: e.target.value}
+                              })}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="account-number">Account Number</Label>
+                            <Input 
+                              id="account-number" 
+                              placeholder="12345678"
+                              value={formData.bankDetails.account_number}
+                              onChange={(e) => setFormData({
+                                ...formData, 
+                                bankDetails: {...formData.bankDetails, account_number: e.target.value}
+                              })}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="sort-code">Sort Code</Label>
+                            <Input 
+                              id="sort-code" 
+                              placeholder="12-34-56"
+                              value={formData.bankDetails.sort_code}
+                              onChange={(e) => setFormData({
+                                ...formData, 
+                                bankDetails: {...formData.bankDetails, sort_code: e.target.value}
+                              })}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="bank-name">Bank Name (Optional)</Label>
+                            <Input 
+                              id="bank-name" 
+                              placeholder="Bank of Example"
+                              value={formData.bankDetails.bank_name}
+                              onChange={(e) => setFormData({
+                                ...formData, 
+                                bankDetails: {...formData.bankDetails, bank_name: e.target.value}
+                              })}
+                            />
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
                     </div>
                   )}
                 </CardContent>
