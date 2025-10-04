@@ -1,0 +1,270 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Check, ChevronsUpDown, Upload } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
+interface EditChannelDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  channel: any;
+  onChannelUpdated: () => void;
+}
+
+export default function EditChannelDialog({ open, onOpenChange, channel, onChannelUpdated }: EditChannelDialogProps) {
+  const [loading, setLoading] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [groupName, setGroupName] = useState('');
+  const [existingGroups, setExistingGroups] = useState<string[]>([]);
+  const [openGroupCombo, setOpenGroupCombo] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadExistingGroups();
+  }, []);
+
+  useEffect(() => {
+    if (channel && open) {
+      setName(channel.name || '');
+      setDescription(channel.description || '');
+      setGroupName(channel.group_name || '');
+      setAvatarFile(null);
+      setBannerFile(null);
+    }
+  }, [channel, open]);
+
+  const loadExistingGroups = async () => {
+    const { data, error } = await supabase
+      .from('channels')
+      .select('group_name');
+    
+    if (!error && data) {
+      const uniqueGroups = [...new Set(data.map(c => c.group_name))];
+      setExistingGroups(uniqueGroups);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !groupName.trim()) {
+      toast({
+        title: "Missing fields",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      let avatarUrl = channel.avatar_url;
+      let bannerUrl = channel.banner_url;
+
+      // Upload avatar if new one selected
+      if (avatarFile) {
+        const avatarExt = avatarFile.name.split('.').pop();
+        const avatarPath = `${user.id}/channel-avatar-${Date.now()}.${avatarExt}`;
+        const { error: avatarError } = await supabase.storage
+          .from('avatars')
+          .upload(avatarPath, avatarFile, { upsert: true });
+        
+        if (avatarError) throw avatarError;
+        
+        const { data: avatarData } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(avatarPath);
+        avatarUrl = avatarData.publicUrl;
+      }
+
+      // Upload banner if new one selected
+      if (bannerFile) {
+        const bannerExt = bannerFile.name.split('.').pop();
+        const bannerPath = `${user.id}/channel-banner-${Date.now()}.${bannerExt}`;
+        const { error: bannerError } = await supabase.storage
+          .from('banners')
+          .upload(bannerPath, bannerFile, { upsert: true });
+        
+        if (bannerError) throw bannerError;
+        
+        const { data: bannerData } = supabase.storage
+          .from('banners')
+          .getPublicUrl(bannerPath);
+        bannerUrl = bannerData.publicUrl;
+      }
+
+      const { error: updateError } = await supabase
+        .from('channels')
+        .update({
+          name: name.trim(),
+          description: description.trim(),
+          group_name: groupName.trim(),
+          avatar_url: avatarUrl,
+          banner_url: bannerUrl,
+        })
+        .eq('id', channel.id);
+
+      if (updateError) throw updateError;
+
+      toast({
+        title: "Channel updated",
+        description: "Your channel has been updated successfully"
+      });
+
+      onChannelUpdated();
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error('Error updating channel:', error);
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="glass-card max-w-md">
+        <DialogHeader>
+          <DialogTitle>Edit Channel</DialogTitle>
+        </DialogHeader>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="name">Channel Name *</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter channel name"
+              required
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe your channel"
+              rows={3}
+            />
+          </div>
+
+          <div>
+            <Label>Group *</Label>
+            <Popover open={openGroupCombo} onOpenChange={setOpenGroupCombo}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={openGroupCombo}
+                  className="w-full justify-between"
+                >
+                  {groupName || "Select or create group..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput 
+                    placeholder="Search or type new group..." 
+                    value={groupName}
+                    onValueChange={setGroupName}
+                  />
+                  <CommandEmpty>
+                    Press Enter to create "{groupName}"
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {existingGroups.map((group) => (
+                      <CommandItem
+                        key={group}
+                        value={group}
+                        onSelect={(currentValue) => {
+                          setGroupName(currentValue);
+                          setOpenGroupCombo(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            groupName === group ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {group}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div>
+            <Label htmlFor="avatar">Avatar</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="avatar"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById('avatar')?.click()}
+                className="w-full"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {avatarFile ? avatarFile.name : 'Upload new avatar'}
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="banner">Banner</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="banner"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById('banner')?.click()}
+                className="w-full"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {bannerFile ? bannerFile.name : 'Upload new banner'}
+              </Button>
+            </div>
+          </div>
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? 'Updating...' : 'Update Channel'}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

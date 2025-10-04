@@ -5,13 +5,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
-import { X, Upload, Wand2, Film } from 'lucide-react';
+import { X, Upload, Wand2, Film, ChevronsUpDown, Check } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useVideoThumbnail } from '@/hooks/useVideoThumbnail';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import { cn } from '@/lib/utils';
 
 interface EditPostDialogProps {
   open: boolean;
@@ -57,6 +60,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [aiPrompt, setAiPrompt] = useState('');
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [selectedChannelId, setSelectedChannelId] = useState<string>('');
+  const [channels, setChannels] = useState<any[]>([]);
+  const [openChannelCombo, setOpenChannelCombo] = useState(false);
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
@@ -71,10 +77,27 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         tags: post.tags || [],
         newTag: ''
       });
+      setSelectedChannelId(post.channel_id || '');
       setNewThumbnail(null);
       setThumbnailPreview(null);
+      loadChannels();
     }
   }, [post, open]);
+
+  const loadChannels = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from('channels')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('name');
+    
+    if (!error && data) {
+      setChannels(data);
+    }
+  };
 
   const addTag = () => {
     if (formData.newTag.trim() && !formData.tags.includes(formData.newTag.trim())) {
@@ -200,7 +223,8 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         body: formData.body,
         category: formData.categories.join(', '),
         tags: formData.tags,
-        thumbnail_url: thumbnailUrl
+        thumbnail_url: thumbnailUrl,
+        channel_id: selectedChannelId || null
       };
 
       await onPostUpdated(post.id, updates);
@@ -421,6 +445,67 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                 </label>
               ))}
             </div>
+          </div>
+
+          {/* Channel Assignment */}
+          <div>
+            <Label>Assign to Channel (Optional)</Label>
+            <Popover open={openChannelCombo} onOpenChange={setOpenChannelCombo}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={openChannelCombo}
+                  className="w-full justify-between"
+                >
+                  {selectedChannelId 
+                    ? channels.find(ch => ch.id === selectedChannelId)?.name || "Select channel..."
+                    : "Select channel..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput placeholder="Search channels..." />
+                  <CommandEmpty>No channels found.</CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem
+                      value=""
+                      onSelect={() => {
+                        setSelectedChannelId('');
+                        setOpenChannelCombo(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          !selectedChannelId ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      None
+                    </CommandItem>
+                    {channels.map((channel) => (
+                      <CommandItem
+                        key={channel.id}
+                        value={channel.name}
+                        onSelect={() => {
+                          setSelectedChannelId(channel.id);
+                          setOpenChannelCombo(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            selectedChannelId === channel.id ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {channel.name}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Tags */}
