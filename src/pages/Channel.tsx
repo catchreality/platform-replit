@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Music, Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Music, Play, Star, MessageCircle, Users } from "lucide-react";
 import { toast } from "sonner";
+import FollowButton from "@/components/FollowButton";
 
 interface Channel {
   id: string;
@@ -30,11 +32,31 @@ interface Post {
   author_id: string;
 }
 
+interface Profile {
+  user_id: string;
+  handle: string;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
 const Channel = () => {
   const { channelId } = useParams<{ channelId: string }>();
+  const navigate = useNavigate();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [followers, setFollowers] = useState<Profile[]>([]);
+  const [following, setFollowing] = useState<Profile[]>([]);
+
+  useEffect(() => {
+    const getCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUser(user || null);
+    };
+    getCurrentUser();
+  }, []);
 
   useEffect(() => {
     if (channelId) {
@@ -77,6 +99,35 @@ const Channel = () => {
     setLoading(false);
   };
 
+  const loadFollowers = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("follows")
+      .select("follower_id, profiles!follows_follower_id_fkey(user_id, handle, display_name, avatar_url)")
+      .eq("following_id", userId);
+
+    if (!error && data) {
+      setFollowers(data.map(f => f.profiles as any).filter(Boolean));
+    }
+  };
+
+  const loadFollowing = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("follows")
+      .select("following_id, profiles!follows_following_id_fkey(user_id, handle, display_name, avatar_url)")
+      .eq("follower_id", userId);
+
+    if (!error && data) {
+      setFollowing(data.map(f => f.profiles as any).filter(Boolean));
+    }
+  };
+
+  useEffect(() => {
+    if (channel) {
+      loadFollowers(channel.user_id);
+      loadFollowing(channel.user_id);
+    }
+  }, [channel]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -93,10 +144,20 @@ const Channel = () => {
     );
   }
 
+  const handleToggleFavorite = () => {
+    setIsFavorited(!isFavorited);
+    toast.success(isFavorited ? "Removed from favorites" : "Added to favorites");
+  };
+
+  const handleMessageUser = () => {
+    if (channel?.user_id) {
+      navigate(`/profile?id=${channel.user_id}&message=true`);
+    }
+  };
+
   const videoPosts = posts.filter(post => post.type === 'video' && !post.is_360);
   const musicPosts = posts.filter(post => post.type === 'music');
   const immersivePosts = posts.filter(post => post.is_360);
-  const textPosts = posts.filter(post => post.type === 'text' || post.type === 'image');
 
   return (
     <div className="min-h-screen pb-20">
@@ -127,177 +188,193 @@ const Channel = () => {
               <p className="mt-2 text-sm">{channel.description}</p>
             )}
           </div>
+          {currentUser && currentUser.id !== channel.user_id && (
+            <div className="flex gap-2">
+              <FollowButton targetUserId={channel.user_id} currentUser={currentUser} />
+              <Button
+                variant={isFavorited ? "default" : "outline"}
+                size="sm"
+                onClick={handleToggleFavorite}
+              >
+                <Star className={`h-4 w-4 mr-2 ${isFavorited ? 'fill-current' : ''}`} />
+                {isFavorited ? "Favorited" : "Favorite"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleMessageUser}>
+                <MessageCircle className="h-4 w-4 mr-2" />
+                Message
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Content Tabs */}
-        <Tabs defaultValue="all" className="w-full">
+        <Tabs defaultValue="content" className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
-            <TabsTrigger value="all">All Content</TabsTrigger>
-            <TabsTrigger value="videos">Videos</TabsTrigger>
-            <TabsTrigger value="music">Music</TabsTrigger>
-            <TabsTrigger value="immersive">Immersive</TabsTrigger>
-            <TabsTrigger value="posts">Posts</TabsTrigger>
+            <TabsTrigger value="content">Content</TabsTrigger>
+            <TabsTrigger value="followers">
+              <Users className="h-4 w-4 mr-2" />
+              Followers
+            </TabsTrigger>
+            <TabsTrigger value="following">
+              <Users className="h-4 w-4 mr-2" />
+              Following
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="all" className="space-y-4 mt-6">
-            {posts.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center text-muted-foreground">
-                  No content uploaded yet
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {posts.map((post) => (
-                  <Card key={post.id} className="overflow-hidden">
-                    <CardContent className="p-0">
-                      <div 
-                        className="relative cursor-pointer group"
-                        onClick={() => {
-                          if (post.media_url) {
-                            window.open(`/watch?video=${post.id}`, '_blank');
-                          }
-                        }}
-                      >
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt={post.title || "Content"}
-                            className="w-full h-48 object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                            <Play className="h-12 w-12 text-primary" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <Play className="h-16 w-16 text-white" />
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
-                        <p className="text-sm text-muted-foreground capitalize mt-1">{post.type}</p>
-                      </div>
+          <TabsContent value="content" className="space-y-6 mt-6">
+            <Tabs defaultValue="videos" className="w-full">
+              <TabsList>
+                <TabsTrigger value="videos">Videos</TabsTrigger>
+                <TabsTrigger value="music">Music</TabsTrigger>
+                <TabsTrigger value="immersive">Immersive</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="videos" className="mt-6">
+                {videoPosts.length === 0 ? (
+                  <Card>
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                      No videos uploaded yet
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="videos" className="mt-6">
-            {videoPosts.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center text-muted-foreground">
-                  No videos uploaded yet
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {videoPosts.map((post) => (
-                  <Card key={post.id} className="overflow-hidden">
-                    <CardContent className="p-0">
-                      <div 
-                        className="relative cursor-pointer group"
-                        onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
-                      >
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt={post.title || "Video"}
-                            className="w-full h-48 object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                            <Play className="h-12 w-12 text-primary" />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {videoPosts.map((post) => (
+                      <Card key={post.id} className="overflow-hidden">
+                        <CardContent className="p-0">
+                          <div 
+                            className="relative cursor-pointer group"
+                            onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
+                          >
+                            {post.thumbnail_url ? (
+                              <img
+                                src={post.thumbnail_url}
+                                alt={post.title || "Video"}
+                                className="w-full h-48 object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                                <Play className="h-12 w-12 text-primary" />
+                              </div>
+                            )}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Play className="h-16 w-16 text-white" />
+                            </div>
                           </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <Play className="h-16 w-16 text-white" />
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
-                      </div>
+                          <div className="p-4">
+                            <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="music" className="mt-6">
+                {musicPosts.length === 0 ? (
+                  <Card>
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                      No music uploaded yet
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            )}
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {musicPosts.map((post) => (
+                      <Card key={post.id}>
+                        <CardContent className="p-4">
+                          <div className="relative w-full aspect-square mb-2">
+                            {post.thumbnail_url ? (
+                              <img
+                                src={post.thumbnail_url}
+                                alt={post.title || "Music"}
+                                className="w-full h-full object-cover rounded-lg"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg flex items-center justify-center">
+                                <Music className="h-16 w-16 text-primary" />
+                              </div>
+                            )}
+                          </div>
+                          <h3 className="font-semibold mb-2">{post.title || "Untitled"}</h3>
+                          {post.media_url && (
+                            <audio controls className="w-full">
+                              <source src={post.media_url} />
+                            </audio>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="immersive" className="mt-6">
+                {immersivePosts.length === 0 ? (
+                  <Card>
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                      No immersive content uploaded yet
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {immersivePosts.map((post) => (
+                      <Card key={post.id} className="overflow-hidden">
+                        <CardContent className="p-0">
+                          <div 
+                            className="relative cursor-pointer group"
+                            onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
+                          >
+                            {post.thumbnail_url ? (
+                              <img
+                                src={post.thumbnail_url}
+                                alt={post.title || "360 Content"}
+                                className="w-full h-48 object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                                <Play className="h-12 w-12 text-primary" />
+                              </div>
+                            )}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Play className="h-16 w-16 text-white" />
+                            </div>
+                          </div>
+                          <div className="p-4">
+                            <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
-          <TabsContent value="music" className="mt-6">
-            {musicPosts.length === 0 ? (
+          <TabsContent value="followers" className="mt-6">
+            {followers.length === 0 ? (
               <Card>
                 <CardContent className="p-8 text-center text-muted-foreground">
-                  No music uploaded yet
+                  No followers yet
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {musicPosts.map((post) => (
-                  <Card key={post.id}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {followers.map((follower) => (
+                  <Card key={follower.user_id}>
                     <CardContent className="p-4">
-                      <div className="relative w-full aspect-square mb-2">
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt={post.title || "Music"}
-                            className="w-full h-full object-cover rounded-lg"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg flex items-center justify-center">
-                            <Music className="h-16 w-16 text-primary" />
-                          </div>
-                        )}
-                      </div>
-                      <h3 className="font-semibold mb-2">{post.title || "Untitled"}</h3>
-                      {post.media_url && (
-                        <audio controls className="w-full">
-                          <source src={post.media_url} />
-                        </audio>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="immersive" className="mt-6">
-            {immersivePosts.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center text-muted-foreground">
-                  No immersive content uploaded yet
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {immersivePosts.map((post) => (
-                  <Card key={post.id} className="overflow-hidden">
-                    <CardContent className="p-0">
-                      <div 
-                        className="relative cursor-pointer group"
-                        onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
-                      >
-                        {post.thumbnail_url ? (
-                          <img
-                            src={post.thumbnail_url}
-                            alt={post.title || "360 Content"}
-                            className="w-full h-48 object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                            <Play className="h-12 w-12 text-primary" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <Play className="h-16 w-16 text-white" />
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage src={follower.avatar_url || undefined} />
+                          <AvatarFallback>
+                            {(follower.display_name || follower.handle).slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{follower.display_name || follower.handle}</h3>
+                          <p className="text-sm text-muted-foreground">@{follower.handle}</p>
                         </div>
                       </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
-                      </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -305,29 +382,34 @@ const Channel = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="posts" className="space-y-4 mt-6">
-            {textPosts.length === 0 ? (
+          <TabsContent value="following" className="mt-6">
+            {following.length === 0 ? (
               <Card>
                 <CardContent className="p-8 text-center text-muted-foreground">
-                  No posts yet
+                  Not following anyone yet
                 </CardContent>
               </Card>
             ) : (
-              textPosts.map((post) => (
-                <Card key={post.id}>
-                  <CardContent className="p-6">
-                    {post.title && <h2 className="text-2xl font-bold mb-4">{post.title}</h2>}
-                    {post.body && <p className="whitespace-pre-wrap mb-4">{post.body}</p>}
-                    {post.media_url && (post.type === 'image' || post.type === 'text') && (
-                      <img
-                        src={post.media_url}
-                        alt="Post media"
-                        className="w-full rounded-lg"
-                      />
-                    )}
-                  </CardContent>
-                </Card>
-              ))
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {following.map((user) => (
+                  <Card key={user.user_id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage src={user.avatar_url || undefined} />
+                          <AvatarFallback>
+                            {(user.display_name || user.handle).slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{user.display_name || user.handle}</h3>
+                          <p className="text-sm text-muted-foreground">@{user.handle}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             )}
           </TabsContent>
         </Tabs>
