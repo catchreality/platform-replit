@@ -5,9 +5,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Music, Play, Star, MessageCircle, Users } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit } from "lucide-react";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
+import EditChannelDialog from "@/components/EditChannelDialog";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 
 interface Channel {
   id: string;
@@ -42,6 +44,7 @@ interface Profile {
 const Channel = () => {
   const { channelId } = useParams<{ channelId: string }>();
   const navigate = useNavigate();
+  const { isAdmin } = useIsAdmin();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +52,7 @@ const Channel = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [followers, setFollowers] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<Profile[]>([]);
+  const [editingChannel, setEditingChannel] = useState(false);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -159,6 +163,8 @@ const Channel = () => {
   const musicPosts = posts.filter(post => post.type === 'music');
   const immersivePosts = posts.filter(post => post.is_360);
 
+  const canEditChannel = currentUser && (currentUser.id === channel?.user_id || isAdmin);
+
   return (
     <div className="min-h-screen pb-20">
       {/* Banner */}
@@ -173,7 +179,7 @@ const Channel = () => {
       )}
 
       {/* Channel Info */}
-      <div className="container mx-auto px-4 -mt-16 relative z-10">
+      <div className="container mx-auto px-4 -mt-12 relative z-10">
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 mb-6">
           <Avatar className="h-32 w-32 border-4 border-background">
             <AvatarImage src={channel.avatar_url || undefined} />
@@ -181,30 +187,38 @@ const Channel = () => {
               {channel.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="text-center sm:text-left flex-1">
+          <div className="text-center sm:text-left flex-1 mt-6">
             <h1 className="text-3xl font-bold">{channel.name}</h1>
             <p className="text-muted-foreground">{channel.group_name}</p>
             {channel.description && (
               <p className="mt-2 text-sm">{channel.description}</p>
             )}
           </div>
-          {currentUser && currentUser.id !== channel.user_id && (
-            <div className="flex gap-2">
-              <FollowButton targetUserId={channel.user_id} currentUser={currentUser} />
-              <Button
-                variant={isFavorited ? "default" : "outline"}
-                size="sm"
-                onClick={handleToggleFavorite}
-              >
-                <Star className={`h-4 w-4 mr-2 ${isFavorited ? 'fill-current' : ''}`} />
-                {isFavorited ? "Favorited" : "Favorite"}
+          <div className="flex gap-2 flex-wrap justify-center">
+            {canEditChannel && (
+              <Button variant="outline" size="sm" onClick={() => setEditingChannel(true)}>
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Channel
               </Button>
-              <Button variant="outline" size="sm" onClick={handleMessageUser}>
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Message
-              </Button>
-            </div>
-          )}
+            )}
+            {currentUser && currentUser.id !== channel.user_id && (
+              <>
+                <FollowButton targetUserId={channel.user_id} currentUser={currentUser} />
+                <Button
+                  variant={isFavorited ? "default" : "outline"}
+                  size="sm"
+                  onClick={handleToggleFavorite}
+                >
+                  <Star className={`h-4 w-4 mr-2 ${isFavorited ? 'fill-current' : ''}`} />
+                  {isFavorited ? "Favorited" : "Favorite"}
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleMessageUser}>
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Message
+                </Button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Content Tabs */}
@@ -414,6 +428,17 @@ const Channel = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Edit Channel Dialog */}
+      <EditChannelDialog
+        open={editingChannel}
+        onOpenChange={setEditingChannel}
+        channel={channel}
+        onChannelUpdated={() => {
+          loadChannel();
+          loadPosts();
+        }}
+      />
     </div>
   );
 };

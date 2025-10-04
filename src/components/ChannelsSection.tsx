@@ -66,9 +66,8 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
 
     setChannels(data || []);
     
-    // Open all groups by default
-    const groups = new Set(data?.map(ch => ch.group_name) || []);
-    setOpenGroups(groups);
+    // Groups default to collapsed
+    setOpenGroups(new Set());
   };
 
   const toggleGroup = (groupName: string) => {
