@@ -905,7 +905,7 @@ export default function Profile() {
                         <div className="flex flex-col md:flex-row gap-4 mb-4">
                           <div className="md:w-1/2">
                             <div className="rounded-xl overflow-hidden">
-                               {post.type === 'image' ? (
+                               {(post.type === 'image' || post.type === 'text') ? (
                                 <img
                                   src={post.media_url}
                                   alt="Post media"
@@ -1275,26 +1275,46 @@ export default function Profile() {
 
               <TabsContent value="video">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.content_type === 'video').map((post) => (
-                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                  {userPosts.filter(post => post.type === 'video' && !post.is_360).map((post) => (
+                    <div 
+                      key={post.id} 
+                      className="glass-card rounded-xl overflow-hidden cursor-pointer group"
+                      onClick={() => {
+                        setSelectedContent({
+                          url: post.media_url,
+                          type: 'video',
+                          title: post.title || post.body || 'Video',
+                          is360: false
+                        });
+                        setContentViewerOpen(true);
+                      }}
+                    >
                       <div className="aspect-video bg-muted relative">
-                        {post.media_url ? (
+                        {post.thumbnail_url ? (
+                          <img 
+                            src={post.thumbnail_url} 
+                            alt="Video thumbnail"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : post.media_url ? (
                           <video 
                             src={post.media_url} 
                             className="w-full h-full object-cover"
-                            controls={false}
+                            muted
                           />
                         ) : (
                           <div className="flex items-center justify-center h-full">
-                            <Play className="h-12 w-12 text-primary" />
+                            <Video className="h-12 w-12 text-primary" />
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                          <Play className="h-8 w-8 text-white" />
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
+                            <Play className="h-8 w-8 text-white" />
+                          </div>
                         </div>
                       </div>
                       <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
@@ -1306,22 +1326,32 @@ export default function Profile() {
 
               <TabsContent value="music">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.content_type === 'music').map((post) => (
+                  {userPosts.filter(post => post.type === 'music').map((post) => (
                     <div key={post.id} className="glass-card rounded-xl overflow-hidden">
                       <div className="aspect-video bg-muted relative">
-                        <div className="flex items-center justify-center h-full">
-                          <Music className="h-12 w-12 text-primary" />
-                        </div>
-                        {post.media_url && (
-                          <audio 
-                            src={post.media_url} 
-                            className="absolute bottom-2 left-2 right-2 h-8"
-                            controls
+                        {post.thumbnail_url ? (
+                          <img 
+                            src={post.thumbnail_url} 
+                            alt="Music cover"
+                            className="w-full h-full object-cover"
                           />
+                        ) : (
+                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20">
+                            <Music className="h-12 w-12 text-primary" />
+                          </div>
+                        )}
+                        {post.media_url && (
+                          <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                            <audio 
+                              src={post.media_url} 
+                              className="w-full"
+                              controls
+                            />
+                          </div>
                         )}
                       </div>
                       <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
@@ -1333,26 +1363,46 @@ export default function Profile() {
 
               <TabsContent value="immersive">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.content_type === 'immersive').map((post) => (
-                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                  {userPosts.filter(post => post.is_360).map((post) => (
+                    <div 
+                      key={post.id} 
+                      className="glass-card rounded-xl overflow-hidden cursor-pointer group"
+                      onClick={() => {
+                        setSelectedContent({
+                          url: post.media_url,
+                          type: post.type,
+                          title: post.title || post.body || '360° Content',
+                          is360: true
+                        });
+                        setContentViewerOpen(true);
+                      }}
+                    >
                       <div className="aspect-video bg-muted relative">
-                        {post.media_url ? (
+                        {post.thumbnail_url ? (
+                          <img 
+                            src={post.thumbnail_url} 
+                            alt="360° thumbnail"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : post.media_url ? (
                           <video 
                             src={post.media_url} 
                             className="w-full h-full object-cover"
-                            controls={false}
+                            muted
                           />
                         ) : (
                           <div className="flex items-center justify-center h-full">
-                            <Zap className="h-12 w-12 text-primary" />
+                            <Globe className="h-12 w-12 text-primary" />
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                          <Zap className="h-8 w-8 text-white" />
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
+                            <Globe className="h-8 w-8 text-white" />
+                          </div>
                         </div>
                       </div>
                       <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.body}</p>
+                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
