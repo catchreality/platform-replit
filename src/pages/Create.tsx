@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,11 +23,32 @@ import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 import { CreateChannelDialog } from '@/components/CreateChannelDialog';
 
 const categories = [
-  'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
+  'Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
 ];
 
 export default function Create() {
   const [activeTab, setActiveTab] = useState('video');
+  
+  // Load user's channels
+  const loadChannels = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from('channels')
+        .select('id, name')
+        .eq('user_id', user.id)
+        .order('name');
+      
+      if (data) {
+        setChannels(data);
+      }
+    }
+  };
+  
+  // Load channels on mount
+  useEffect(() => {
+    loadChannels();
+  }, []);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
   const [isCreateChannelDialogOpen, setIsCreateChannelDialogOpen] = useState(false);
@@ -39,7 +60,7 @@ export default function Create() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: '',
+    categories: [] as string[],
     tags: '',
     visibility: 'public',
     monetization: 'free',
@@ -48,6 +69,7 @@ export default function Create() {
     is360: false,
     ai_generated: false,
     allow_advertising: false,
+    channel_id: null as string | null,
     bankDetails: {
       account_holder_name: '',
       account_number: '',
@@ -55,6 +77,7 @@ export default function Create() {
       bank_name: ''
     }
   });
+  const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
@@ -208,7 +231,7 @@ export default function Create() {
           body: formData.description,
           media_url: result.url,
           thumbnail_url: thumbnailUrl,
-          category: formData.category,
+          category: formData.categories.join(', '),
           tags: tagsArray,
           visibility: formData.visibility,
           price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
@@ -217,6 +240,7 @@ export default function Create() {
           is_360: formData.is360,
           ai_generated: formData.ai_generated,
           allow_advertising: formData.allow_advertising,
+          channel_id: formData.channel_id,
           uploaded_from: 'create_page'
         });
 
@@ -253,7 +277,7 @@ export default function Create() {
       setFormData({
         title: '',
         description: '',
-        category: '',
+        categories: [],
         tags: '',
         visibility: 'public',
         monetization: 'free',
@@ -262,6 +286,7 @@ export default function Create() {
         is360: false,
         ai_generated: false,
         allow_advertising: false,
+        channel_id: null,
         bankDetails: {
           account_holder_name: '',
           account_number: '',
@@ -520,19 +545,43 @@ export default function Create() {
                   </div>
                   
                   <div>
-                    <Label htmlFor="video-category">Category</Label>
-                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                    <Label>Channel (Optional)</Label>
+                    <Select value={formData.channel_id || ''} onValueChange={(value) => setFormData({...formData, channel_id: value || null})}>
                       <SelectTrigger className="glass-card border-border/50">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category.toLowerCase()}>
-                            {category}
+                        <SelectItem value="">No Channel</SelectItem>
+                        {channels.map((channel) => (
+                          <SelectItem key={channel.id} value={channel.id}>
+                            {channel.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="video-category">Categories (select multiple)</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
+                      {categories.map((category) => (
+                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input
+                            type="checkbox"
+                            checked={formData.categories.includes(category)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setFormData({...formData, categories: [...formData.categories, category]});
+                              } else {
+                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
+                              }
+                            }}
+                            className="rounded"
+                          />
+                          <span className="text-sm">{category}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -1033,19 +1082,43 @@ export default function Create() {
                   </div>
 
                   <div>
-                    <Label htmlFor="music-category">Category</Label>
-                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                    <Label>Channel (Optional)</Label>
+                    <Select value={formData.channel_id || ''} onValueChange={(value) => setFormData({...formData, channel_id: value || null})}>
                       <SelectTrigger className="glass-card border-border/50">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category.toLowerCase()}>
-                            {category}
+                        <SelectItem value="">No Channel</SelectItem>
+                        {channels.map((channel) => (
+                          <SelectItem key={channel.id} value={channel.id}>
+                            {channel.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="music-category">Categories (select multiple)</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
+                      {categories.map((category) => (
+                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input
+                            type="checkbox"
+                            checked={formData.categories.includes(category)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setFormData({...formData, categories: [...formData.categories, category]});
+                              } else {
+                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
+                              }
+                            }}
+                            className="rounded"
+                          />
+                          <span className="text-sm">{category}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -1217,19 +1290,43 @@ export default function Create() {
                   </div>
                   
                   <div>
-                    <Label htmlFor="stream-category">Category</Label>
-                    <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                    <Label>Channel (Optional)</Label>
+                    <Select value={formData.channel_id || ''} onValueChange={(value) => setFormData({...formData, channel_id: value || null})}>
                       <SelectTrigger className="glass-card border-border/50">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category.toLowerCase()}>
-                            {category}
+                        <SelectItem value="">No Channel</SelectItem>
+                        {channels.map((channel) => (
+                          <SelectItem key={channel.id} value={channel.id}>
+                            {channel.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="stream-category">Categories (select multiple)</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
+                      {categories.map((category) => (
+                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input
+                            type="checkbox"
+                            checked={formData.categories.includes(category)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setFormData({...formData, categories: [...formData.categories, category]});
+                              } else {
+                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
+                              }
+                            }}
+                            className="rounded"
+                          />
+                          <span className="text-sm">{category}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -1367,7 +1464,7 @@ export default function Create() {
               <LiveStreamSetup
                 title={formData.title}
                 description={formData.description}
-                category={formData.category}
+                category={formData.categories.join(', ')}
                 tags={formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag)}
                 visibility={formData.visibility}
                 subscriptionRequired={formData.monetization === 'subscription'}

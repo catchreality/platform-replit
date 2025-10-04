@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Image, Video, Music, Type, Upload, X, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -21,11 +21,11 @@ interface CreatePostDialogProps {
 }
 
 const videoCategories = [
-  'Sport', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
+  'Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
 ];
 
 const musicCategories = [
-  'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
+  'Music', 'Nightclub', 'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
 ];
 
 export default function CreatePostDialog({ open, onOpenChange, onPostCreated, uploadedFrom = 'create_page' }: CreatePostDialogProps) {
@@ -35,7 +35,31 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isAIInfoOpen, setIsAIInfoOpen] = useState(false);
+  const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
   const { toast } = useToast();
+
+  // Load user's channels
+  const loadChannels = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from('channels')
+        .select('id, name')
+        .eq('user_id', user.id)
+        .order('name');
+      
+      if (data) {
+        setChannels(data);
+      }
+    }
+  };
+
+  // Load channels when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadChannels();
+    }
+  }, [open]);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -45,7 +69,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     embedUrl: '',
     visibility: 'public',
     is360: false,
-    ai_generated: false
+    ai_generated: false,
+    channel_id: null as string | null
   });
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,6 +205,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           content_type: contentType,
           is_360: formData.is360,
           ai_generated: formData.ai_generated,
+          channel_id: formData.channel_id,
           uploaded_from: uploadedFrom
         });
 
@@ -199,7 +225,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
         embedUrl: '',
         visibility: 'public',
         is360: false,
-        ai_generated: false
+        ai_generated: false,
+        channel_id: null
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -560,6 +587,24 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
               )}
             </TabsContent>
           </Tabs>
+
+          {/* Channel Selection */}
+          <div>
+            <Label>Channel (Optional)</Label>
+            <Select value={formData.channel_id || ''} onValueChange={(value) => setFormData({...formData, channel_id: value || null})}>
+              <SelectTrigger className="glass-card border-border/50">
+                <SelectValue placeholder="Select channel (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">No Channel</SelectItem>
+                {channels.map((channel) => (
+                  <SelectItem key={channel.id} value={channel.id}>
+                    {channel.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Category and Tags */}
           <div className="space-y-4">
