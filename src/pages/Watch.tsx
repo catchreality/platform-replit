@@ -17,6 +17,7 @@ import FollowButton from '@/components/FollowButton';
 import DraggableVideoChat from '@/components/DraggableVideoChat';
 import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 import VideoCard from '@/components/VideoCard';
+import { ChannelsSection } from '@/components/ChannelsSection';
 
 // Mock video data
 const videos = [
@@ -261,7 +262,21 @@ export default function Watch() {
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Filters Sidebar */}
-        <div className="lg:w-80">
+        <div className="lg:w-80 space-y-6">
+          {/* Channels Section */}
+          <Card className="glass-card">
+            <CardHeader>
+              <div className="flex items-center space-x-2">
+                <Video className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold">Channels</h3>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ChannelsSection />
+            </CardContent>
+          </Card>
+
+          {/* Filters Card */}
           <Card className="glass-card sticky top-24">
             <CardHeader>
               <div className="flex items-center space-x-2">

@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      channels: {
+        Row: {
+          avatar_url: string | null
+          banner_url: string | null
+          created_at: string
+          description: string | null
+          group_name: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          banner_url?: string | null
+          created_at?: string
+          description?: string | null
+          group_name: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          banner_url?: string | null
+          created_at?: string
+          description?: string | null
+          group_name?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       comments: {
         Row: {
           content: string
@@ -357,6 +393,7 @@ export type Database = {
           author_id: string
           body: string | null
           category: string | null
+          channel_id: string | null
           comment_count: number | null
           content_type: string | null
           created_at: string
@@ -384,6 +421,7 @@ export type Database = {
           author_id: string
           body?: string | null
           category?: string | null
+          channel_id?: string | null
           comment_count?: number | null
           content_type?: string | null
           created_at?: string
@@ -411,6 +449,7 @@ export type Database = {
           author_id?: string
           body?: string | null
           category?: string | null
+          channel_id?: string | null
           comment_count?: number | null
           content_type?: string | null
           created_at?: string
@@ -439,6 +478,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "posts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
           },
         ]
       }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ import { useImageProcessor } from '@/hooks/useImageProcessor';
 import { supabase } from '@/integrations/supabase/client';
 import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import { CreateChannelDialog } from '@/components/CreateChannelDialog';
 
 const categories = [
   'Sport', 'Music', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
@@ -29,6 +30,7 @@ export default function Create() {
   const [activeTab, setActiveTab] = useState('video');
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
+  const [isCreateChannelDialogOpen, setIsCreateChannelDialogOpen] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File>>({});
   const [filePreviews, setFilePreviews] = useState<Record<string, string>>({});
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
@@ -287,13 +289,29 @@ export default function Create() {
     <div className="max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gradient mb-2">
-          Create
-        </h1>
-        <p className="text-muted-foreground">
-          Share your creativity with the world
-        </p>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gradient mb-2">
+              Create
+            </h1>
+            <p className="text-muted-foreground">
+              Share your creativity with the world
+            </p>
+          </div>
+          <Button
+            onClick={() => setIsCreateChannelDialogOpen(true)}
+            className="bg-gradient-orb"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Create Channel
+          </Button>
+        </div>
       </div>
+
+      <CreateChannelDialog
+        open={isCreateChannelDialogOpen}
+        onOpenChange={setIsCreateChannelDialogOpen}
+      />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="glass-card w-full">
