@@ -13,6 +13,7 @@ import Create from "./pages/Create";
 import Spatial from "./pages/Spatial";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import Channel from "./pages/Channel";
 
 import Stream from "./pages/Stream";
 import Settings from "./pages/Settings";
@@ -35,6 +36,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/:handle" element={<Profile />} />
               <Route path="/watch" element={<Watch />} />
+              <Route path="/channel/:channelId" element={<Channel />} />
               <Route path="/stream/:streamId" element={<Stream />} />
               <Route path="/create" element={<Create />} />
               <Route path="/spatial" element={<Spatial />} />

@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CreateChannelDialogProps {
   open: boolean;
@@ -15,28 +17,40 @@ interface CreateChannelDialogProps {
   onChannelCreated?: () => void;
 }
 
-const channelGroups = [
-  "Entertainment",
-  "Education",
-  "Music",
-  "Gaming",
-  "News",
-  "Sports",
-  "Technology",
-  "Lifestyle",
-  "Documentary",
-  "Other"
-];
-
 export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: CreateChannelDialogProps) {
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [groupName, setGroupName] = useState("");
+  const [customGroupName, setCustomGroupName] = useState("");
+  const [existingGroups, setExistingGroups] = useState<string[]>([]);
+  const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string>("");
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string>("");
+
+  useEffect(() => {
+    if (open) {
+      loadExistingGroups();
+    }
+  }, [open]);
+
+  const loadExistingGroups = async () => {
+    const { data, error } = await supabase
+      .from("channels")
+      .select("group_name")
+      .order("group_name", { ascending: true });
+
+    if (error) {
+      console.error("Error loading groups:", error);
+      return;
+    }
+
+    // Get unique group names
+    const uniqueGroups = [...new Set(data?.map(ch => ch.group_name) || [])];
+    setExistingGroups(uniqueGroups);
+  };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,7 +100,9 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!name || !groupName) {
+    const finalGroupName = customGroupName || groupName;
+    
+    if (!name || !finalGroupName) {
       toast.error("Please fill in the required fields");
       return;
     }
@@ -118,7 +134,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
           user_id: user.id,
           name,
           description,
-          group_name: groupName,
+          group_name: finalGroupName,
           avatar_url: avatarUrl,
           banner_url: bannerUrl,
         });
@@ -137,6 +153,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
       setName("");
       setDescription("");
       setGroupName("");
+      setCustomGroupName("");
       setAvatarFile(null);
       setAvatarPreview("");
       setBannerFile(null);
@@ -206,18 +223,52 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
 
           <div className="space-y-2">
             <Label htmlFor="group">Channel Group *</Label>
-            <Select value={groupName} onValueChange={setGroupName} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a group" />
-              </SelectTrigger>
-              <SelectContent>
-                {channelGroups.map((group) => (
-                  <SelectItem key={group} value={group}>
-                    {group}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={groupPopoverOpen}
+                  className="w-full justify-between"
+                >
+                  {customGroupName || groupName || "Select or create a group..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput 
+                    placeholder="Search or type new group..." 
+                    value={customGroupName}
+                    onValueChange={setCustomGroupName}
+                  />
+                  <CommandEmpty>
+                    Press Enter to create "{customGroupName}"
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {existingGroups.map((group) => (
+                      <CommandItem
+                        key={group}
+                        value={group}
+                        onSelect={(currentValue) => {
+                          setGroupName(currentValue);
+                          setCustomGroupName("");
+                          setGroupPopoverOpen(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            groupName === group ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {group}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="space-y-2">
@@ -231,7 +282,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
             />
           </div>
 
-          <Button type="submit" disabled={loading || !name || !groupName} className="w-full">
+          <Button type="submit" disabled={loading || !name || (!groupName && !customGroupName)} className="w-full">
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

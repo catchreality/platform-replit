@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,6 +26,7 @@ interface ChannelsSectionProps {
 }
 
 export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
+  const navigate = useNavigate();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
@@ -122,7 +124,10 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
                       key={channel.id}
                       variant="ghost"
                       className="w-full justify-start gap-3 h-auto py-3"
-                      onClick={() => onChannelSelect?.(channel.id)}
+                      onClick={() => {
+                        onChannelSelect?.(channel.id);
+                        navigate(`/channel/${channel.id}`);
+                      }}
                     >
                       <Avatar className="h-10 w-10">
                         <AvatarImage src={channel.avatar_url || undefined} />
