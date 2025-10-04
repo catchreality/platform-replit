@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -214,7 +214,8 @@ export default function Create() {
           content_type: contentType,
           is_360: formData.is360,
           ai_generated: formData.ai_generated,
-          allow_advertising: formData.allow_advertising
+          allow_advertising: formData.allow_advertising,
+          uploaded_from: 'create_page'
         });
 
       if (error) throw error;
@@ -554,15 +555,29 @@ export default function Create() {
                   </Label>
                 </div>
                 
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="video-ai-generated"
-                    checked={formData.ai_generated}
-                    onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
-                  />
-                  <Label htmlFor="video-ai-generated" className="cursor-pointer">
-                    This content was AI generated
-                  </Label>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="video-ai-generated"
+                      checked={formData.ai_generated}
+                      onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
+                    />
+                    <Label htmlFor="video-ai-generated" className="cursor-pointer">
+                      This content was AI generated
+                    </Label>
+                  </div>
+                  
+                  <Collapsible>
+                    <CollapsibleTrigger className="flex items-center space-x-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      <ChevronDown className="h-4 w-4" />
+                      <span>More Info</span>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-2">
+                      <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-lg">
+                        We embrace the experimental creativity that comes with AI while recognising the importance of process and attribution. As the line between human-led and AI-generated content shifts, we ask you to mark work made predominantly through direct AI prompting. This helps foster trust, give audiences context, and support the evolving dialogue around how creativity is made.
+                      </p>
+                    </CollapsibleContent>
+                  </Collapsible>
                 </div>
               </div>
 
@@ -1037,6 +1052,34 @@ export default function Create() {
                       onChange={(e) => setFormData({...formData, description: e.target.value})}
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Music Options */}
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="music-ai-generated"
+                      checked={formData.ai_generated}
+                      onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
+                    />
+                    <Label htmlFor="music-ai-generated" className="cursor-pointer">
+                      This content was AI generated
+                    </Label>
+                  </div>
+                  
+                  <Collapsible>
+                    <CollapsibleTrigger className="flex items-center space-x-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      <ChevronDown className="h-4 w-4" />
+                      <span>More Info</span>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-2">
+                      <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-lg">
+                        We embrace the experimental creativity that comes with AI while recognising the importance of process and attribution. As the line between human-led and AI-generated content shifts, we ask you to mark work made predominantly through direct AI prompting. This helps foster trust, give audiences context, and support the evolving dialogue around how creativity is made.
+                      </p>
+                    </CollapsibleContent>
+                  </Collapsible>
                 </div>
               </div>
 

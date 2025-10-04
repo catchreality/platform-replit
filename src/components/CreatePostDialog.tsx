@@ -17,6 +17,7 @@ interface CreatePostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPostCreated: () => void;
+  uploadedFrom?: 'create_page' | 'profile_page';
 }
 
 const videoCategories = [
@@ -27,7 +28,7 @@ const musicCategories = [
   'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
 ];
 
-export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: CreatePostDialogProps) {
+export default function CreatePostDialog({ open, onOpenChange, onPostCreated, uploadedFrom = 'create_page' }: CreatePostDialogProps) {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('text');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
@@ -178,7 +179,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
           visibility: formData.visibility,
           content_type: contentType,
           is_360: formData.is360,
-          ai_generated: formData.ai_generated
+          ai_generated: formData.ai_generated,
+          uploaded_from: uploadedFrom
         });
 
       if (error) throw error;
@@ -270,6 +272,48 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated }: 
                   className="h-32"
                   required
                 />
+              </div>
+              
+              {/* Optional Media Upload for Text Posts */}
+              <div>
+                <Label>Add Media (Optional)</Label>
+                <div className="border-2 border-dashed border-border rounded-xl p-4 text-center">
+                  {mediaPreview ? (
+                    <div className="relative">
+                      {mediaFile?.type.startsWith('image/') ? (
+                        <img src={mediaPreview} alt="Preview" className="max-h-32 w-auto mx-auto rounded-lg object-contain" />
+                      ) : (
+                        <div className="flex items-center justify-between p-2 bg-muted rounded">
+                          <span className="text-sm">{mediaFile?.name}</span>
+                        </div>
+                      )}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="absolute top-2 right-2"
+                        onClick={removeMedia}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div>
+                      <Upload className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
+                      <p className="text-sm text-muted-foreground mb-2">Upload image or video</p>
+                      <Button type="button" size="sm" onClick={() => document.getElementById('text-media-upload')?.click()}>
+                        Choose File
+                      </Button>
+                      <input
+                        id="text-media-upload"
+                        type="file"
+                        accept="image/*,video/*"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </TabsContent>
 

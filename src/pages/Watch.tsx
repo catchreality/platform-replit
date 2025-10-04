@@ -117,11 +117,12 @@ export default function Watch() {
     try {
       setLoading(true);
       
-      // Fetch posts with media
+      // Fetch posts with media from create page only
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
         .select('*')
         .in('type', ['video', 'music'])
+        .eq('uploaded_from', 'create_page')
         .not('media_url', 'is', null)
         .order('created_at', { ascending: false });
 

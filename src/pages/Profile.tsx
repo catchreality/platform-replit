@@ -1373,10 +1373,11 @@ export default function Profile() {
         onProfileCreated={handleProfileCreated}
       />
       
-      <CreatePostDialog
-        open={isCreatePostOpen}
+      <CreatePostDialog 
+        open={isCreatePostOpen} 
         onOpenChange={setIsCreatePostOpen}
         onPostCreated={handlePostCreated}
+        uploadedFrom="profile_page"
       />
       
       <EditPostDialog
