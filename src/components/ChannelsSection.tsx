@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, ChevronDown, ChevronRight, MoreVertical, Edit, Trash2 } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, MoreVertical, Edit, Trash2, FolderOpen } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -189,6 +189,17 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/group/${encodeURIComponent(groupName)}`);
+                        }}
+                      >
+                        <FolderOpen className="h-4 w-4" />
+                      </Button>
                       {canDeleteGroup && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -197,6 +208,15 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/group/${encodeURIComponent(groupName)}`);
+                              }}
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Group
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={(e) => {
                                 e.stopPropagation();
