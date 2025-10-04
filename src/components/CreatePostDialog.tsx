@@ -591,12 +591,11 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           {/* Channel Selection */}
           <div>
             <Label>Channel (Optional)</Label>
-            <Select value={formData.channel_id || ''} onValueChange={(value) => setFormData({...formData, channel_id: value || null})}>
+            <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
               <SelectTrigger className="glass-card border-border/50">
                 <SelectValue placeholder="Select channel (optional)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">No Channel</SelectItem>
                 {channels.map((channel) => (
                   <SelectItem key={channel.id} value={channel.id}>
                     {channel.name}
