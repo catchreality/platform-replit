@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -12,6 +12,7 @@ import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import ContentViewer from '@/components/ContentViewer';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 // Mock data for the feed
 const feedPosts = [
@@ -86,6 +87,7 @@ export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [contentViewerOpen, setContentViewerOpen] = useState(false);
   const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
+  const { isAdmin } = useIsAdmin();
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -184,7 +186,7 @@ export default function Home() {
           break;
         case 'recent':
         default:
-          query = query.order('created_at', { ascending: false });
+          query = query.order('display_order', { ascending: false }).order('created_at', { ascending: false });
           break;
       }
 
@@ -216,6 +218,30 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
+    const currentIndex = posts.findIndex(p => p.id === postId);
+    if (currentIndex === -1) return;
+    
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= posts.length) return;
+
+    const currentPost = posts[currentIndex];
+    const targetPost = posts[targetIndex];
+
+    // Swap display_order values
+    await supabase
+      .from('posts')
+      .update({ display_order: targetPost.display_order })
+      .eq('id', currentPost.id);
+
+    await supabase
+      .from('posts')
+      .update({ display_order: currentPost.display_order })
+      .eq('id', targetPost.id);
+
+    await loadPosts();
   };
 
   return (
@@ -319,12 +345,35 @@ export default function Home() {
                 </CardContent>
               </Card>
             ) : (
-              posts.map((post) => {
+              posts.map((post, index) => {
                 const profile = profiles[post.author_id];
                 if (!profile) return null;
 
                 return (
-                  <Card key={post.id} className="glass-card glow-hover">
+                  <div key={post.id} className="relative">
+                    {isAdmin && (
+                      <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'up')}
+                          disabled={index === 0}
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'down')}
+                          disabled={index === posts.length - 1}
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                    <Card className="glass-card glow-hover">
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="flex items-center space-x-3">
@@ -465,6 +514,7 @@ export default function Home() {
                       )}
                     </CardContent>
                   </Card>
+                  </div>
                 );
               })
             )}
@@ -494,12 +544,35 @@ export default function Home() {
                 </CardContent>
               </Card>
             ) : (
-              posts.map((post) => {
+              posts.map((post, index) => {
                 const profile = profiles[post.author_id];
                 if (!profile) return null;
 
                 return (
-                  <Card key={post.id} className="glass-card glow-hover">
+                  <div key={post.id} className="relative">
+                    {isAdmin && (
+                      <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'up')}
+                          disabled={index === 0}
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'down')}
+                          disabled={index === posts.length - 1}
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                    <Card className="glass-card glow-hover">
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="flex items-center space-x-3">
@@ -532,6 +605,7 @@ export default function Home() {
                       <PostActions post={post} user={user} />
                     </CardContent>
                   </Card>
+                  </div>
                 );
               })
             )}
@@ -561,12 +635,35 @@ export default function Home() {
                 </CardContent>
               </Card>
             ) : (
-              posts.map((post) => {
+              posts.map((post, index) => {
                 const profile = profiles[post.author_id];
                 if (!profile) return null;
 
                 return (
-                  <Card key={post.id} className="glass-card glow-hover">
+                  <div key={post.id} className="relative">
+                    {isAdmin && (
+                      <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'up')}
+                          disabled={index === 0}
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'down')}
+                          disabled={index === posts.length - 1}
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                    <Card className="glass-card glow-hover">
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="flex items-center space-x-3">
@@ -599,6 +696,7 @@ export default function Home() {
                       <PostActions post={post} user={user} />
                     </CardContent>
                   </Card>
+                  </div>
                 );
               })
             )}

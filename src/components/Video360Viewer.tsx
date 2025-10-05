@@ -29,6 +29,9 @@ function VideoSphere({ videoUrl }: { videoUrl: string }) {
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.format = THREE.RGBAFormat;
+    // Fix mirror flip by inverting the texture horizontally
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.repeat.x = -1;
     textureRef.current = texture;
 
     return () => {

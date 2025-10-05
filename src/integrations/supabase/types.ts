@@ -430,6 +430,7 @@ export type Database = {
           comment_count: number | null
           content_type: string | null
           created_at: string
+          display_order: number | null
           duration_seconds: number | null
           embed_url: string | null
           id: string
@@ -458,6 +459,7 @@ export type Database = {
           comment_count?: number | null
           content_type?: string | null
           created_at?: string
+          display_order?: number | null
           duration_seconds?: number | null
           embed_url?: string | null
           id?: string
@@ -486,6 +488,7 @@ export type Database = {
           comment_count?: number | null
           content_type?: string | null
           created_at?: string
+          display_order?: number | null
           duration_seconds?: number | null
           embed_url?: string | null
           id?: string

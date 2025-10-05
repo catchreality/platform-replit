@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,7 @@ import DraggableVideoChat from '@/components/DraggableVideoChat';
 import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 import VideoCard from '@/components/VideoCard';
 import { ChannelsSection } from '@/components/ChannelsSection';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 // Mock video data
 const videos = [
@@ -95,6 +96,7 @@ export default function Watch() {
   const [isWatchPartyOpen, setIsWatchPartyOpen] = useState(false);
   const [selectedPostForWatchParty, setSelectedPostForWatchParty] = useState<any>(null);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const { isAdmin } = useIsAdmin();
 
   useEffect(() => {
     // Set up auth listener
@@ -125,6 +127,7 @@ export default function Watch() {
         .in('type', ['video', 'music'])
         .eq('uploaded_from', 'create_page')
         .not('media_url', 'is', null)
+        .order('display_order', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (postsError) throw postsError;
@@ -192,6 +195,30 @@ export default function Watch() {
     if (error) throw error;
     
     // Reload posts to reflect changes
+    await loadPosts();
+  };
+
+  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
+    const currentIndex = filteredPosts.findIndex(p => p.id === postId);
+    if (currentIndex === -1) return;
+    
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= filteredPosts.length) return;
+
+    const currentPost = filteredPosts[currentIndex];
+    const targetPost = filteredPosts[targetIndex];
+
+    // Swap display_order values
+    await supabase
+      .from('posts')
+      .update({ display_order: targetPost.display_order })
+      .eq('id', currentPost.id);
+
+    await supabase
+      .from('posts')
+      .update({ display_order: currentPost.display_order })
+      .eq('id', targetPost.id);
+
     await loadPosts();
   };
 
@@ -475,7 +502,7 @@ export default function Watch() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filteredPosts.map((post) => {
+                  {filteredPosts.map((post, index) => {
                     // Use channel info if post is assigned to a channel, otherwise use author profile
                     const displayProfile = post.channel_id && profiles[`channel_${post.channel_id}`]
                       ? profiles[`channel_${post.channel_id}`]
@@ -484,14 +511,37 @@ export default function Watch() {
                     if (!displayProfile) return null;
                     
                     return (
-                      <VideoCard 
-                        key={post.id} 
-                        post={post} 
-                        profile={displayProfile}
-                        currentUser={user}
-                        onPostUpdated={handlePostUpdated}
-                        isChannel={!!post.channel_id}
-                      />
+                      <div key={post.id} className="relative">
+                        {isAdmin && (
+                          <div className="absolute -left-10 top-1/2 -translate-y-1/2 flex flex-col gap-1 z-10">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'up')}
+                              disabled={index === 0}
+                            >
+                              <ChevronUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'down')}
+                              disabled={index === filteredPosts.length - 1}
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                        <VideoCard 
+                          post={post} 
+                          profile={displayProfile}
+                          currentUser={user}
+                          onPostUpdated={handlePostUpdated}
+                          isChannel={!!post.channel_id}
+                        />
+                      </div>
                     );
                   })}
                 </div>
