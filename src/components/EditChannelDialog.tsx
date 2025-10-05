@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Check, ChevronsUpDown, Upload } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Check, ChevronsUpDown, Upload, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
   const [openGroupCombo, setOpenGroupCombo] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -139,6 +141,36 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
     }
   };
 
+  const handleDelete = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('channels')
+        .delete()
+        .eq('id', channel.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Channel deleted",
+        description: "Channel has been deleted successfully"
+      });
+
+      onChannelUpdated();
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error('Error deleting channel:', error);
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+      setShowDeleteDialog(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-card max-w-md">
@@ -213,8 +245,8 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
                         <CommandItem
                           key={group}
                           value={group}
-                          onSelect={(currentValue) => {
-                            setGroupName(currentValue);
+                          onSelect={() => {
+                            setGroupName(group);
                             setSearchValue('');
                             setOpenGroupCombo(false);
                           }}
@@ -278,11 +310,41 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Updating...' : 'Update Channel'}
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              type="button" 
+              variant="destructive" 
+              onClick={() => setShowDeleteDialog(true)}
+              disabled={loading}
+              className="flex-1"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+            <Button type="submit" className="flex-1" disabled={loading}>
+              {loading ? 'Updating...' : 'Update Channel'}
+            </Button>
+          </div>
         </form>
       </DialogContent>
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Channel</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this channel? This action cannot be undone.
+              All content associated with this channel will remain but will no longer be linked to it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete Channel
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
