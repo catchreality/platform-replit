@@ -85,13 +85,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   }, [post, open]);
 
   const loadChannels = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
     const { data, error } = await supabase
       .from('channels')
       .select('*')
-      .eq('user_id', user.id)
       .order('name');
     
     if (!error && data) {
