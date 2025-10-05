@@ -23,6 +23,7 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [groupName, setGroupName] = useState('');
+  const [searchValue, setSearchValue] = useState('');
   const [existingGroups, setExistingGroups] = useState<string[]>([]);
   const [openGroupCombo, setOpenGroupCombo] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -183,34 +184,50 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-full p-0">
-                <Command>
+                <Command shouldFilter={false}>
                   <CommandInput 
                     placeholder="Search or type new group..." 
-                    value={groupName}
-                    onValueChange={setGroupName}
+                    value={searchValue}
+                    onValueChange={setSearchValue}
                   />
                   <CommandEmpty>
-                    Press Enter to create "{groupName}"
+                    <div 
+                      className="px-2 py-1.5 text-sm cursor-pointer hover:bg-accent"
+                      onClick={() => {
+                        if (searchValue.trim()) {
+                          setGroupName(searchValue.trim());
+                          setSearchValue('');
+                          setOpenGroupCombo(false);
+                        }
+                      }}
+                    >
+                      Create "{searchValue}"
+                    </div>
                   </CommandEmpty>
                   <CommandGroup>
-                    {existingGroups.map((group) => (
-                      <CommandItem
-                        key={group}
-                        value={group}
-                        onSelect={(currentValue) => {
-                          setGroupName(currentValue);
-                          setOpenGroupCombo(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            groupName === group ? "opacity-100" : "opacity-0"
-                          )}
-                        />
-                        {group}
-                      </CommandItem>
-                    ))}
+                    {existingGroups
+                      .filter(group => 
+                        group.toLowerCase().includes(searchValue.toLowerCase())
+                      )
+                      .map((group) => (
+                        <CommandItem
+                          key={group}
+                          value={group}
+                          onSelect={(currentValue) => {
+                            setGroupName(currentValue);
+                            setSearchValue('');
+                            setOpenGroupCombo(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              groupName === group ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          {group}
+                        </CommandItem>
+                      ))}
                   </CommandGroup>
                 </Command>
               </PopoverContent>
