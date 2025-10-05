@@ -65,10 +65,26 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
 
       if (channelError) throw channelError;
 
-      toast({
-        title: "Channel created!",
-        description: "Profile has been converted to a channel successfully."
-      });
+      // Migrate all video and music posts to the new channel
+      const { error: postsError } = await supabase
+        .from('posts')
+        .update({ channel_id: channelData.id })
+        .eq('author_id', profile.user_id)
+        .in('content_type', ['video', 'music']);
+
+      if (postsError) {
+        console.error('Error migrating posts:', postsError);
+        toast({
+          title: "Warning",
+          description: "Channel created but some content may not have been migrated",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Channel created!",
+          description: "Profile converted to channel with all video and music content migrated."
+        });
+      }
 
       // Navigate to the new channel page
       navigate(`/channel/${channelData.id}`);
@@ -128,7 +144,7 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
 
       <div className="bg-muted/50 p-4 rounded-lg">
         <p className="text-sm text-muted-foreground">
-          This will create a new channel in the Watch section using this profile's information. 
+          This will create a new channel in the Watch section and migrate all video and music content from this profile to the channel. 
           The profile will remain active and separate from the channel.
         </p>
       </div>
