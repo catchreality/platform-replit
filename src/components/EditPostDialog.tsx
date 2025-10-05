@@ -198,8 +198,11 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
       
       // Upload new thumbnail if one was selected
       if (newThumbnail) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Not authenticated');
+        
         const fileExt = newThumbnail.name.split('.').pop();
-        const fileName = `${post.author_id}/thumbnail-${Date.now()}.${fileExt}`;
+        const fileName = `${user.id}/thumbnail-${Date.now()}.${fileExt}`;
         
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('thumbnails')

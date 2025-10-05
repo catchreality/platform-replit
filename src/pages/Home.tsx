@@ -227,26 +227,22 @@ export default function Home() {
     const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
     if (targetIndex < 0 || targetIndex >= posts.length) return;
 
-    // Create new ordering based on current order
-    const updates = posts.map((post, idx) => {
-      let newOrder;
-      if (idx === currentIndex) {
-        newOrder = targetIndex;
-      } else if (idx === targetIndex) {
-        newOrder = currentIndex;
-      } else {
-        newOrder = idx;
-      }
-      return { id: post.id, display_order: newOrder };
-    });
+    const currentPost = posts[currentIndex];
+    const targetPost = posts[targetIndex];
 
-    // Update all posts with new order
-    for (const update of updates) {
-      await supabase
-        .from('posts')
-        .update({ display_order: update.display_order })
-        .eq('id', update.id);
-    }
+    // Swap display_order values
+    const currentOrder = currentPost.display_order ?? currentIndex;
+    const targetOrder = targetPost.display_order ?? targetIndex;
+
+    await supabase
+      .from('posts')
+      .update({ display_order: targetOrder })
+      .eq('id', currentPost.id);
+
+    await supabase
+      .from('posts')
+      .update({ display_order: currentOrder })
+      .eq('id', targetPost.id);
 
     await loadPosts();
   };
