@@ -70,6 +70,7 @@ export default function Create() {
     ai_generated: false,
     allow_advertising: false,
     channel_id: null as string | null,
+    videoUrl: '',
     bankDetails: {
       account_holder_name: '',
       account_number: '',
@@ -147,26 +148,37 @@ export default function Create() {
 
   const handleUpload = async (type: 'video' | 'music') => {
     const file = selectedFiles[type];
-    if (!file) {
+    const videoUrl = type === 'video' ? formData.videoUrl : '';
+    
+    if (!file && !videoUrl) {
       toast({
-        title: "No file selected",
-        description: "Please select a file to upload",
+        title: "No file or URL provided",
+        description: "Please select a file to upload or enter a video URL",
         variant: "destructive"
       });
       return;
     }
 
     try {
-      const bucket = type === 'video' ? 'videos' : 'posts-media';
-      const allowedTypes = type === 'video' ? ['video/'] : ['audio/'];
-      const maxSize = type === 'video' ? 2000 : 200; // MB
+      let mediaUrl = '';
       
-      const result = await uploadFile(file, {
-        bucket,
-        folder: type,
-        allowedTypes,
-        maxSize
-      });
+      // Upload file if provided
+      if (file) {
+        const bucket = type === 'video' ? 'videos' : 'posts-media';
+        const allowedTypes = type === 'video' ? ['video/'] : ['audio/'];
+        const maxSize = type === 'video' ? 2000 : 200; // MB
+        
+        const result = await uploadFile(file, {
+          bucket,
+          folder: type,
+          allowedTypes,
+          maxSize
+        });
+        mediaUrl = result.url;
+      } else if (videoUrl) {
+        // Use provided URL
+        mediaUrl = videoUrl;
+      }
 
       // Upload thumbnail if available
       let thumbnailUrl = null;
@@ -214,12 +226,18 @@ export default function Create() {
       let mediaType = 'other';
       let contentType = 'video'; // default for Create page uploads
       
-      if (file.type.startsWith('video/')) {
+      if (file) {
+        if (file.type.startsWith('video/')) {
+          mediaType = 'video';
+          contentType = 'video';
+        } else if (file.type.startsWith('audio/')) {
+          mediaType = 'music';
+          contentType = 'music';
+        }
+      } else if (videoUrl) {
+        // Assume video if URL is provided
         mediaType = 'video';
         contentType = 'video';
-      } else if (file.type.startsWith('audio/')) {
-        mediaType = 'music';
-        contentType = 'music';
       }
 
       const { error } = await supabase
@@ -229,7 +247,7 @@ export default function Create() {
           type: mediaType,
           title: formData.title,
           body: formData.description,
-          media_url: result.url,
+          media_url: mediaUrl,
           thumbnail_url: thumbnailUrl,
           category: formData.categories.join(', '),
           tags: tagsArray,
@@ -287,6 +305,7 @@ export default function Create() {
         ai_generated: false,
         allow_advertising: false,
         channel_id: null,
+        videoUrl: '',
         bankDetails: {
           account_holder_name: '',
           account_number: '',
@@ -364,58 +383,84 @@ export default function Create() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* File Upload */}
-              <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
-                {selectedFiles.video ? (
-                  <div className="relative">
-                    {filePreviews.video && (
-                      <video 
-                        src={filePreviews.video} 
-                        className="max-h-48 mx-auto rounded-lg mb-4" 
-                        controls
-                      />
-                    )}
-                    <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
-                      <span className="text-sm font-medium">{selectedFiles.video.name}</span>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => removeFile('video')}
+              {/* File Upload or URL */}
+              <Tabs defaultValue="file" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                  <TabsTrigger value="file">Upload File</TabsTrigger>
+                  <TabsTrigger value="url">Video URL</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="file">
+                  <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
+                    {selectedFiles.video ? (
+                      <div className="relative">
+                        {filePreviews.video && (
+                          <video 
+                            src={filePreviews.video} 
+                            className="max-h-48 mx-auto rounded-lg mb-4" 
+                            controls
+                          />
+                        )}
+                        <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
+                          <span className="text-sm font-medium">{selectedFiles.video.name}</span>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => removeFile('video')}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div 
+                        className="cursor-pointer group"
+                        onClick={() => document.getElementById('video-file-input')?.click()}
                       >
-                        <X className="h-4 w-4" />
-                      </Button>
+                        <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
+                        <p className="text-muted-foreground mb-4">or click to browse files</p>
+                        <Button className="bg-gradient-orb" type="button">
+                          Choose File
+                        </Button>
+                        <input
+                          id="video-file-input"
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleFileSelect('video', file);
+                            }
+                          }}
+                        />
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Supported formats: MP4, MOV, AVI • Max size: 2GB
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="url">
+                  <div className="border-2 border-dashed border-border rounded-2xl p-8">
+                    <div className="space-y-4">
+                      <Label htmlFor="video-url">Video URL</Label>
+                      <Input
+                        id="video-url"
+                        placeholder="https://example.com/video.mp4"
+                        value={formData.videoUrl || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, videoUrl: e.target.value }))}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Enter a direct URL to a video file
+                      </p>
                     </div>
                   </div>
-                ) : (
-                  <div 
-                    className="cursor-pointer group"
-                    onClick={() => document.getElementById('video-file-input')?.click()}
-                  >
-                    <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
-                    <p className="text-muted-foreground mb-4">or click to browse files</p>
-                    <Button className="bg-gradient-orb" type="button">
-                      Choose File
-                    </Button>
-                    <input
-                      id="video-file-input"
-                      type="file"
-                      accept="video/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleFileSelect('video', file);
-                        }
-                      }}
-                    />
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Supported formats: MP4, MOV, AVI • Max size: 2GB
-                    </p>
-                  </div>
-                )}
-              </div>
+                </TabsContent>
+              </Tabs>
 
               {/* Video Thumbnail Options */}
               {selectedFiles.video && (

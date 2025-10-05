@@ -85,11 +85,11 @@ const Channel = () => {
 
     setChannel(data);
     
-    // Fetch group ID from group name
+    // Fetch group ID from group_name (which is actually the group's name)
     if (data?.group_name) {
       const { data: groupData } = await supabase
         .from("channel_groups")
-        .select("id")
+        .select("id, name")
         .eq("name", data.group_name)
         .maybeSingle();
       
@@ -193,7 +193,7 @@ const Channel = () => {
       )}
 
       {/* Channel Info */}
-      <div className="container mx-auto px-4 -mt-12 relative z-10">
+      <div className="container mx-auto px-4 -mt-16 relative z-10">
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 mb-6">
           <Avatar className="h-32 w-32 border-4 border-background">
             <AvatarImage src={channel.avatar_url || undefined} />
@@ -201,7 +201,7 @@ const Channel = () => {
               {channel.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="text-center sm:text-left flex-1 mt-6">
+          <div className="text-center sm:text-left flex-1 mt-16">
             <h1 className="text-3xl font-bold">{channel.name}</h1>
             <div className="flex items-center justify-center sm:justify-start gap-2">
               {groupId ? (
