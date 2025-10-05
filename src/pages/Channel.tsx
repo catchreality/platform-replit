@@ -143,7 +143,13 @@ const Channel = () => {
     if (channel && currentUser) {
       checkIsChannelAdmin();
     }
-  }, [channel, currentUser]);
+  }, [channel, currentUser, collaborators]);
+
+  useEffect(() => {
+    if (channel && currentUser && (currentUser.id === channel.user_id || isChannelAdmin)) {
+      loadAllProfiles();
+    }
+  }, [channel, currentUser, isChannelAdmin]);
 
   const loadChannel = async () => {
     const { data, error } = await supabase
@@ -742,53 +748,54 @@ const Channel = () => {
                 <Card>
                   <CardContent className="p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xl font-bold">Collaborators</h3>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => {
-                          loadAllProfiles();
-                        }}
-                      >
-                        <UserPlus className="h-4 w-4 mr-2" />
-                        Add Collaborator
-                      </Button>
+                      <h3 className="text-xl font-bold">Channel Admins</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Admins can edit channel settings, access this admin tab, and create posts
+                      </p>
                     </div>
-                    
-                    {allProfiles.length > 0 && (
-                      <div className="space-y-2">
-                        <Label>Select User to Add</Label>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {allProfiles
-                            .filter(p => 
-                              p.user_id !== channel?.user_id && 
-                              !collaborators.some(c => c.user_id === p.user_id)
-                            )
-                            .map((profile) => (
-                              <Button
-                                key={profile.user_id}
-                                variant="outline"
-                                size="sm"
-                                className="justify-start"
-                                onClick={() => handleAddCollaborator(profile.user_id)}
-                              >
-                                <Avatar className="h-6 w-6 mr-2">
-                                  <AvatarImage src={profile.avatar_url || undefined} />
-                                  <AvatarFallback className="text-xs">
-                                    {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                                {profile.display_name || profile.handle}
-                              </Button>
-                            ))}
-                        </div>
-                      </div>
-                    )}
 
                     <div className="space-y-2">
-                      <Label>Current Collaborators</Label>
+                      <Label>Add Admin</Label>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Select users to grant admin access to this channel
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                        {allProfiles
+                          .filter(p => 
+                            p.user_id !== channel?.user_id && 
+                            !collaborators.some(c => c.user_id === p.user_id)
+                          )
+                          .map((profile) => (
+                            <Button
+                              key={profile.user_id}
+                              variant="outline"
+                              size="sm"
+                              className="justify-start h-auto py-2"
+                              onClick={() => handleAddCollaborator(profile.user_id)}
+                            >
+                              <Avatar className="h-6 w-6 mr-2">
+                                <AvatarImage src={profile.avatar_url || undefined} />
+                                <AvatarFallback className="text-xs">
+                                  {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="text-left">
+                                <p className="text-sm font-medium">
+                                  {profile.display_name || profile.handle}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  @{profile.handle}
+                                </p>
+                              </div>
+                            </Button>
+                          ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Current Admins</Label>
                       {collaborators.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No collaborators yet</p>
+                        <p className="text-sm text-muted-foreground">No additional admins yet. You are the only admin.</p>
                       ) : (
                         <div className="space-y-2">
                           {collaborators.map((collab) => (
