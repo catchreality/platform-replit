@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface ConvertToChannelFormProps {
   profile: any;
@@ -18,11 +19,13 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
   const [groupName, setGroupName] = useState('');
   const [groups, setGroups] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [migrateContent, setMigrateContent] = useState(true);
+  const [keepProfile, setKeepProfile] = useState(true);
   const { toast } = useToast();
   const navigate = useNavigate();
 
   // Load available groups
-  useState(() => {
+  useEffect(() => {
     const loadGroups = async () => {
       const { data, error } = await supabase
         .from('channel_groups')
@@ -34,7 +37,7 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
       }
     };
     loadGroups();
-  });
+  }, []);
 
   const handleConvert = async () => {
     if (!channelName.trim() || !groupName.trim()) {
@@ -65,26 +68,30 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
 
       if (channelError) throw channelError;
 
-      // Migrate all video and music posts to the new channel
-      const { error: postsError } = await supabase
-        .from('posts')
-        .update({ channel_id: channelData.id })
-        .eq('author_id', profile.user_id)
-        .in('content_type', ['video', 'music']);
+      // Migrate content if option is selected
+      if (migrateContent) {
+        const { error: postsError } = await supabase
+          .from('posts')
+          .update({ channel_id: channelData.id })
+          .eq('author_id', profile.user_id)
+          .in('content_type', ['video', 'music']);
 
-      if (postsError) {
-        console.error('Error migrating posts:', postsError);
-        toast({
-          title: "Warning",
-          description: "Channel created but some content may not have been migrated",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Channel created!",
-          description: "Profile converted to channel with all video and music content migrated."
-        });
+        if (postsError) {
+          console.error('Error migrating posts:', postsError);
+          toast({
+            title: "Warning",
+            description: "Channel created but some content may not have been migrated",
+            variant: "destructive",
+          });
+        }
       }
+
+      toast({
+        title: "Channel created!",
+        description: migrateContent 
+          ? "Channel created with video and music content migrated." 
+          : "Channel created successfully."
+      });
 
       // Navigate to the new channel page
       navigate(`/channel/${channelData.id}`);
@@ -142,10 +149,35 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
         />
       </div>
 
+      <div className="space-y-3">
+        <div className="flex items-center space-x-2">
+          <Checkbox 
+            id="migrateContent" 
+            checked={migrateContent}
+            onCheckedChange={(checked) => setMigrateContent(checked as boolean)}
+          />
+          <Label htmlFor="migrateContent" className="cursor-pointer">
+            Migrate content to channel (copy all video and music posts)
+          </Label>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Checkbox 
+            id="keepProfile" 
+            checked={keepProfile}
+            onCheckedChange={(checked) => setKeepProfile(checked as boolean)}
+          />
+          <Label htmlFor="keepProfile" className="cursor-pointer">
+            Keep user profile (profile remains active alongside the channel)
+          </Label>
+        </div>
+      </div>
+
       <div className="bg-muted/50 p-4 rounded-lg">
         <p className="text-sm text-muted-foreground">
-          This will create a new channel in the Watch section and migrate all video and music content from this profile to the channel. 
-          The profile will remain active and separate from the channel.
+          This will create a new channel in the Watch section. 
+          {migrateContent && " All video and music content will be copied to the channel."}
+          {keepProfile ? " The profile will remain active." : " The profile functionality will be preserved."}
         </p>
       </div>
 

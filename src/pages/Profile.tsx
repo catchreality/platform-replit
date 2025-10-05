@@ -894,7 +894,7 @@ export default function Profile() {
           {user && profile && user.id === profile.user_id && (
             <TabsTrigger value="messages">Messages</TabsTrigger>
           )}
-          <TabsTrigger value="channel">Channel</TabsTrigger>
+          <TabsTrigger value="channel">Content</TabsTrigger>
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
