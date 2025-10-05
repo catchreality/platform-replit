@@ -115,7 +115,7 @@ export default function Home() {
 
   useEffect(() => {
     loadPosts();
-  }, [sortBy]);
+  }, [sortBy, activeTab, user]);
 
   const loadPosts = async () => {
     try {
@@ -123,8 +123,53 @@ export default function Home() {
       
       let query = supabase
         .from('posts')
-        .select('*')
-        .eq('visibility', 'public');
+        .select('*');
+
+      // Apply tab-specific filtering
+      if (activeTab === 'for-you') {
+        query = query.eq('visibility', 'public');
+      } else if (activeTab === 'following' && user) {
+        // Get users that current user follows
+        const { data: followingData } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', user.id);
+        
+        const followingIds = followingData?.map(f => f.following_id) || [];
+        
+        if (followingIds.length > 0) {
+          query = query.in('author_id', followingIds);
+        } else {
+          // No following, return empty
+          setPosts([]);
+          setProfiles({});
+          setLoading(false);
+          return;
+        }
+      } else if (activeTab === 'connections' && user) {
+        // Get users that current user has mutual connections with
+        const { data: connectionsData } = await supabase
+          .from('connections')
+          .select('requester_id, recipient_id')
+          .eq('status', 'accepted')
+          .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`);
+        
+        const connectionIds = connectionsData?.map(c => 
+          c.requester_id === user.id ? c.recipient_id : c.requester_id
+        ) || [];
+        
+        if (connectionIds.length > 0) {
+          query = query.in('author_id', connectionIds);
+        } else {
+          // No connections, return empty
+          setPosts([]);
+          setProfiles({});
+          setLoading(false);
+          return;
+        }
+      } else {
+        query = query.eq('visibility', 'public');
+      }
 
       // Apply sorting
       switch (sortBy) {
@@ -426,21 +471,137 @@ export default function Home() {
           </TabsContent>
 
           <TabsContent value="following" className="space-y-6">
-            <Card className="glass-card text-center py-12">
-              <CardContent>
-                <p className="text-muted-foreground">Following feed will show posts from users you follow</p>
-                <p className="text-sm text-muted-foreground mt-2">Connect with users to see their content here</p>
-              </CardContent>
-            </Card>
+            {!user ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground mb-4">Sign in to see posts from users you follow</p>
+                  <Link to="/auth">
+                    <Button className="bg-gradient-orb">
+                      Sign In
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : loading ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Loading posts...</p>
+              </div>
+            ) : posts.length === 0 ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground">No posts from users you follow yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Follow users to see their content here</p>
+                </CardContent>
+              </Card>
+            ) : (
+              posts.map((post) => {
+                const profile = profiles[post.author_id];
+                if (!profile) return null;
+
+                return (
+                  <Card key={post.id} className="glass-card glow-hover">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center space-x-3">
+                          <Link to={`/profile/${profile.handle}`}>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                              <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                              <AvatarFallback>
+                                {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <Link to={`/profile/${profile.handle}`} className="hover:underline">
+                                <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
+                              </Link>
+                              {profile.is_verified && (
+                                <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              @{profile.handle} • {new Date(post.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {post.body && <p className="text-foreground mb-4">{post.body}</p>}
+                      <PostActions post={post} user={user} />
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
           </TabsContent>
 
           <TabsContent value="connections" className="space-y-6">
-            <Card className="glass-card text-center py-12">
-              <CardContent>
-                <p className="text-muted-foreground">Connections feed shows posts from your mutual connections</p>
-                <p className="text-sm text-muted-foreground mt-2">Build your network to see more content</p>
-              </CardContent>
-            </Card>
+            {!user ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground mb-4">Sign in to see posts from your connections</p>
+                  <Link to="/auth">
+                    <Button className="bg-gradient-orb">
+                      Sign In
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : loading ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Loading posts...</p>
+              </div>
+            ) : posts.length === 0 ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground">No posts from your connections yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Build your network to see more content</p>
+                </CardContent>
+              </Card>
+            ) : (
+              posts.map((post) => {
+                const profile = profiles[post.author_id];
+                if (!profile) return null;
+
+                return (
+                  <Card key={post.id} className="glass-card glow-hover">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center space-x-3">
+                          <Link to={`/profile/${profile.handle}`}>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                              <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                              <AvatarFallback>
+                                {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <Link to={`/profile/${profile.handle}`} className="hover:underline">
+                                <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
+                              </Link>
+                              {profile.is_verified && (
+                                <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              @{profile.handle} • {new Date(post.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {post.body && <p className="text-foreground mb-4">{post.body}</p>}
+                      <PostActions post={post} user={user} />
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
           </TabsContent>
         </Tabs>
       </div>

@@ -26,6 +26,7 @@ import Messages from '@/components/Messages';
 import FollowButton from '@/components/FollowButton';
 import ConnectionButton from '@/components/ConnectionButton';
 import ContentViewer from '@/components/ContentViewer';
+import ConvertToChannelForm from '@/components/ConvertToChannelForm';
 
 // Mock user data
 const user = {
@@ -830,7 +831,7 @@ export default function Profile() {
             
             {/* Create Post Button - only show for profile owner */}
             {user && profile && user.id === profile.user_id && (
-              <div className="pt-4">
+              <div className="pt-4 space-y-2">
                 <Button 
                   onClick={() => setIsCreatePostOpen(true)} 
                   className="w-full bg-gradient-orb"
@@ -838,6 +839,24 @@ export default function Profile() {
                   <Plus className="h-4 w-4 mr-2" />
                   Create New Post
                 </Button>
+                
+                {/* Admin-only Convert to Channel button */}
+                {isAdmin && (
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" className="w-full glass-card border-border/50">
+                        <Video className="h-4 w-4 mr-2" />
+                        Convert to Channel
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="glass-card">
+                      <DialogHeader>
+                        <DialogTitle>Convert Profile to Channel</DialogTitle>
+                      </DialogHeader>
+                      <ConvertToChannelForm profile={profile} />
+                    </DialogContent>
+                  </Dialog>
+                )}
               </div>
             )}
           </div>
