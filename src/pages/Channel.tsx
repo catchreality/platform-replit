@@ -90,6 +90,7 @@ interface Profile {
   handle: string;
   display_name: string | null;
   avatar_url: string | null;
+  email: string | null;
 }
 
 interface Collaborator {
@@ -122,6 +123,7 @@ const Channel = () => {
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isChannelAdmin, setIsChannelAdmin] = useState(false);
   const [creatingPost, setCreatingPost] = useState(false);
+  const [adminSearchQuery, setAdminSearchQuery] = useState("");
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -215,13 +217,22 @@ const Channel = () => {
   const loadAllProfiles = async () => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("user_id, handle, display_name, avatar_url")
+      .select("user_id, handle, display_name, avatar_url, email")
       .order("display_name");
 
     if (!error && data) {
       setAllProfiles(data);
     }
   };
+
+  const filteredProfiles = allProfiles.filter(profile => {
+    const searchLower = adminSearchQuery.toLowerCase();
+    return (
+      profile.handle.toLowerCase().includes(searchLower) ||
+      (profile.display_name || "").toLowerCase().includes(searchLower) ||
+      (profile.email || "").toLowerCase().includes(searchLower)
+    );
+  });
 
   const handleAddCollaborator = async (userId: string) => {
     if (!channelId) return;
@@ -747,55 +758,82 @@ const Channel = () => {
               {currentUser?.id === channel?.user_id && (
                 <Card>
                   <CardContent className="p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xl font-bold">Channel Admins</h3>
+                    <div>
+                      <h3 className="text-xl font-bold mb-2">Channel Admins</h3>
                       <p className="text-sm text-muted-foreground">
-                        Admins can edit channel settings, access this admin tab, and create posts
+                        Channel admins can edit channel settings, access this admin tab, and create posts on the feed.
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1 italic">
+                        Note: Master admin (Ian Burke) has universal access across the entire platform.
                       </p>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Add Admin</Label>
-                      <p className="text-xs text-muted-foreground mb-2">
-                        Select users to grant admin access to this channel
-                      </p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
-                        {allProfiles
-                          .filter(p => 
+                    <div className="space-y-3">
+                      <div>
+                        <Label>Add Channel Admin</Label>
+                        <p className="text-xs text-muted-foreground mb-2">
+                          Search by handle or email to find users
+                        </p>
+                      </div>
+                      
+                      <Input
+                        type="text"
+                        placeholder="Search by handle or email..."
+                        value={adminSearchQuery}
+                        onChange={(e) => setAdminSearchQuery(e.target.value)}
+                        className="w-full"
+                      />
+
+                      {adminSearchQuery && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto border rounded-lg p-2">
+                          {filteredProfiles
+                            .filter(p => 
+                              p.user_id !== channel?.user_id && 
+                              !collaborators.some(c => c.user_id === p.user_id)
+                            )
+                            .map((profile) => (
+                              <Button
+                                key={profile.user_id}
+                                variant="outline"
+                                size="sm"
+                                className="justify-start h-auto py-2"
+                                onClick={() => {
+                                  handleAddCollaborator(profile.user_id);
+                                  setAdminSearchQuery("");
+                                }}
+                              >
+                                <Avatar className="h-6 w-6 mr-2">
+                                  <AvatarImage src={profile.avatar_url || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="text-left">
+                                  <p className="text-sm font-medium">
+                                    {profile.display_name || profile.handle}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    @{profile.handle}
+                                  </p>
+                                </div>
+                              </Button>
+                            ))}
+                          {filteredProfiles.filter(p => 
                             p.user_id !== channel?.user_id && 
                             !collaborators.some(c => c.user_id === p.user_id)
-                          )
-                          .map((profile) => (
-                            <Button
-                              key={profile.user_id}
-                              variant="outline"
-                              size="sm"
-                              className="justify-start h-auto py-2"
-                              onClick={() => handleAddCollaborator(profile.user_id)}
-                            >
-                              <Avatar className="h-6 w-6 mr-2">
-                                <AvatarImage src={profile.avatar_url || undefined} />
-                                <AvatarFallback className="text-xs">
-                                  {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="text-left">
-                                <p className="text-sm font-medium">
-                                  {profile.display_name || profile.handle}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  @{profile.handle}
-                                </p>
-                              </div>
-                            </Button>
-                          ))}
-                      </div>
+                          ).length === 0 && (
+                            <p className="text-sm text-muted-foreground col-span-2 text-center py-4">
+                              No users found matching "{adminSearchQuery}"
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Current Admins</Label>
+                      <Label>Current Channel Admins</Label>
                       {collaborators.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No additional admins yet. You are the only admin.</p>
+                        <p className="text-sm text-muted-foreground">No additional admins yet. You are the only channel admin.</p>
                       ) : (
                         <div className="space-y-2">
                           {collaborators.map((collab) => (
@@ -822,6 +860,7 @@ const Channel = () => {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => handleRemoveCollaborator(collab.id)}
+                                    title="Remove admin access"
                                   >
                                     <X className="h-4 w-4" />
                                   </Button>
