@@ -47,15 +47,27 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
   }, [channel, open]);
 
   const loadExistingGroups = async () => {
-    const { data, error } = await supabase
-      .from('channel_groups')
-      .select('name')
-      .order('name');
+    // Fetch from both channel_groups and channels tables to get all unique group names
+    const [groupsResult, channelsResult] = await Promise.all([
+      supabase.from('channel_groups').select('name').order('name'),
+      supabase.from('channels').select('group_name').order('group_name')
+    ]);
     
-    if (!error && data) {
-      const groupNames = data.map(g => g.name);
-      setExistingGroups(groupNames);
+    const groupNames = new Set<string>();
+    
+    // Add groups from channel_groups table
+    if (!groupsResult.error && groupsResult.data) {
+      groupsResult.data.forEach(g => groupNames.add(g.name));
     }
+    
+    // Add unique group names from channels table
+    if (!channelsResult.error && channelsResult.data) {
+      channelsResult.data.forEach(c => {
+        if (c.group_name) groupNames.add(c.group_name);
+      });
+    }
+    
+    setExistingGroups(Array.from(groupNames).sort());
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
