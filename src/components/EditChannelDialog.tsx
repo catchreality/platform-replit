@@ -45,12 +45,13 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
 
   const loadExistingGroups = async () => {
     const { data, error } = await supabase
-      .from('channels')
-      .select('group_name');
+      .from('channel_groups')
+      .select('name')
+      .order('name');
     
     if (!error && data) {
-      const uniqueGroups = [...new Set(data.map(c => c.group_name))];
-      setExistingGroups(uniqueGroups);
+      const groupNames = data.map(g => g.name);
+      setExistingGroups(groupNames);
     }
   };
 
