@@ -5,7 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X } from "lucide-react";
+import Video360Viewer from "@/components/Video360Viewer";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
@@ -53,6 +54,7 @@ const Channel = () => {
   const [followers, setFollowers] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<Profile[]>([]);
   const [editingChannel, setEditingChannel] = useState(false);
+  const [selectedVideo, setSelectedVideo] = useState<Post | null>(null);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -264,7 +266,7 @@ const Channel = () => {
                         <CardContent className="p-0">
                           <div 
                             className="relative cursor-pointer group"
-                            onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
+                            onClick={() => setSelectedVideo(post)}
                           >
                             {post.thumbnail_url ? (
                               <img
@@ -343,7 +345,7 @@ const Channel = () => {
                         <CardContent className="p-0">
                           <div 
                             className="relative cursor-pointer group"
-                            onClick={() => window.open(`/watch?video=${post.id}`, '_blank')}
+                            onClick={() => setSelectedVideo(post)}
                           >
                             {post.thumbnail_url ? (
                               <img
@@ -446,6 +448,39 @@ const Channel = () => {
           loadPosts();
         }}
       />
+
+      {/* Video Player */}
+      {selectedVideo && selectedVideo.is_360 && (
+        <Video360Viewer
+          isOpen={true}
+          onClose={() => setSelectedVideo(null)}
+          videoUrl={selectedVideo.media_url || ''}
+          title={selectedVideo.title || ''}
+        />
+      )}
+      
+      {selectedVideo && !selectedVideo.is_360 && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+          <div className="relative w-full max-w-6xl">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute -top-12 right-0 text-white hover:bg-white/10"
+              onClick={() => setSelectedVideo(null)}
+            >
+              <X className="h-6 w-6" />
+            </Button>
+            <video
+              src={selectedVideo.media_url || ''}
+              controls
+              autoPlay
+              className="w-full rounded-lg"
+            >
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -205,19 +205,26 @@ export default function Watch() {
     const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
     if (targetIndex < 0 || targetIndex >= filteredPosts.length) return;
 
-    const currentPost = filteredPosts[currentIndex];
-    const targetPost = filteredPosts[targetIndex];
+    // Create new ordering based on current filtered order
+    const updates = filteredPosts.map((post, idx) => {
+      let newOrder;
+      if (idx === currentIndex) {
+        newOrder = targetIndex;
+      } else if (idx === targetIndex) {
+        newOrder = currentIndex;
+      } else {
+        newOrder = idx;
+      }
+      return { id: post.id, display_order: newOrder };
+    });
 
-    // Swap display_order values
-    await supabase
-      .from('posts')
-      .update({ display_order: targetPost.display_order })
-      .eq('id', currentPost.id);
-
-    await supabase
-      .from('posts')
-      .update({ display_order: currentPost.display_order })
-      .eq('id', targetPost.id);
+    // Update all posts with new order
+    for (const update of updates) {
+      await supabase
+        .from('posts')
+        .update({ display_order: update.display_order })
+        .eq('id', update.id);
+    }
 
     await loadPosts();
   };
