@@ -914,7 +914,7 @@ export default function Create() {
                 <Button 
                   className="bg-gradient-orb" 
                   onClick={() => handleUpload('video')}
-                  disabled={!selectedFiles.video || uploading}
+                  disabled={(!selectedFiles.video && !formData.videoUrl) || uploading}
                 >
                   {uploading ? 'Uploading...' : 'Upload Video'}
                 </Button>

@@ -53,7 +53,6 @@ const Channel = () => {
   const [followers, setFollowers] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<Profile[]>([]);
   const [editingChannel, setEditingChannel] = useState(false);
-  const [groupId, setGroupId] = useState<string | null>(null);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -84,19 +83,6 @@ const Channel = () => {
     }
 
     setChannel(data);
-    
-    // Fetch group ID from group_name (which is actually the group's name)
-    if (data?.group_name) {
-      const { data: groupData } = await supabase
-        .from("channel_groups")
-        .select("id, name")
-        .eq("name", data.group_name)
-        .maybeSingle();
-      
-      if (groupData) {
-        setGroupId(groupData.id);
-      }
-    }
   };
 
   const loadPosts = async () => {
@@ -204,16 +190,12 @@ const Channel = () => {
           <div className="text-center sm:text-left flex-1 mt-16">
             <h1 className="text-3xl font-bold">{channel.name}</h1>
             <div className="flex items-center justify-center sm:justify-start gap-2">
-              {groupId ? (
-                <Link to={`/group/${groupId}`}>
-                  <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary p-0">
-                    <FolderOpen className="h-4 w-4 mr-1" />
-                    {channel.group_name}
-                  </Button>
-                </Link>
-              ) : (
-                <p className="text-muted-foreground">{channel.group_name}</p>
-              )}
+              <Link to={`/group/${encodeURIComponent(channel.group_name)}`}>
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary p-0">
+                  <FolderOpen className="h-4 w-4 mr-1" />
+                  {channel.group_name}
+                </Button>
+              </Link>
             </div>
             {channel.description && (
               <p className="mt-2 text-sm">{channel.description}</p>
