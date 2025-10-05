@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus } from "lucide-react";
+import CreatePostDialog from "@/components/CreatePostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
@@ -91,6 +92,12 @@ interface Profile {
   avatar_url: string | null;
 }
 
+interface Collaborator {
+  id: string;
+  user_id: string;
+  profiles: Profile;
+}
+
 const Channel = () => {
   const { channelId } = useParams<{ channelId: string }>();
   const navigate = useNavigate();
@@ -111,6 +118,10 @@ const Channel = () => {
     allow_user_posts: false,
     allow_user_uploads: false,
   });
+  const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
+  const [isChannelAdmin, setIsChannelAdmin] = useState(false);
+  const [creatingPost, setCreatingPost] = useState(false);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -124,8 +135,15 @@ const Channel = () => {
     if (channelId) {
       loadChannel();
       loadPosts();
+      loadCollaborators();
     }
   }, [channelId]);
+
+  useEffect(() => {
+    if (channel && currentUser) {
+      checkIsChannelAdmin();
+    }
+  }, [channel, currentUser]);
 
   const loadChannel = async () => {
     const { data, error } = await supabase
@@ -166,6 +184,70 @@ const Channel = () => {
 
     setPosts(data || []);
     setLoading(false);
+  };
+
+  const loadCollaborators = async () => {
+    const { data, error } = await supabase
+      .from("channel_collaborators")
+      .select("id, user_id, profiles!channel_collaborators_user_id_fkey(user_id, handle, display_name, avatar_url)")
+      .eq("channel_id", channelId);
+
+    if (!error && data) {
+      setCollaborators(data as any);
+    }
+  };
+
+  const checkIsChannelAdmin = async () => {
+    if (!currentUser || !channelId) return;
+    
+    const isOwner = channel?.user_id === currentUser.id;
+    const isCollaborator = collaborators.some(c => c.user_id === currentUser.id);
+    
+    setIsChannelAdmin(isOwner || isCollaborator || isAdmin);
+  };
+
+  const loadAllProfiles = async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("user_id, handle, display_name, avatar_url")
+      .order("display_name");
+
+    if (!error && data) {
+      setAllProfiles(data);
+    }
+  };
+
+  const handleAddCollaborator = async (userId: string) => {
+    if (!channelId) return;
+
+    const { error } = await supabase
+      .from("channel_collaborators")
+      .insert({ channel_id: channelId, user_id: userId });
+
+    if (error) {
+      console.error("Error adding collaborator:", error);
+      toast.error("Failed to add collaborator");
+      return;
+    }
+
+    toast.success("Collaborator added successfully");
+    loadCollaborators();
+  };
+
+  const handleRemoveCollaborator = async (collaboratorId: string) => {
+    const { error } = await supabase
+      .from("channel_collaborators")
+      .delete()
+      .eq("id", collaboratorId);
+
+    if (error) {
+      console.error("Error removing collaborator:", error);
+      toast.error("Failed to remove collaborator");
+      return;
+    }
+
+    toast.success("Collaborator removed successfully");
+    loadCollaborators();
   };
 
   const loadFollowers = async (userId: string) => {
@@ -246,7 +328,7 @@ const Channel = () => {
   const musicPosts = posts.filter(post => post.type === 'music');
   const immersivePosts = posts.filter(post => post.is_360);
 
-  const canEditChannel = currentUser && (currentUser.id === channel?.user_id || isAdmin);
+  const canEditChannel = currentUser && isChannelAdmin;
 
   return (
     <div className="min-h-screen pb-20">
@@ -333,6 +415,13 @@ const Channel = () => {
           </TabsList>
 
           <TabsContent value="feed" className="space-y-4 mt-6">
+            {isChannelAdmin && (
+              <Button onClick={() => setCreatingPost(true)} className="w-full">
+                <UserPlus className="h-4 w-4 mr-2" />
+                Create Post
+              </Button>
+            )}
+            
             {posts.length === 0 ? (
               <Card>
                 <CardContent className="p-8 text-center text-muted-foreground">
@@ -562,91 +651,184 @@ const Channel = () => {
           </TabsContent>
 
           <TabsContent value="admin" className="mt-6">
-            <Card>
-              <CardContent className="p-6 space-y-6">
-                <h2 className="text-2xl font-bold mb-4">Channel Settings</h2>
-                
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="subscription-fee">Channel Subscription Fee (in cents)</Label>
-                    <Input
-                      id="subscription-fee"
-                      type="number"
-                      min="0"
-                      value={channelSettings.subscription_fee_cents}
-                      onChange={(e) => setChannelSettings({
-                        ...channelSettings,
-                        subscription_fee_cents: parseInt(e.target.value) || 0
-                      })}
-                      placeholder="0"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Enter amount in cents (e.g., 500 = $5.00)
-                    </p>
-                  </div>
+            <div className="space-y-4">
+              <Card>
+                <CardContent className="p-6 space-y-6">
+                  <h2 className="text-2xl font-bold mb-4">Channel Settings</h2>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="subscription-fee">Channel Subscription Fee (in cents)</Label>
+                      <Input
+                        id="subscription-fee"
+                        type="number"
+                        min="0"
+                        value={channelSettings.subscription_fee_cents}
+                        onChange={(e) => setChannelSettings({
+                          ...channelSettings,
+                          subscription_fee_cents: parseInt(e.target.value) || 0
+                        })}
+                        placeholder="0"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Enter amount in cents (e.g., 500 = $5.00)
+                      </p>
+                    </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="allow-advertising"
-                      checked={channelSettings.allow_advertising}
-                      onCheckedChange={(checked) => setChannelSettings({
-                        ...channelSettings,
-                        allow_advertising: checked as boolean
-                      })}
-                    />
-                    <Label htmlFor="allow-advertising" className="cursor-pointer">
-                      Allow advertising on the feed
-                    </Label>
-                  </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="allow-advertising"
+                        checked={channelSettings.allow_advertising}
+                        onCheckedChange={(checked) => setChannelSettings({
+                          ...channelSettings,
+                          allow_advertising: checked as boolean
+                        })}
+                      />
+                      <Label htmlFor="allow-advertising" className="cursor-pointer">
+                        Allow advertising on the feed
+                      </Label>
+                    </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="allow-interactions"
-                      checked={channelSettings.allow_feed_interactions}
-                      onCheckedChange={(checked) => setChannelSettings({
-                        ...channelSettings,
-                        allow_feed_interactions: checked as boolean
-                      })}
-                    />
-                    <Label htmlFor="allow-interactions" className="cursor-pointer">
-                      Allow users to comment, like and share posts on the feed
-                    </Label>
-                  </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="allow-interactions"
+                        checked={channelSettings.allow_feed_interactions}
+                        onCheckedChange={(checked) => setChannelSettings({
+                          ...channelSettings,
+                          allow_feed_interactions: checked as boolean
+                        })}
+                      />
+                      <Label htmlFor="allow-interactions" className="cursor-pointer">
+                        Allow users to comment, like and share posts on the feed
+                      </Label>
+                    </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="allow-posts"
-                      checked={channelSettings.allow_user_posts}
-                      onCheckedChange={(checked) => setChannelSettings({
-                        ...channelSettings,
-                        allow_user_posts: checked as boolean
-                      })}
-                    />
-                    <Label htmlFor="allow-posts" className="cursor-pointer">
-                      Allow users to post on the feed
-                    </Label>
-                  </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="allow-posts"
+                        checked={channelSettings.allow_user_posts}
+                        onCheckedChange={(checked) => setChannelSettings({
+                          ...channelSettings,
+                          allow_user_posts: checked as boolean
+                        })}
+                      />
+                      <Label htmlFor="allow-posts" className="cursor-pointer">
+                        Allow users to post on the feed
+                      </Label>
+                    </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="allow-uploads"
-                      checked={channelSettings.allow_user_uploads}
-                      onCheckedChange={(checked) => setChannelSettings({
-                        ...channelSettings,
-                        allow_user_uploads: checked as boolean
-                      })}
-                    />
-                    <Label htmlFor="allow-uploads" className="cursor-pointer">
-                      Allow users to upload content onto the feed
-                    </Label>
-                  </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="allow-uploads"
+                        checked={channelSettings.allow_user_uploads}
+                        onCheckedChange={(checked) => setChannelSettings({
+                          ...channelSettings,
+                          allow_user_uploads: checked as boolean
+                        })}
+                      />
+                      <Label htmlFor="allow-uploads" className="cursor-pointer">
+                        Allow users to upload content onto the feed
+                      </Label>
+                    </div>
 
-                  <Button onClick={handleUpdateSettings} className="w-full">
-                    Save Settings
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                    <Button onClick={handleUpdateSettings} className="w-full">
+                      Save Settings
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {currentUser?.id === channel?.user_id && (
+                <Card>
+                  <CardContent className="p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-bold">Collaborators</h3>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          loadAllProfiles();
+                        }}
+                      >
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Add Collaborator
+                      </Button>
+                    </div>
+                    
+                    {allProfiles.length > 0 && (
+                      <div className="space-y-2">
+                        <Label>Select User to Add</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {allProfiles
+                            .filter(p => 
+                              p.user_id !== channel?.user_id && 
+                              !collaborators.some(c => c.user_id === p.user_id)
+                            )
+                            .map((profile) => (
+                              <Button
+                                key={profile.user_id}
+                                variant="outline"
+                                size="sm"
+                                className="justify-start"
+                                onClick={() => handleAddCollaborator(profile.user_id)}
+                              >
+                                <Avatar className="h-6 w-6 mr-2">
+                                  <AvatarImage src={profile.avatar_url || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                                  </AvatarFallback>
+                                </Avatar>
+                                {profile.display_name || profile.handle}
+                              </Button>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label>Current Collaborators</Label>
+                      {collaborators.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No collaborators yet</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {collaborators.map((collab) => (
+                            <Card key={collab.id}>
+                              <CardContent className="p-3">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <Avatar className="h-8 w-8">
+                                      <AvatarImage src={collab.profiles.avatar_url || undefined} />
+                                      <AvatarFallback className="text-xs">
+                                        {(collab.profiles.display_name || collab.profiles.handle).slice(0, 2).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <p className="font-medium text-sm">
+                                        {collab.profiles.display_name || collab.profiles.handle}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        @{collab.profiles.handle}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleRemoveCollaborator(collab.id)}
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>
@@ -658,6 +840,15 @@ const Channel = () => {
         channel={channel}
         onChannelUpdated={() => {
           loadChannel();
+          loadPosts();
+        }}
+      />
+
+      {/* Create Post Dialog */}
+      <CreatePostDialog
+        open={creatingPost}
+        onOpenChange={setCreatingPost}
+        onPostCreated={() => {
           loadPosts();
         }}
       />
