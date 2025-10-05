@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, LinkIcon, Calendar, Shield, MessageCircle, UserPlus } from 'lucide-react';
+import { X, MapPin, LinkIcon, Calendar, Shield, MessageCircle, UserPlus, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,6 +10,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import FollowButton from './FollowButton';
 import ConnectionButton from './ConnectionButton';
+import ConvertToChannelForm from './ConvertToChannelForm';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import type { User } from '@supabase/supabase-js';
 
 interface ProfileViewerProps {
@@ -59,6 +61,7 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -267,7 +270,7 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-2 mb-6">
+            <div className="flex items-center gap-2 mb-6 flex-wrap">
               {currentUser && currentUser.id !== profile.user_id && (
                 <>
                   <FollowButton targetUserId={profile.user_id} currentUser={currentUser} />
@@ -277,6 +280,24 @@ const ProfileViewer: React.FC<ProfileViewerProps> = ({
               <Button variant="outline" onClick={handleViewFullProfile}>
                 View Full Profile
               </Button>
+              
+              {/* Admin-only Convert to Channel button when viewing another user's profile */}
+              {isAdmin && currentUser && currentUser.id !== profile.user_id && (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="glass-card border-border/50">
+                      <Video className="h-4 w-4 mr-2" />
+                      Convert to Channel
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="glass-card">
+                    <DialogHeader>
+                      <DialogTitle>Convert Profile to Channel</DialogTitle>
+                    </DialogHeader>
+                    <ConvertToChannelForm profile={profile} />
+                  </DialogContent>
+                </Dialog>
+              )}
             </div>
 
             {/* Hotspot media or recent posts */}
