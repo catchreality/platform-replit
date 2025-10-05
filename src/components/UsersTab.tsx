@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
 import FollowButton from './FollowButton';
 import ConnectionButton from './ConnectionButton';
 
@@ -30,6 +31,7 @@ const UsersTab: React.FC<UsersTabProps> = ({ currentUser }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     loadUsers();
@@ -115,10 +117,14 @@ const UsersTab: React.FC<UsersTabProps> = ({ currentUser }) => {
       <div className="space-y-4">
         {filteredUsers.length > 0 ? (
           filteredUsers.map((user) => (
-            <Card key={user.id} className="glass-card glow-hover">
+            <Card 
+              key={user.id} 
+              className="glass-card glow-hover cursor-pointer"
+              onClick={() => navigate(`/profile/${user.handle}`)}
+            >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
+                  <div className="flex items-center space-x-3 flex-1">
                     <Avatar className="h-12 w-12">
                       <AvatarImage src={user.avatar_url || undefined} alt={user.display_name || user.handle} />
                       <AvatarFallback>
@@ -143,7 +149,10 @@ const UsersTab: React.FC<UsersTabProps> = ({ currentUser }) => {
 
                   {/* Action Buttons */}
                   {currentUser && currentUser.id !== user.user_id && (
-                    <div className="flex items-center space-x-2">
+                    <div 
+                      className="flex items-center space-x-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <FollowButton 
                         targetUserId={user.user_id} 
                         currentUser={currentUser}

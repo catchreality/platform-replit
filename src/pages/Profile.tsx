@@ -840,7 +840,7 @@ export default function Profile() {
                   Create New Post
                 </Button>
                 
-                {/* Admin-only Convert to Channel button */}
+                {/* Admin-only Convert to Channel button for own profile */}
                 {isAdmin && (
                   <Dialog>
                     <DialogTrigger asChild>
@@ -857,6 +857,26 @@ export default function Profile() {
                     </DialogContent>
                   </Dialog>
                 )}
+              </div>
+            )}
+            
+            {/* Admin-only Convert to Channel button for other profiles */}
+            {isAdmin && user && profile && user.id !== profile.user_id && (
+              <div className="pt-4">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="w-full glass-card border-border/50">
+                      <Video className="h-4 w-4 mr-2" />
+                      Convert to Channel
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="glass-card">
+                    <DialogHeader>
+                      <DialogTitle>Convert Profile to Channel</DialogTitle>
+                    </DialogHeader>
+                    <ConvertToChannelForm profile={profile} />
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
           </div>
