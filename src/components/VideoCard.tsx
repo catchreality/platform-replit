@@ -15,6 +15,47 @@ import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+// Helper function to convert YouTube URLs to embed format
+const getYouTubeEmbedUrl = (url: string): string | null => {
+  try {
+    const urlObj = new URL(url);
+    
+    // Handle youtube.com/watch?v=VIDEO_ID
+    if (urlObj.hostname.includes('youtube.com') && urlObj.searchParams.has('v')) {
+      const videoId = urlObj.searchParams.get('v');
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Handle youtu.be/VIDEO_ID
+    if (urlObj.hostname === 'youtu.be') {
+      const videoId = urlObj.pathname.slice(1);
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Already in embed format
+    if (urlObj.pathname.includes('/embed/')) {
+      return url;
+    }
+    
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+// Helper function to check if URL is an embed URL
+const isEmbedUrl = (url: string): boolean => {
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname.includes('youtube.com') || 
+           urlObj.hostname.includes('youtu.be') ||
+           urlObj.hostname.includes('vimeo.com') ||
+           urlObj.pathname.includes('/embed/');
+  } catch {
+    return false;
+  }
+};
+
 interface VideoCardProps {
   post: any;
   profile: any;
@@ -115,13 +156,28 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
             // Show video/audio player when playing (not for 360 videos)
             <div className="relative h-48">
               {post.type === 'video' ? (
-                <video
-                  src={post.media_url}
-                  className="w-full h-full object-cover rounded-t-2xl"
-                  controls
-                  autoPlay
-                  onEnded={() => setIsPlaying(false)}
-                />
+                (() => {
+                  const embedUrl = getYouTubeEmbedUrl(post.media_url);
+                  const shouldUseIframe = embedUrl || isEmbedUrl(post.media_url);
+                  
+                  return shouldUseIframe ? (
+                    <iframe
+                      src={embedUrl || post.media_url}
+                      className="w-full h-full rounded-t-2xl"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      title={post.title}
+                    />
+                  ) : (
+                    <video
+                      src={post.media_url}
+                      className="w-full h-full object-cover rounded-t-2xl"
+                      controls
+                      autoPlay
+                      onEnded={() => setIsPlaying(false)}
+                    />
+                  );
+                })()
               ) : (
                 <div className="h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-t-2xl flex items-center justify-center">
                   <audio

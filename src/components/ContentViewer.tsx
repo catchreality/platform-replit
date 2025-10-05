@@ -5,6 +5,47 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import Image360Viewer from '@/components/Image360Viewer';
 import Video360Viewer from '@/components/Video360Viewer';
 
+// Helper function to convert YouTube URLs to embed format
+const getYouTubeEmbedUrl = (url: string): string | null => {
+  try {
+    const urlObj = new URL(url);
+    
+    // Handle youtube.com/watch?v=VIDEO_ID
+    if (urlObj.hostname.includes('youtube.com') && urlObj.searchParams.has('v')) {
+      const videoId = urlObj.searchParams.get('v');
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Handle youtu.be/VIDEO_ID
+    if (urlObj.hostname === 'youtu.be') {
+      const videoId = urlObj.pathname.slice(1);
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Already in embed format
+    if (urlObj.pathname.includes('/embed/')) {
+      return url;
+    }
+    
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+// Helper function to check if URL is an embed URL (YouTube, Vimeo, etc.)
+const isEmbedUrl = (url: string): boolean => {
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname.includes('youtube.com') || 
+           urlObj.hostname.includes('youtu.be') ||
+           urlObj.hostname.includes('vimeo.com') ||
+           urlObj.pathname.includes('/embed/');
+  } catch {
+    return false;
+  }
+};
+
 interface ContentViewerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -61,6 +102,22 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
           />
         );
       case 'video':
+        // Check if it's a YouTube or embed URL
+        const embedUrl = getYouTubeEmbedUrl(contentUrl);
+        const shouldUseIframe = embedUrl || isEmbedUrl(contentUrl);
+        
+        if (shouldUseIframe) {
+          return (
+            <iframe
+              src={embedUrl || contentUrl}
+              className="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              title={title}
+            />
+          );
+        }
+        
         return (
           <video 
             src={contentUrl} 
