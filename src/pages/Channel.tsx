@@ -12,6 +12,47 @@ import FollowButton from "@/components/FollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 
+// Helper function to convert YouTube URLs to embed format
+const getYouTubeEmbedUrl = (url: string): string | null => {
+  try {
+    const urlObj = new URL(url);
+    
+    // Handle youtube.com/watch?v=VIDEO_ID
+    if (urlObj.hostname.includes('youtube.com') && urlObj.searchParams.has('v')) {
+      const videoId = urlObj.searchParams.get('v');
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Handle youtu.be/VIDEO_ID
+    if (urlObj.hostname === 'youtu.be') {
+      const videoId = urlObj.pathname.slice(1);
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    
+    // Already in embed format
+    if (urlObj.pathname.includes('/embed/')) {
+      return url;
+    }
+    
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+// Helper function to check if URL is an embed URL
+const isEmbedUrl = (url: string): boolean => {
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname.includes('youtube.com') || 
+           urlObj.hostname.includes('youtu.be') ||
+           urlObj.hostname.includes('vimeo.com') ||
+           urlObj.pathname.includes('/embed/');
+  } catch {
+    return false;
+  }
+};
+
 interface Channel {
   id: string;
   name: string;
@@ -470,14 +511,29 @@ const Channel = () => {
             >
               <X className="h-6 w-6" />
             </Button>
-            <video
-              src={selectedVideo.media_url || ''}
-              controls
-              autoPlay
-              className="w-full rounded-lg"
-            >
-              Your browser does not support the video tag.
-            </video>
+            {(() => {
+              const embedUrl = getYouTubeEmbedUrl(selectedVideo.media_url || '');
+              const shouldUseIframe = embedUrl || isEmbedUrl(selectedVideo.media_url || '');
+              
+              return shouldUseIframe ? (
+                <iframe
+                  src={embedUrl || selectedVideo.media_url || ''}
+                  className="w-full aspect-video rounded-lg"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title={selectedVideo.title || 'Video'}
+                />
+              ) : (
+                <video
+                  src={selectedVideo.media_url || ''}
+                  controls
+                  autoPlay
+                  className="w-full rounded-lg"
+                >
+                  Your browser does not support the video tag.
+                </video>
+              );
+            })()}
           </div>
         </div>
       )}
