@@ -6,8 +6,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ConvertToChannelFormProps {
   profile: any;
@@ -17,7 +20,9 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
   const [channelName, setChannelName] = useState(profile?.display_name || profile?.handle || '');
   const [description, setDescription] = useState(profile?.bio || '');
   const [groupName, setGroupName] = useState('');
+  const [customGroupName, setCustomGroupName] = useState('');
   const [groups, setGroups] = useState<any[]>([]);
+  const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [migrateContent, setMigrateContent] = useState(true);
   const [keepProfile, setKeepProfile] = useState(true);
@@ -40,7 +45,9 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
   }, []);
 
   const handleConvert = async () => {
-    if (!channelName.trim() || !groupName.trim()) {
+    const finalGroupName = customGroupName || groupName;
+    
+    if (!channelName.trim() || !finalGroupName.trim()) {
       toast({
         title: "Missing information",
         description: "Please provide a channel name and select a group.",
@@ -58,7 +65,7 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
         .insert({
           name: channelName.trim(),
           description: description.trim() || null,
-          group_name: groupName,
+          group_name: finalGroupName,
           user_id: profile.user_id,
           avatar_url: profile.avatar_url,
           banner_url: profile.banner_url
@@ -121,18 +128,52 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
 
       <div>
         <Label htmlFor="groupName">Channel Group</Label>
-        <Select value={groupName} onValueChange={setGroupName}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a group" />
-          </SelectTrigger>
-          <SelectContent>
-            {groups.map((group) => (
-              <SelectItem key={group.id} value={group.name}>
-                {group.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={groupPopoverOpen}
+              className="w-full justify-between"
+            >
+              {customGroupName || groupName || "Select or create a group..."}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-full p-0">
+            <Command>
+              <CommandInput 
+                placeholder="Search or type new group..." 
+                value={customGroupName}
+                onValueChange={setCustomGroupName}
+              />
+              <CommandEmpty>
+                Press Enter to create "{customGroupName}"
+              </CommandEmpty>
+              <CommandGroup>
+                {groups.map((group) => (
+                  <CommandItem
+                    key={group.id}
+                    value={group.name}
+                    onSelect={(currentValue) => {
+                      setGroupName(currentValue);
+                      setCustomGroupName('');
+                      setGroupPopoverOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        groupName === group.name ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    {group.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </Command>
+          </PopoverContent>
+        </Popover>
         <p className="text-sm text-muted-foreground mt-1">
           The channel will appear in this group in the Watch section
         </p>
@@ -183,7 +224,7 @@ export default function ConvertToChannelForm({ profile }: ConvertToChannelFormPr
 
       <Button 
         onClick={handleConvert} 
-        disabled={loading || !channelName.trim() || !groupName.trim()}
+        disabled={loading || !channelName.trim() || (!groupName.trim() && !customGroupName.trim())}
         className="w-full bg-gradient-orb"
       >
         {loading ? "Converting..." : "Convert to Channel"}
