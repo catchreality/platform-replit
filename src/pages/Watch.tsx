@@ -129,8 +129,9 @@ export default function Watch() {
 
       if (postsError) throw postsError;
 
-      // Get unique author IDs
+      // Get unique author IDs and channel IDs
       const authorIds = [...new Set(postsData?.map(post => post.author_id) || [])];
+      const channelIds = [...new Set(postsData?.filter(post => post.channel_id).map(post => post.channel_id) || [])];
       
       // Fetch profiles for these authors
       const { data: profilesData, error: profilesError } = await supabase
@@ -140,14 +141,41 @@ export default function Watch() {
 
       if (profilesError) throw profilesError;
 
+      // Fetch channels if any posts have channel_id
+      let channelsData: any[] = [];
+      if (channelIds.length > 0) {
+        const { data, error: channelsError } = await supabase
+          .from('channels')
+          .select('*')
+          .in('id', channelIds);
+
+        if (!channelsError && data) {
+          channelsData = data;
+        }
+      }
+
       // Create profiles lookup
       const profilesLookup = profilesData?.reduce((acc, profile) => {
         acc[profile.user_id] = profile;
         return acc;
       }, {} as Record<string, any>) || {};
 
+      // Create channels lookup
+      const channelsLookup = channelsData.reduce((acc, channel) => {
+        acc[channel.id] = channel;
+        return acc;
+      }, {} as Record<string, any>);
+
+      // Merge channel info into profiles for posts with channel_id
+      const enhancedProfiles = { ...profilesLookup };
+      postsData?.forEach(post => {
+        if (post.channel_id && channelsLookup[post.channel_id]) {
+          enhancedProfiles[`channel_${post.channel_id}`] = channelsLookup[post.channel_id];
+        }
+      });
+
       setPosts(postsData || []);
-      setProfiles(profilesLookup);
+      setProfiles(enhancedProfiles);
     } catch (error) {
       console.error('Error loading posts:', error);
     } finally {
@@ -448,16 +476,21 @@ export default function Watch() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {filteredPosts.map((post) => {
-                    const profile = profiles[post.author_id];
-                    if (!profile) return null;
+                    // Use channel info if post is assigned to a channel, otherwise use author profile
+                    const displayProfile = post.channel_id && profiles[`channel_${post.channel_id}`]
+                      ? profiles[`channel_${post.channel_id}`]
+                      : profiles[post.author_id];
+                    
+                    if (!displayProfile) return null;
                     
                     return (
                       <VideoCard 
                         key={post.id} 
                         post={post} 
-                        profile={profile}
+                        profile={displayProfile}
                         currentUser={user}
                         onPostUpdated={handlePostUpdated}
+                        isChannel={!!post.channel_id}
                       />
                     );
                   })}

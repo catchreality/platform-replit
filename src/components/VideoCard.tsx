@@ -61,9 +61,10 @@ interface VideoCardProps {
   profile: any;
   currentUser?: any;
   onPostUpdated?: (postId: string, updates: any) => void;
+  isChannel?: boolean;
 }
 
-export default function VideoCard({ post, profile, currentUser, onPostUpdated }: VideoCardProps) {
+export default function VideoCard({ post, profile, currentUser, onPostUpdated, isChannel = false }: VideoCardProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
@@ -292,14 +293,19 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated }:
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-base leading-tight mb-2 line-clamp-2">{post.title || post.body || 'Untitled'}</h3>
               
-              <div className="flex items-center space-x-2 mb-2 cursor-pointer" onClick={() => window.location.href = `/profile/${profile.handle}`}>
+              <div 
+                className="flex items-center space-x-2 mb-2 cursor-pointer" 
+                onClick={() => window.location.href = isChannel ? `/channel/${profile.id}` : `/profile/${profile.handle}`}
+              >
                 <Avatar className="h-7 w-7 shrink-0">
                   <AvatarImage src={profile.avatar_url} />
-                  <AvatarFallback>{profile.display_name?.[0] || profile.handle?.[0] || 'U'}</AvatarFallback>
+                  <AvatarFallback>{isChannel ? profile.name?.[0] : (profile.display_name?.[0] || profile.handle?.[0] || 'U')}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-1">
-                    <span className="font-medium text-xs truncate hover:underline">{profile.display_name || profile.handle}</span>
+                    <span className="font-medium text-xs truncate hover:underline">
+                      {isChannel ? profile.name : (profile.display_name || profile.handle)}
+                    </span>
                     {profile.is_verified && <Badge variant="secondary" className="h-3 px-1 text-[10px] shrink-0">✓</Badge>}
                   </div>
                   <p className="text-[10px] text-muted-foreground">
