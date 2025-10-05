@@ -5,7 +5,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings } from "lucide-react";
 import Video360Viewer from "@/components/Video360Viewer";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
@@ -61,6 +64,11 @@ interface Channel {
   banner_url: string | null;
   group_name: string;
   user_id: string;
+  subscription_fee_cents: number | null;
+  allow_advertising: boolean | null;
+  allow_feed_interactions: boolean | null;
+  allow_user_posts: boolean | null;
+  allow_user_uploads: boolean | null;
 }
 
 interface Post {
@@ -96,6 +104,13 @@ const Channel = () => {
   const [following, setFollowing] = useState<Profile[]>([]);
   const [editingChannel, setEditingChannel] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<Post | null>(null);
+  const [channelSettings, setChannelSettings] = useState({
+    subscription_fee_cents: 0,
+    allow_advertising: false,
+    allow_feed_interactions: true,
+    allow_user_posts: false,
+    allow_user_uploads: false,
+  });
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -126,6 +141,13 @@ const Channel = () => {
     }
 
     setChannel(data);
+    setChannelSettings({
+      subscription_fee_cents: data.subscription_fee_cents || 0,
+      allow_advertising: data.allow_advertising || false,
+      allow_feed_interactions: data.allow_feed_interactions ?? true,
+      allow_user_posts: data.allow_user_posts || false,
+      allow_user_uploads: data.allow_user_uploads || false,
+    });
   };
 
   const loadPosts = async () => {
@@ -202,6 +224,24 @@ const Channel = () => {
     }
   };
 
+  const handleUpdateSettings = async () => {
+    if (!channel) return;
+
+    const { error } = await supabase
+      .from("channels")
+      .update(channelSettings)
+      .eq("id", channelId);
+
+    if (error) {
+      console.error("Error updating settings:", error);
+      toast.error("Failed to update settings");
+      return;
+    }
+
+    toast.success("Settings updated successfully");
+    loadChannel();
+  };
+
   const videoPosts = posts.filter(post => post.type === 'video' && !post.is_360);
   const musicPosts = posts.filter(post => post.type === 'music');
   const immersivePosts = posts.filter(post => post.is_360);
@@ -272,8 +312,9 @@ const Channel = () => {
         </div>
 
         {/* Content Tabs */}
-        <Tabs defaultValue="content" className="w-full">
+        <Tabs defaultValue="feed" className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsTrigger value="feed">Feed</TabsTrigger>
             <TabsTrigger value="content">Content</TabsTrigger>
             <TabsTrigger value="followers">
               <Users className="h-4 w-4 mr-2" />
@@ -283,7 +324,50 @@ const Channel = () => {
               <Users className="h-4 w-4 mr-2" />
               Following
             </TabsTrigger>
+            {canEditChannel && (
+              <TabsTrigger value="admin">
+                <Settings className="h-4 w-4 mr-2" />
+                Admin
+              </TabsTrigger>
+            )}
           </TabsList>
+
+          <TabsContent value="feed" className="space-y-4 mt-6">
+            {posts.length === 0 ? (
+              <Card>
+                <CardContent className="p-8 text-center text-muted-foreground">
+                  No posts yet
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {posts.map((post) => (
+                  <Card key={post.id}>
+                    <CardContent className="p-4">
+                      <div className="flex gap-4">
+                        {post.thumbnail_url && (
+                          <div 
+                            className="w-48 h-32 flex-shrink-0 cursor-pointer"
+                            onClick={() => setSelectedVideo(post)}
+                          >
+                            <img
+                              src={post.thumbnail_url}
+                              alt={post.title || "Content"}
+                              className="w-full h-full object-cover rounded"
+                            />
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg mb-2">{post.title || "Untitled"}</h3>
+                          {post.body && <p className="text-sm text-muted-foreground">{post.body}</p>}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
 
           <TabsContent value="content" className="space-y-6 mt-6">
             <Tabs defaultValue="videos" className="w-full">
@@ -475,6 +559,94 @@ const Channel = () => {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="admin" className="mt-6">
+            <Card>
+              <CardContent className="p-6 space-y-6">
+                <h2 className="text-2xl font-bold mb-4">Channel Settings</h2>
+                
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="subscription-fee">Channel Subscription Fee (in cents)</Label>
+                    <Input
+                      id="subscription-fee"
+                      type="number"
+                      min="0"
+                      value={channelSettings.subscription_fee_cents}
+                      onChange={(e) => setChannelSettings({
+                        ...channelSettings,
+                        subscription_fee_cents: parseInt(e.target.value) || 0
+                      })}
+                      placeholder="0"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter amount in cents (e.g., 500 = $5.00)
+                    </p>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow-advertising"
+                      checked={channelSettings.allow_advertising}
+                      onCheckedChange={(checked) => setChannelSettings({
+                        ...channelSettings,
+                        allow_advertising: checked as boolean
+                      })}
+                    />
+                    <Label htmlFor="allow-advertising" className="cursor-pointer">
+                      Allow advertising on the feed
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow-interactions"
+                      checked={channelSettings.allow_feed_interactions}
+                      onCheckedChange={(checked) => setChannelSettings({
+                        ...channelSettings,
+                        allow_feed_interactions: checked as boolean
+                      })}
+                    />
+                    <Label htmlFor="allow-interactions" className="cursor-pointer">
+                      Allow users to comment, like and share posts on the feed
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow-posts"
+                      checked={channelSettings.allow_user_posts}
+                      onCheckedChange={(checked) => setChannelSettings({
+                        ...channelSettings,
+                        allow_user_posts: checked as boolean
+                      })}
+                    />
+                    <Label htmlFor="allow-posts" className="cursor-pointer">
+                      Allow users to post on the feed
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="allow-uploads"
+                      checked={channelSettings.allow_user_uploads}
+                      onCheckedChange={(checked) => setChannelSettings({
+                        ...channelSettings,
+                        allow_user_uploads: checked as boolean
+                      })}
+                    />
+                    <Label htmlFor="allow-uploads" className="cursor-pointer">
+                      Allow users to upload content onto the feed
+                    </Label>
+                  </div>
+
+                  <Button onClick={handleUpdateSettings} className="w-full">
+                    Save Settings
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

@@ -49,6 +49,10 @@ export type Database = {
       }
       channels: {
         Row: {
+          allow_advertising: boolean | null
+          allow_feed_interactions: boolean | null
+          allow_user_posts: boolean | null
+          allow_user_uploads: boolean | null
           avatar_url: string | null
           banner_url: string | null
           created_at: string
@@ -56,10 +60,15 @@ export type Database = {
           group_name: string
           id: string
           name: string
+          subscription_fee_cents: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          allow_advertising?: boolean | null
+          allow_feed_interactions?: boolean | null
+          allow_user_posts?: boolean | null
+          allow_user_uploads?: boolean | null
           avatar_url?: string | null
           banner_url?: string | null
           created_at?: string
@@ -67,10 +76,15 @@ export type Database = {
           group_name: string
           id?: string
           name: string
+          subscription_fee_cents?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          allow_advertising?: boolean | null
+          allow_feed_interactions?: boolean | null
+          allow_user_posts?: boolean | null
+          allow_user_uploads?: boolean | null
           avatar_url?: string | null
           banner_url?: string | null
           created_at?: string
@@ -78,6 +92,7 @@ export type Database = {
           group_name?: string
           id?: string
           name?: string
+          subscription_fee_cents?: number | null
           updated_at?: string
           user_id?: string
         }
