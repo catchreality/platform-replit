@@ -2,13 +2,15 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
-import { Mail, Lock, Bell, Shield, Eye, Users, Globe } from 'lucide-react';
+import { Mail, Lock, Bell, Shield, Eye, Users, Globe, Key } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import Layout from '@/components/Layout';
 
 export default function Settings() {
@@ -20,8 +22,13 @@ export default function Settings() {
   const [followNotifications, setFollowNotifications] = useState(true);
   const [privateProfile, setPrivateProfile] = useState(false);
   const [showActivity, setShowActivity] = useState(true);
+  const [sitePassword, setSitePassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { isAdmin } = useIsAdmin();
 
   useEffect(() => {
     // Check authentication
@@ -41,8 +48,111 @@ export default function Settings() {
       }
     });
 
+    // Fetch current site password if admin
+    if (isAdmin) {
+      fetchSitePassword();
+    }
+
     return () => subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, isAdmin]);
+
+  const fetchSitePassword = async () => {
+    const { data } = await supabase
+      .from('site_settings')
+      .select('setting_value')
+      .eq('setting_key', 'site_password')
+      .maybeSingle();
+
+    if (data?.setting_value) {
+      setSitePassword('••••••••'); // Show masked password
+    }
+  };
+
+  const handleSavePassword = async () => {
+    if (!newPassword) {
+      toast({
+        title: "Error",
+        description: "Please enter a password",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Passwords do not match",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSavingPassword(true);
+
+    try {
+      const { error } = await supabase
+        .from('site_settings')
+        .update({ setting_value: newPassword })
+        .eq('setting_key', 'site_password');
+
+      if (error) throw error;
+
+      // Clear session authentication to require re-entry
+      sessionStorage.removeItem('site_password_authenticated');
+
+      toast({
+        title: "Password updated",
+        description: "Site password has been updated successfully. You'll need to re-enter it on your next visit."
+      });
+
+      setSitePassword('••••••••');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleRemovePassword = async () => {
+    if (!confirm('Are you sure you want to remove the site password? This will make your site publicly accessible.')) {
+      return;
+    }
+
+    setSavingPassword(true);
+
+    try {
+      const { error } = await supabase
+        .from('site_settings')
+        .update({ setting_value: null })
+        .eq('setting_key', 'site_password');
+
+      if (error) throw error;
+
+      // Clear session authentication
+      sessionStorage.removeItem('site_password_authenticated');
+
+      toast({
+        title: "Password removed",
+        description: "Site password has been removed. Your site is now publicly accessible."
+      });
+
+      setSitePassword('');
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  };
 
   const handleSaveSettings = () => {
     toast({
@@ -186,6 +296,79 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Site Password Protection (Admin Only) */}
+          {isAdmin && (
+            <Card className="glass-card border-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Key className="h-5 w-5" />
+                  <span>Site Password Protection</span>
+                </CardTitle>
+                <CardDescription>
+                  Protect your connected domains with a password. Visitors will need to enter this password to access the site.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {sitePassword && (
+                  <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-sm font-medium">Current Password</Label>
+                        <p className="text-sm text-muted-foreground mt-1">{sitePassword}</p>
+                      </div>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleRemovePassword}
+                        disabled={savingPassword}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <Label htmlFor="new-password">
+                    {sitePassword ? 'New Password' : 'Set Password'}
+                  </Label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter new password"
+                    className="glass-card border-border/50 mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="confirm-password">Confirm Password</Label>
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="glass-card border-border/50 mt-1"
+                  />
+                </div>
+
+                <Button
+                  onClick={handleSavePassword}
+                  disabled={savingPassword || !newPassword || !confirmPassword}
+                  className="w-full"
+                >
+                  {savingPassword ? 'Saving...' : sitePassword ? 'Update Password' : 'Set Password'}
+                </Button>
+
+                <p className="text-xs text-muted-foreground">
+                  Note: After setting or changing the password, you'll need to re-enter it on your next visit.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Save Button */}
           <div className="flex justify-end space-x-4">
