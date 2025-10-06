@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Upload, MapPin, Image, Video, Music, FileText, Box, Search } from 'lucide-react';
+import { Upload, MapPin, Image, Video, Music, FileText, Box, Search, Link } from 'lucide-react';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 
@@ -33,6 +33,7 @@ const contentTypes = [
   { value: 'music', label: 'Music', icon: Music },
   { value: 'text', label: 'Text', icon: FileText },
   { value: '3d-model', label: '3D Model', icon: Box },
+  { value: 'url', label: 'URL', icon: Link },
 ];
 
 const colors = [
@@ -61,6 +62,7 @@ export default function CreateHotspotDialog({
   const [address, setAddress] = useState('');
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [localCoordinates, setLocalCoordinates] = useState(coordinates);
+  const [urlInput, setUrlInput] = useState('');
   
   const { uploadFile, uploading } = useFileUpload();
   const { toast } = useToast();
@@ -169,7 +171,9 @@ export default function CreateHotspotDialog({
     try {
       let mediaUrl = '';
       
-      if (selectedFile && contentType !== 'text') {
+      if (contentType === 'url') {
+        mediaUrl = urlInput.trim();
+      } else if (selectedFile && contentType !== 'text') {
         // Upload file to appropriate bucket based on content type
         const bucket = contentType === 'video' ? 'videos' : 'posts-media';
         const uploadResult = await uploadFile(selectedFile, {
@@ -211,6 +215,7 @@ export default function CreateHotspotDialog({
       setIs360Content(false);
       setLinkProfile(false);
       setAddress('');
+      setUrlInput('');
       
       toast({
         title: "Hotspot Created",
@@ -310,7 +315,18 @@ export default function CreateHotspotDialog({
             </Select>
           </div>
 
-          {contentType !== 'text' && (
+          {contentType === 'url' ? (
+            <div className="space-y-2">
+              <Label htmlFor="url">URL</Label>
+              <Input
+                id="url"
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://example.com"
+              />
+            </div>
+          ) : contentType !== 'text' && (
             <div className="space-y-2">
               <Label htmlFor="file">Upload File</Label>
               <label htmlFor="file" className="flex items-center gap-2 cursor-pointer">

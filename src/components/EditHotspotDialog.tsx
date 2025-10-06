@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Upload, MapPin, Image, Video, Music, FileText, Box } from 'lucide-react';
+import { Upload, MapPin, Image, Video, Music, FileText, Box, Link, X } from 'lucide-react';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 
@@ -41,6 +41,7 @@ const contentTypes = [
   { value: 'music', label: 'Music', icon: Music },
   { value: 'text', label: 'Text', icon: FileText },
   { value: '3d-model', label: '3D Model', icon: Box },
+  { value: 'url', label: 'URL', icon: Link },
 ];
 
 const colors = [
@@ -66,6 +67,8 @@ export default function EditHotspotDialog({
   const [is360Content, setIs360Content] = useState(false);
   const [linkProfile, setLinkProfile] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [urlInput, setUrlInput] = useState('');
+  const [clearMedia, setClearMedia] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
   const { toast } = useToast();
@@ -78,6 +81,8 @@ export default function EditHotspotDialog({
       setSelectedColor(hotspot.color || '#00FFFF');
       setIs360Content(hotspot.is_360 || false);
       setLinkProfile(hotspot.link_profile || false);
+      setUrlInput(hotspot.content_type === 'url' ? hotspot.media_url || '' : '');
+      setClearMedia(false);
     }
   }, [hotspot]);
 
@@ -113,9 +118,11 @@ export default function EditHotspotDialog({
 
     setIsSubmitting(true);
     try {
-      let mediaUrl = hotspot.media_url;
+      let mediaUrl = clearMedia ? undefined : hotspot.media_url;
       
-      if (selectedFile && contentType !== 'text') {
+      if (contentType === 'url') {
+        mediaUrl = urlInput.trim() || undefined;
+      } else if (selectedFile && contentType !== 'text') {
         const bucket = contentType === 'video' ? 'videos' : 'posts-media';
         const uploadResult = await uploadFile(selectedFile, {
           bucket,
@@ -224,29 +231,59 @@ export default function EditHotspotDialog({
             </Select>
           </div>
 
-          {contentType !== 'text' && (
+          {contentType === 'url' ? (
+            <div className="space-y-2">
+              <Label htmlFor="url">URL</Label>
+              <Input
+                id="url"
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://example.com"
+              />
+            </div>
+          ) : contentType !== 'text' && (
             <div className="space-y-2">
               <Label htmlFor="file">Upload New File (Optional)</Label>
-              <label htmlFor="file" className="flex items-center gap-2 cursor-pointer">
-                <Button type="button" variant="outline" className="w-full" asChild>
-                  <span>
-                    <Upload className="h-4 w-4 mr-2" />
-                    {selectedFile ? selectedFile.name : 'Choose File'}
-                  </span>
-                </Button>
-                <input
-                  id="file"
-                  type="file"
-                  onChange={handleFileSelect}
-                  accept={
-                    contentType === 'image' ? 'image/*' :
-                    contentType === 'video' ? 'video/*' : 
-                    contentType === 'music' ? 'audio/*' :
-                    contentType === '3d-model' ? '.glb,.gltf,.obj,.fbx' : undefined
-                  }
-                  className="hidden"
-                />
-              </label>
+              <div className="space-y-2">
+                <label htmlFor="file" className="flex items-center gap-2 cursor-pointer">
+                  <Button type="button" variant="outline" className="w-full" asChild>
+                    <span>
+                      <Upload className="h-4 w-4 mr-2" />
+                      {selectedFile ? selectedFile.name : 'Choose File'}
+                    </span>
+                  </Button>
+                  <input
+                    id="file"
+                    type="file"
+                    onChange={handleFileSelect}
+                    accept={
+                      contentType === 'image' ? 'image/*' :
+                      contentType === 'video' ? 'video/*' : 
+                      contentType === 'music' ? 'audio/*' :
+                      contentType === '3d-model' ? '.glb,.gltf,.obj,.fbx' : undefined
+                    }
+                    className="hidden"
+                  />
+                </label>
+                {hotspot?.media_url && !clearMedia && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setClearMedia(true)}
+                    className="w-full"
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Remove Current Media
+                  </Button>
+                )}
+                {clearMedia && (
+                  <div className="text-sm text-muted-foreground">
+                    Media will be removed when you update the hotspot
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
