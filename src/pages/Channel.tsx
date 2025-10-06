@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Maximize, Minimize } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
 import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
@@ -28,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 // Helper function to convert YouTube URLs to embed format
 const getYouTubeEmbedUrl = (url: string): string | null => {
@@ -153,6 +154,8 @@ const Channel = () => {
   const [selectedAdminToAdd, setSelectedAdminToAdd] = useState<{userId: string, showAvatar: boolean} | null>(null);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
+  const [spatialDialogOpen, setSpatialDialogOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -519,6 +522,22 @@ const Channel = () => {
       .eq('id', targetPost.id);
 
     await loadPosts();
+  };
+
+  const toggleFullscreen = () => {
+    const dialogElement = document.querySelector('[data-spatial-dialog]');
+    
+    if (!isFullscreen) {
+      if (dialogElement?.requestFullscreen) {
+        dialogElement.requestFullscreen();
+        setIsFullscreen(true);
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    }
   };
 
   return (
@@ -1042,7 +1061,7 @@ const Channel = () => {
                   {channel.spatial_url && (
                     <Button
                       size="lg"
-                      onClick={() => window.open(channel.spatial_url!, '_blank')}
+                      onClick={() => setSpatialDialogOpen(true)}
                       className="px-8"
                     >
                       Enter
@@ -1577,6 +1596,36 @@ const Channel = () => {
           onOpenChange={setMessagesDialogOpen}
         />
       )}
+
+      {/* Spatial Experience Dialog */}
+      <Dialog open={spatialDialogOpen} onOpenChange={setSpatialDialogOpen}>
+        <DialogContent 
+          className="max-w-[95vw] w-full h-[90vh] p-0"
+          data-spatial-dialog
+        >
+          <div className="relative w-full h-full">
+            <Button
+              variant="secondary"
+              size="icon"
+              className="absolute top-4 right-4 z-50 glass-card"
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? (
+                <Minimize className="h-4 w-4" />
+              ) : (
+                <Maximize className="h-4 w-4" />
+              )}
+            </Button>
+            <iframe
+              src={channel?.spatial_url || ''}
+              className="w-full h-full border-0 rounded-lg"
+              title="Spatial Experience"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; xr-spatial-tracking"
+              allowFullScreen
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
