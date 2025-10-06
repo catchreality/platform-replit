@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown, Edit, Trash } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown, Edit, Trash, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -14,6 +14,7 @@ import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import ContentViewer from '@/components/ContentViewer';
 import EditPostDialog from '@/components/EditPostDialog';
+import FeedFilterDialog, { FeedPreferences } from '@/components/FeedFilterDialog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useToast } from '@/hooks/use-toast';
 
@@ -91,6 +92,19 @@ export default function Home() {
   const [contentViewerOpen, setContentViewerOpen] = useState(false);
   const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
   const [editingPost, setEditingPost] = useState<any>(null);
+  const [filterDialogOpen, setFilterDialogOpen] = useState(false);
+  const [feedPreferences, setFeedPreferences] = useState<FeedPreferences>(() => {
+    const saved = localStorage.getItem('feedPreferences');
+    return saved ? JSON.parse(saved) : {
+      favoriteChannels: false,
+      recent: true,
+      popular: false,
+      following: false,
+      followers: false,
+      categories: []
+    };
+  });
+  const [favoriteChannels, setFavoriteChannels] = useState<string[]>([]);
   const { isAdmin } = useIsAdmin();
   const { toast } = useToast();
 
@@ -122,7 +136,32 @@ export default function Home() {
 
   useEffect(() => {
     loadPosts();
-  }, [sortBy, activeTab, user]);
+  }, [sortBy, activeTab, user, feedPreferences]);
+
+  useEffect(() => {
+    loadFavoriteChannels();
+  }, [user]);
+
+  const loadFavoriteChannels = async () => {
+    if (!user) return;
+    
+    // Load channels that the user has favorited/starred
+    const { data, error } = await supabase
+      .from('follows')
+      .select('following_id')
+      .eq('follower_id', user.id);
+    
+    if (!error && data) {
+      const channelIds = data.map(f => f.following_id);
+      setFavoriteChannels(channelIds);
+    }
+  };
+
+  const handlePreferencesChange = (prefs: FeedPreferences) => {
+    setFeedPreferences(prefs);
+    localStorage.setItem('feedPreferences', JSON.stringify(prefs));
+    loadPosts();
+  };
 
   const loadPosts = async () => {
     try {
@@ -135,6 +174,11 @@ export default function Home() {
       // Apply tab-specific filtering
       if (activeTab === 'for-you') {
         query = query.eq('visibility', 'public');
+        
+        // Apply feed preferences for "For You" tab
+        if (feedPreferences.categories.length > 0) {
+          query = query.in('category', feedPreferences.categories);
+        }
       } else if (activeTab === 'following' && user) {
         // Get users that current user follows
         const { data: followingData } = await supabase
@@ -147,7 +191,6 @@ export default function Home() {
         if (followingIds.length > 0) {
           query = query.in('author_id', followingIds);
         } else {
-          // No following, return empty
           setPosts([]);
           setProfiles({});
           setLoading(false);
@@ -168,7 +211,24 @@ export default function Home() {
         if (connectionIds.length > 0) {
           query = query.in('author_id', connectionIds);
         } else {
-          // No connections, return empty
+          setPosts([]);
+          setProfiles({});
+          setLoading(false);
+          return;
+        }
+      } else if (activeTab === 'favorites' && user) {
+        // Show posts from favorite channels (channels user follows)
+        const { data: followingData } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', user.id);
+        
+        const followingIds = followingData?.map(f => f.following_id) || [];
+        
+        if (followingIds.length > 0) {
+          // Get posts from channels (where post has channel_id matching followed users)
+          query = query.in('author_id', followingIds).not('channel_id', 'is', null);
+        } else {
           setPosts([]);
           setProfiles({});
           setLoading(false);
@@ -178,21 +238,31 @@ export default function Home() {
         query = query.eq('visibility', 'public');
       }
 
-      // Apply sorting
-      switch (sortBy) {
-        case 'popular':
+      // Apply sorting based on preferences
+      if (activeTab === 'for-you') {
+        if (feedPreferences.popular) {
           query = query.order('like_count', { ascending: false });
-          break;
-        case 'trending':
-          // For trending, we could use a combination of recent + engagement
-          query = query
-            .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
-            .order('like_count', { ascending: false });
-          break;
-        case 'recent':
-        default:
+        } else if (feedPreferences.recent) {
+          query = query.order('created_at', { ascending: false });
+        } else {
           query = query.order('display_order', { ascending: false }).order('created_at', { ascending: false });
-          break;
+        }
+      } else {
+        // Default sorting for other tabs
+        switch (sortBy) {
+          case 'popular':
+            query = query.order('like_count', { ascending: false });
+            break;
+          case 'trending':
+            query = query
+              .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+              .order('like_count', { ascending: false });
+            break;
+          case 'recent':
+          default:
+            query = query.order('display_order', { ascending: false }).order('created_at', { ascending: false });
+            break;
+        }
       }
 
       const { data: postsData, error: postsError } = await query.limit(20);
@@ -321,6 +391,10 @@ export default function Home() {
               <TabsTrigger value="connections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 Connections
               </TabsTrigger>
+              <TabsTrigger value="favorites" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Star className="h-4 w-4 mr-2" />
+                Favourites
+              </TabsTrigger>
             </TabsList>
 
             <div className="flex items-center space-x-2">
@@ -328,13 +402,18 @@ export default function Home() {
                 <SelectTrigger className="w-32 glass-card border-border/50">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-popover border border-border/50 z-50">
                   <SelectItem value="recent">Recent</SelectItem>
                   <SelectItem value="popular">Popular</SelectItem>
                   <SelectItem value="trending">Trending</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" className="glass-card border-border/50">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="glass-card border-border/50"
+                onClick={() => setFilterDialogOpen(true)}
+              >
                 <Filter className="h-4 w-4" />
               </Button>
             </div>
@@ -938,6 +1017,187 @@ export default function Home() {
               })
             )}
           </TabsContent>
+
+          <TabsContent value="favorites" className="space-y-6">
+            {!user ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground mb-4">Sign in to see posts from your favourite channels</p>
+                  <Link to="/auth">
+                    <Button className="bg-gradient-orb">
+                      Sign In
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : loading ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Loading posts...</p>
+              </div>
+            ) : posts.length === 0 ? (
+              <Card className="glass-card text-center py-12">
+                <CardContent>
+                  <p className="text-muted-foreground">No posts from favourite channels yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Follow channels to see their content here</p>
+                </CardContent>
+              </Card>
+            ) : (
+              posts.map((post, index) => {
+                const profile = profiles[post.author_id];
+                if (!profile) return null;
+
+                return (
+                  <div key={post.id} className="relative">
+                    {isAdmin && (
+                      <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'up')}
+                          disabled={index === 0}
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8 glass-card"
+                          onClick={() => handleMovePost(post.id, 'down')}
+                          disabled={index === posts.length - 1}
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                    <Card className="glass-card glow-hover">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center space-x-3">
+                          <Link to={`/profile/${profile.handle}`}>
+                            <Avatar className="h-10 w-10 cursor-pointer">
+                              <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                              <AvatarFallback>
+                                {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <Link to={`/profile/${profile.handle}`} className="hover:underline">
+                                <h4 className="font-semibold">{profile.display_name || profile.handle}</h4>
+                              </Link>
+                              {profile.is_verified && (
+                                <Badge className="h-4 w-4 p-0 bg-primary">✓</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              @{profile.handle} • {new Date(post.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {post.body && <p className="text-foreground mb-4">{post.body}</p>}
+                      
+                      {post.media_url ? (
+                        <div className="flex gap-4 items-start">
+                          <div className="flex-1 max-w-md">
+                            <div className="rounded-xl overflow-hidden aspect-video">
+                              {post.type === 'video' ? (
+                                post.thumbnail_url ? (
+                                  <div 
+                                    className="relative w-full h-full cursor-pointer"
+                                    onClick={() => {
+                                      setSelectedContent({
+                                        url: post.media_url,
+                                        type: 'video',
+                                        title: post.title || 'Video',
+                                        is360: post.is_360 || false
+                                      });
+                                      setContentViewerOpen(true);
+                                    }}
+                                  >
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Video thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center hover:bg-black/10 transition-colors">
+                                      <Button
+                                        size="sm"
+                                        className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                      >
+                                        {post.is_360 ? (
+                                          <>
+                                            <Globe className="h-3 w-3 mr-1" />
+                                            360°
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Play className="h-3 w-3 mr-1" />
+                                            Play
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <video
+                                    src={post.media_url}
+                                    controls
+                                    className="w-full h-full object-cover interactive"
+                                    preload="metadata"
+                                  />
+                                )
+                              ) : post.type === 'music' ? (
+                                <div className="w-full h-full relative">
+                                  {post.thumbnail_url ? (
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Music thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                      <Music className="h-16 w-16 text-white" />
+                                    </div>
+                                  )}
+                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent">
+                                    <audio
+                                      src={post.media_url}
+                                      controls
+                                      className="w-full opacity-80"
+                                      style={{ filter: 'opacity(0.8)' }}
+                                      preload="metadata"
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <img
+                                  src={post.media_url}
+                                  alt="Post media"
+                                  className="w-full h-full object-cover interactive"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="flex-1 min-w-0">
+                            <PostActions post={post} user={user} />
+                          </div>
+                        </div>
+                      ) : (
+                        <PostActions post={post} user={user} />
+                      )}
+                    </CardContent>
+                  </Card>
+                  </div>
+                );
+              })
+            )}
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -964,6 +1224,14 @@ export default function Home() {
           onPostUpdated={handleUpdatePost}
         />
       )}
+
+      {/* Feed Filter Dialog */}
+      <FeedFilterDialog
+        open={filterDialogOpen}
+        onOpenChange={setFilterDialogOpen}
+        preferences={feedPreferences}
+        onPreferencesChange={handlePreferencesChange}
+      />
     </div>
   );
 }
