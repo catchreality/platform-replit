@@ -31,6 +31,12 @@ interface Hotspot {
   link_profile?: boolean;
   created_at?: string;
   updated_at?: string;
+  author_profile?: {
+    display_name?: string;
+    handle: string;
+    avatar_url?: string;
+    user_id?: string;
+  };
 }
 
 // Mock spatial content data
@@ -198,27 +204,44 @@ export default function Spatial() {
 
       if (error) throw error;
       
-      // Apply category filtering (client-side for multi-select with AND/OR logic)
-      let filteredData = data || [];
-      if (!selectedCategories.includes('All') && selectedCategories.length > 0) {
-        if (categoryMatchMode === 'any') {
-          // Show hotspots that have ANY of the selected categories
-          filteredData = filteredData.filter(hotspot => 
-            !hotspot.content_type || selectedCategories.some(cat => 
-              hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
-            )
-          );
-        } else {
-          // Show hotspots that have ALL of the selected categories
-          filteredData = filteredData.filter(hotspot => 
-            selectedCategories.every(cat => 
-              hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
-            )
-          );
+      // Fetch profiles for all unique author_ids
+      if (data && data.length > 0) {
+        const authorIds = [...new Set(data.map(h => h.author_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, handle, avatar_url')
+          .in('user_id', authorIds);
+        
+        // Map profiles to hotspots
+        const hotspotsWithProfiles = data.map(hotspot => ({
+          ...hotspot,
+          author_profile: profiles?.find(p => p.user_id === hotspot.author_id)
+        }));
+        
+        // Apply category filtering (client-side for multi-select with AND/OR logic)
+        let filteredData = hotspotsWithProfiles;
+        if (!selectedCategories.includes('All') && selectedCategories.length > 0) {
+          if (categoryMatchMode === 'any') {
+            // Show hotspots that have ANY of the selected categories
+            filteredData = filteredData.filter(hotspot => 
+              !hotspot.content_type || selectedCategories.some(cat => 
+                hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
+              )
+            );
+          } else {
+            // Show hotspots that have ALL of the selected categories
+            filteredData = filteredData.filter(hotspot => 
+              selectedCategories.every(cat => 
+                hotspot.content_type?.toLowerCase().includes(cat.toLowerCase())
+              )
+            );
+          }
         }
+        
+        setHotspots(filteredData);
+      } else {
+        setHotspots([]);
       }
-      
-      setHotspots(filteredData);
     } catch (error) {
       console.error('Error loading hotspots:', error);
       toast({
@@ -719,6 +742,25 @@ export default function Spatial() {
                           {hotspot.description}
                         </p>
                       )}
+                      
+                      {/* Author Info */}
+                      {hotspot.author_profile && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Avatar className="h-5 w-5">
+                            <AvatarImage 
+                              src={hotspot.author_profile.avatar_url} 
+                              alt={hotspot.author_profile.display_name || hotspot.author_profile.handle} 
+                            />
+                            <AvatarFallback className="text-xs">
+                              {(hotspot.author_profile.display_name || hotspot.author_profile.handle).charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {hotspot.author_profile.display_name || hotspot.author_profile.handle}
+                          </span>
+                        </div>
+                      )}
+                      
                       <div className="flex items-center gap-2 mt-2">
                         <Badge variant="outline" className="text-xs">
                           {hotspot.content_type}
