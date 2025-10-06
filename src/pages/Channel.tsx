@@ -132,6 +132,7 @@ const Channel = () => {
   const [creatingPost, setCreatingPost] = useState(false);
   const [adminSearchQuery, setAdminSearchQuery] = useState("");
   const [collaboratorSearchQuery, setCollaboratorSearchQuery] = useState("");
+  const [selectedAdminToAdd, setSelectedAdminToAdd] = useState<{userId: string, showAvatar: boolean} | null>(null);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -263,7 +264,7 @@ const Channel = () => {
     );
   });
 
-  const handleAddCollaborator = async (userId: string) => {
+  const handleAddCollaborator = async (userId: string, showAvatar: boolean = false) => {
     if (!channelId) return;
 
     const { error } = await supabase
@@ -276,8 +277,23 @@ const Channel = () => {
       return;
     }
 
+    // If showAvatar is true, also add to display collaborators
+    if (showAvatar) {
+      const { error: displayError } = await supabase
+        .from("channel_collaborators_display")
+        .insert({ channel_id: channelId, user_id: userId });
+
+      if (displayError) {
+        console.error("Error adding display collaborator:", displayError);
+        // Don't fail the whole operation if display add fails
+      }
+    }
+
     toast.success("Collaborator added successfully");
     loadCollaborators();
+    if (showAvatar) {
+      loadDisplayCollaborators();
+    }
   };
 
   const handleRemoveCollaborator = async (collaboratorId: string) => {
@@ -871,44 +887,65 @@ const Channel = () => {
                       />
 
                       {adminSearchQuery && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto border rounded-lg p-2">
+                        <div className="space-y-2 max-h-64 overflow-y-auto border rounded-lg p-2">
                           {filteredProfiles
                             .filter(p => 
                               p.user_id !== channel?.user_id && 
                               !collaborators.some(c => c.user_id === p.user_id)
                             )
                             .map((profile) => (
-                              <Button
-                                key={profile.user_id}
-                                variant="outline"
-                                size="sm"
-                                className="justify-start h-auto py-2"
-                                onClick={() => {
-                                  handleAddCollaborator(profile.user_id);
-                                  setAdminSearchQuery("");
-                                }}
-                              >
-                                <Avatar className="h-6 w-6 mr-2">
-                                  <AvatarImage src={profile.avatar_url || undefined} />
-                                  <AvatarFallback className="text-xs">
-                                    {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <div className="text-left">
-                                  <p className="text-sm font-medium">
-                                    {profile.display_name || profile.handle}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    @{profile.handle}
-                                  </p>
+                              <Card key={profile.user_id} className="p-3">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2 flex-1">
+                                    <Avatar className="h-8 w-8">
+                                      <AvatarImage src={profile.avatar_url || undefined} />
+                                      <AvatarFallback className="text-xs">
+                                        {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1">
+                                      <p className="text-sm font-medium">
+                                        {profile.display_name || profile.handle}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        @{profile.handle}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <Checkbox
+                                        id={`show-avatar-${profile.user_id}`}
+                                        checked={selectedAdminToAdd?.userId === profile.user_id && selectedAdminToAdd?.showAvatar}
+                                        onCheckedChange={(checked) => 
+                                          setSelectedAdminToAdd({userId: profile.user_id, showAvatar: checked as boolean})
+                                        }
+                                      />
+                                      <Label htmlFor={`show-avatar-${profile.user_id}`} className="text-xs cursor-pointer whitespace-nowrap">
+                                        Show avatar
+                                      </Label>
+                                    </div>
+                                    <Button
+                                      variant="default"
+                                      size="sm"
+                                      onClick={() => {
+                                        const showAvatar = selectedAdminToAdd?.userId === profile.user_id ? selectedAdminToAdd.showAvatar : false;
+                                        handleAddCollaborator(profile.user_id, showAvatar);
+                                        setAdminSearchQuery("");
+                                        setSelectedAdminToAdd(null);
+                                      }}
+                                    >
+                                      <UserPlus className="h-4 w-4" />
+                                    </Button>
+                                  </div>
                                 </div>
-                              </Button>
+                              </Card>
                             ))}
                           {filteredProfiles.filter(p => 
                             p.user_id !== channel?.user_id && 
                             !collaborators.some(c => c.user_id === p.user_id)
                           ).length === 0 && (
-                            <p className="text-sm text-muted-foreground col-span-2 text-center py-4">
+                            <p className="text-sm text-muted-foreground text-center py-4">
                               No users found matching "{adminSearchQuery}"
                             </p>
                           )}
@@ -1114,6 +1151,8 @@ const Channel = () => {
         onPostCreated={() => {
           loadPosts();
         }}
+        channelId={channelId}
+        hideCategories={true}
       />
 
       {/* Video Player */}

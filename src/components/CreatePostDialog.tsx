@@ -18,6 +18,8 @@ interface CreatePostDialogProps {
   onOpenChange: (open: boolean) => void;
   onPostCreated: () => void;
   uploadedFrom?: 'create_page' | 'profile_page';
+  channelId?: string;
+  hideCategories?: boolean;
 }
 
 const videoCategories = [
@@ -28,7 +30,7 @@ const musicCategories = [
   'Music', 'Nightclub', 'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'
 ];
 
-export default function CreatePostDialog({ open, onOpenChange, onPostCreated, uploadedFrom = 'create_page' }: CreatePostDialogProps) {
+export default function CreatePostDialog({ open, onOpenChange, onPostCreated, uploadedFrom = 'create_page', channelId, hideCategories = false }: CreatePostDialogProps) {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('text');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
@@ -70,8 +72,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     visibility: 'public',
     is360: false,
     ai_generated: false,
-    channel_id: null as string | null
+    channel_id: channelId || null as string | null
   });
+
+  // Update channel_id when channelId prop changes
+  useEffect(() => {
+    if (channelId) {
+      setFormData(prev => ({ ...prev, channel_id: channelId }));
+    }
+  }, [channelId]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -589,56 +598,60 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           </Tabs>
 
           {/* Channel Selection */}
-          <div>
-            <Label>Channel (Optional)</Label>
-            <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
-              <SelectTrigger className="glass-card border-border/50">
-                <SelectValue placeholder="Select channel (optional)" />
-              </SelectTrigger>
-              <SelectContent>
-                {channels.map((channel) => (
-                  <SelectItem key={channel.id} value={channel.id}>
-                    {channel.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {!channelId && (
+            <div>
+              <Label>Channel (Optional)</Label>
+              <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
+                <SelectTrigger className="glass-card border-border/50">
+                  <SelectValue placeholder="Select channel (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {channels.map((channel) => (
+                    <SelectItem key={channel.id} value={channel.id}>
+                      {channel.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Category and Tags */}
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="category">Categories (select multiple)</Label>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-                {(activeTab === 'music' ? musicCategories : videoCategories).map((category) => (
-                  <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
-                    <input
-                      type="checkbox"
-                      checked={formData.categories.includes(category)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setFormData({...formData, categories: [...formData.categories, category]});
-                        } else {
-                          setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
-                        }
-                      }}
-                      className="rounded"
-                    />
-                    <span className="text-sm">{category}</span>
-                  </label>
-                ))}
+          {!hideCategories && (
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="category">Categories (select multiple)</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
+                  {(activeTab === 'music' ? musicCategories : videoCategories).map((category) => (
+                    <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                      <input
+                        type="checkbox"
+                        checked={formData.categories.includes(category)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setFormData({...formData, categories: [...formData.categories, category]});
+                          } else {
+                            setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
+                          }
+                        }}
+                        className="rounded"
+                      />
+                      <span className="text-sm">{category}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="tags">Tags</Label>
+                <Input
+                  id="tags"
+                  placeholder="tag1, tag2, tag3"
+                  value={formData.tags}
+                  onChange={(e) => setFormData({...formData, tags: e.target.value})}
+                />
               </div>
             </div>
-            <div>
-              <Label htmlFor="tags">Tags</Label>
-              <Input
-                id="tags"
-                placeholder="tag1, tag2, tag3"
-                value={formData.tags}
-                onChange={(e) => setFormData({...formData, tags: e.target.value})}
-              />
-            </div>
-          </div>
+          )}
 
           {/* AI Generated Content */}
           <div className="space-y-2">

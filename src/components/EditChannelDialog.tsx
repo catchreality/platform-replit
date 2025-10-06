@@ -7,9 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Check, ChevronsUpDown, Upload, Trash2, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Upload, Trash2, X, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -37,7 +38,7 @@ interface EditChannelDialogProps {
   allProfiles?: Profile[];
   adminSearchQuery?: string;
   setAdminSearchQuery?: (query: string) => void;
-  onAddCollaborator?: (userId: string) => void;
+  onAddCollaborator?: (userId: string, showAvatar?: boolean) => void;
   onRemoveCollaborator?: (collaboratorId: string) => void;
   isOwner?: boolean;
   displayCollaborators?: Collaborator[];
@@ -68,6 +69,7 @@ export default function EditChannelDialog({
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedAdminToAdd, setSelectedAdminToAdd] = useState<{userId: string, showAvatar: boolean} | null>(null);
   const [groupName, setGroupName] = useState('');
   const [searchValue, setSearchValue] = useState('');
   const [existingGroups, setExistingGroups] = useState<string[]>([]);
@@ -434,39 +436,60 @@ export default function EditChannelDialog({
               />
 
               {adminSearchQuery && (
-                <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto border rounded-lg p-2">
+                <div className="space-y-2 max-h-48 overflow-y-auto border rounded-lg p-2">
                   {filteredProfiles
                     .filter(p => 
                       p.user_id !== channel?.user_id && 
                       !collaborators.some(c => c.user_id === p.user_id)
                     )
                     .map((profile) => (
-                      <Button
-                        key={profile.user_id}
-                        variant="outline"
-                        size="sm"
-                        className="justify-start h-auto py-2"
-                        onClick={() => {
-                          onAddCollaborator(profile.user_id);
-                          setAdminSearchQuery("");
-                        }}
-                        type="button"
-                      >
-                        <Avatar className="h-6 w-6 mr-2">
-                          <AvatarImage src={profile.avatar_url || undefined} />
-                          <AvatarFallback className="text-xs">
-                            {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="text-left">
-                          <p className="text-sm font-medium">
-                            {profile.display_name || profile.handle}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            @{profile.handle}
-                          </p>
+                      <Card key={profile.user_id} className="p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 flex-1">
+                            <Avatar className="h-8 w-8">
+                              <AvatarImage src={profile.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs">
+                                {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium">
+                                {profile.display_name || profile.handle}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                @{profile.handle}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`show-avatar-${profile.user_id}`}
+                                checked={selectedAdminToAdd?.userId === profile.user_id && selectedAdminToAdd?.showAvatar}
+                                onCheckedChange={(checked) => 
+                                  setSelectedAdminToAdd({userId: profile.user_id, showAvatar: checked as boolean})
+                                }
+                              />
+                              <Label htmlFor={`show-avatar-${profile.user_id}`} className="text-xs cursor-pointer whitespace-nowrap">
+                                Show avatar
+                              </Label>
+                            </div>
+                            <Button
+                              variant="default"
+                              size="sm"
+                              onClick={() => {
+                                const showAvatar = selectedAdminToAdd?.userId === profile.user_id ? selectedAdminToAdd.showAvatar : false;
+                                onAddCollaborator(profile.user_id, showAvatar);
+                                setAdminSearchQuery("");
+                                setSelectedAdminToAdd(null);
+                              }}
+                              type="button"
+                            >
+                              <UserPlus className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
-                      </Button>
+                      </Card>
                     ))}
                   {filteredProfiles.filter(p => 
                     p.user_id !== channel?.user_id && 
