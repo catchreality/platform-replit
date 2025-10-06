@@ -112,6 +112,41 @@ export type Database = {
         }
         Relationships: []
       }
+      channel_messages: {
+        Row: {
+          channel_id: string
+          created_at: string
+          id: string
+          message: string
+          sender_id: string | null
+          sender_name: string
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          id?: string
+          message: string
+          sender_id?: string | null
+          sender_name: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          sender_id?: string | null
+          sender_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_messages_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channels: {
         Row: {
           allow_advertising: boolean | null

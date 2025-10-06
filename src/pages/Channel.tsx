@@ -17,6 +17,7 @@ import FollowButton from "@/components/FollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import ChannelAnalytics from "@/components/ChannelAnalytics";
+import ChannelMessagesDialog from "@/components/ChannelMessagesDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -148,6 +149,7 @@ const Channel = () => {
   const [creatingPost, setCreatingPost] = useState(false);
   const [adminSearchQuery, setAdminSearchQuery] = useState("");
   const [collaboratorSearchQuery, setCollaboratorSearchQuery] = useState("");
+  const [messagesDialogOpen, setMessagesDialogOpen] = useState(false);
   const [selectedAdminToAdd, setSelectedAdminToAdd] = useState<{userId: string, showAvatar: boolean} | null>(null);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
@@ -415,10 +417,8 @@ const Channel = () => {
     toast.success(isFavorited ? "Removed from favorites" : "Added to favorites");
   };
 
-  const handleMessageUser = () => {
-    if (channel?.user_id) {
-      navigate(`/profile?id=${channel.user_id}&message=true`);
-    }
+  const handleOpenMessages = () => {
+    setMessagesDialogOpen(true);
   };
 
   const handleUpdateSettings = async () => {
@@ -565,7 +565,7 @@ const Channel = () => {
                   <Star className={`h-4 w-4 mr-2 ${isFavorited ? 'fill-current' : ''}`} />
                   {isFavorited ? "Favorited" : "Favorite"}
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleMessageUser}>
+                <Button variant="outline" size="sm" onClick={handleOpenMessages}>
                   <MessageCircle className="h-4 w-4 mr-2" />
                   Message
                 </Button>
@@ -1391,6 +1391,17 @@ const Channel = () => {
             })()}
           </div>
         </div>
+      )}
+
+      {/* Channel Messages Dialog */}
+      {channel && (
+        <ChannelMessagesDialog
+          channelId={channel.id}
+          channelName={channel.name}
+          isAdmin={isChannelAdmin}
+          open={messagesDialogOpen}
+          onOpenChange={setMessagesDialogOpen}
+        />
       )}
     </div>
   );
