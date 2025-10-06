@@ -566,11 +566,13 @@ const Channel = () => {
                   <Star className={`h-4 w-4 mr-2 ${isFavorited ? 'fill-current' : ''}`} />
                   {isFavorited ? "Favorited" : "Favorite"}
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleOpenMessages}>
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Message
-                </Button>
               </>
+            )}
+            {currentUser && (
+              <Button variant="outline" size="sm" onClick={handleOpenMessages}>
+                <MessageCircle className="h-4 w-4 mr-2" />
+                Message
+              </Button>
             )}
           </div>
         </div>
