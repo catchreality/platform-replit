@@ -418,6 +418,7 @@ const Channel = () => {
   };
 
   const handleOpenMessages = () => {
+    console.log("Opening messages dialog for channel:", channel?.id);
     setMessagesDialogOpen(true);
   };
 
