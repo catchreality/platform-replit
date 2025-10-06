@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3 } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
 import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import ChannelAnalytics from "@/components/ChannelAnalytics";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -581,10 +582,16 @@ const Channel = () => {
               Following
             </TabsTrigger>
             {canEditChannel && (
-              <TabsTrigger value="admin">
-                <Settings className="h-4 w-4 mr-2" />
-                Admin
-              </TabsTrigger>
+              <>
+                <TabsTrigger value="analytics">
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  Analytics
+                </TabsTrigger>
+                <TabsTrigger value="admin">
+                  <Settings className="h-4 w-4 mr-2" />
+                  Admin
+                </TabsTrigger>
+              </>
             )}
           </TabsList>
 
@@ -841,6 +848,12 @@ const Channel = () => {
                   </Card>
                 ))}
               </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="analytics" className="mt-6">
+            {canEditChannel && channelId && (
+              <ChannelAnalytics channelId={channelId} />
             )}
           </TabsContent>
 
