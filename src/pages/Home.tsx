@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown, Edit, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import ContentViewer from '@/components/ContentViewer';
+import EditPostDialog from '@/components/EditPostDialog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useToast } from '@/hooks/use-toast';
 
 // Mock data for the feed
 const feedPosts = [
@@ -87,7 +90,9 @@ export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [contentViewerOpen, setContentViewerOpen] = useState(false);
   const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
+  const [editingPost, setEditingPost] = useState<any>(null);
   const { isAdmin } = useIsAdmin();
+  const { toast } = useToast();
 
   const formatNumber = (num: number) => {
     if (num >= 1000) {
@@ -245,6 +250,35 @@ export default function Home() {
       .eq('id', targetPost.id);
 
     await loadPosts();
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Post deleted",
+        description: "The post has been deleted successfully"
+      });
+      
+      await loadPosts();
+    } catch (error: any) {
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleUpdatePost = async (updatedPost: any) => {
+    await loadPosts();
+    setEditingPost(null);
   };
 
   return (
@@ -414,9 +448,25 @@ export default function Home() {
                               {post.category}
                             </Badge>
                           )}
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
+                          {(user?.id === post.author_id || isAdmin) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="bg-popover">
+                                <DropdownMenuItem onClick={() => setEditingPost(post)}>
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit Post
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleDeletePost(post.id)} className="text-destructive">
+                                  <Trash className="h-4 w-4 mr-2" />
+                                  Delete Post
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
                       </div>
                     </CardHeader>
@@ -902,6 +952,16 @@ export default function Home() {
           contentType={selectedContent.type}
           title={selectedContent.title}
           is360={selectedContent.is360}
+        />
+      )}
+
+      {/* Edit Post Dialog */}
+      {editingPost && (
+        <EditPostDialog
+          open={!!editingPost}
+          onOpenChange={(open) => !open && setEditingPost(null)}
+          post={editingPost}
+          onPostUpdated={handleUpdatePost}
         />
       )}
     </div>

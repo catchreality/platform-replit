@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
-import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X, Globe } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X, Globe, ChevronUp, ChevronDown } from 'lucide-react';
 import BannerUploadSection from '@/components/BannerUploadSection';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { Button } from '@/components/ui/button';
@@ -302,6 +302,35 @@ export default function Profile() {
         description: error.message,
         variant: "destructive"
       });
+    }
+  };
+
+  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
+    const currentIndex = userPosts.findIndex(p => p.id === postId);
+    if (currentIndex === -1) return;
+
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= userPosts.length) return;
+
+    const currentPost = userPosts[currentIndex];
+    const targetPost = userPosts[targetIndex];
+
+    // Swap display_order values
+    const currentOrder = currentPost.display_order ?? currentIndex;
+    const targetOrder = targetPost.display_order ?? targetIndex;
+
+    await supabase
+      .from('posts')
+      .update({ display_order: targetOrder })
+      .eq('id', currentPost.id);
+
+    await supabase
+      .from('posts')
+      .update({ display_order: currentOrder })
+      .eq('id', targetPost.id);
+
+    if (user) {
+      await loadUserPosts(user.id);
     }
   };
   const handleEditPost = (post: any) => {
@@ -774,7 +803,31 @@ export default function Profile() {
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
-          {userPosts.length > 0 ? userPosts.map(post => <Card key={post.id} className="glass-card glow-hover">
+          {userPosts.length > 0 ? userPosts.map((post, index) => (
+            <div key={post.id} className="relative">
+              {user && profile && user.id === profile.user_id && (
+                <div className="absolute -left-14 top-4 flex flex-col gap-1 z-10">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8 glass-card"
+                    onClick={() => handleMovePost(post.id, 'up')}
+                    disabled={index === 0}
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8 glass-card"
+                    onClick={() => handleMovePost(post.id, 'down')}
+                    disabled={index === userPosts.length - 1}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              <Card className="glass-card glow-hover">
                 <CardContent className="pt-6">
                   <div className="flex items-start space-x-3">
                     <Avatar className="h-10 w-10">
@@ -875,7 +928,9 @@ export default function Profile() {
                     </div>
                   </div>
                 </CardContent>
-              </Card>) : <Card className="glass-card text-center py-12">
+              </Card>
+            </div>
+          )) : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground mb-4">No posts yet</p>
                 {user && profile && user.id === profile.user_id && <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">

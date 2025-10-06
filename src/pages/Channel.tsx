@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3 } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
 import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
@@ -488,6 +488,33 @@ const Channel = () => {
     loadPosts();
   };
 
+  const handleMovePost = async (postId: string, direction: 'up' | 'down', postsList: any[]) => {
+    const currentIndex = postsList.findIndex((p: any) => p.id === postId);
+    if (currentIndex === -1) return;
+
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= postsList.length) return;
+
+    const currentPost = postsList[currentIndex];
+    const targetPost = postsList[targetIndex];
+
+    // Swap display_order values
+    const currentOrder = currentPost.display_order ?? currentIndex;
+    const targetOrder = targetPost.display_order ?? targetIndex;
+
+    await supabase
+      .from('posts')
+      .update({ display_order: targetOrder })
+      .eq('id', currentPost.id);
+
+    await supabase
+      .from('posts')
+      .update({ display_order: currentOrder })
+      .eq('id', targetPost.id);
+
+    await loadPosts();
+  };
+
   return (
     <div className="min-h-screen pb-20">
       {/* Banner */}
@@ -686,8 +713,31 @@ const Channel = () => {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {videoPosts.map((post) => (
-                      <Card key={post.id} className="overflow-hidden">
+                    {videoPosts.map((post, index) => (
+                      <div key={post.id} className="relative">
+                        {isChannelAdmin && (
+                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'up', videoPosts)}
+                              disabled={index === 0}
+                            >
+                              <ChevronUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'down', videoPosts)}
+                              disabled={index === videoPosts.length - 1}
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                        <Card className="overflow-hidden">
                         <CardContent className="p-0">
                           <div 
                             className="relative cursor-pointer group"
@@ -713,6 +763,7 @@ const Channel = () => {
                           </div>
                         </CardContent>
                       </Card>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -727,8 +778,31 @@ const Channel = () => {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {musicPosts.map((post) => (
-                      <Card key={post.id}>
+                    {musicPosts.map((post, index) => (
+                      <div key={post.id} className="relative">
+                        {isChannelAdmin && (
+                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'up', musicPosts)}
+                              disabled={index === 0}
+                            >
+                              <ChevronUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'down', musicPosts)}
+                              disabled={index === musicPosts.length - 1}
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                        <Card>
                         <CardContent className="p-4">
                           <div className="relative w-full aspect-square mb-2">
                             {post.thumbnail_url ? (
@@ -751,6 +825,7 @@ const Channel = () => {
                           )}
                         </CardContent>
                       </Card>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -765,8 +840,31 @@ const Channel = () => {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {immersivePosts.map((post) => (
-                      <Card key={post.id} className="overflow-hidden">
+                    {immersivePosts.map((post, index) => (
+                      <div key={post.id} className="relative">
+                        {isChannelAdmin && (
+                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'up', immersivePosts)}
+                              disabled={index === 0}
+                            >
+                              <ChevronUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'down', immersivePosts)}
+                              disabled={index === immersivePosts.length - 1}
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                        <Card className="overflow-hidden">
                         <CardContent className="p-0">
                           <div 
                             className="relative cursor-pointer group"
@@ -792,6 +890,7 @@ const Channel = () => {
                           </div>
                         </CardContent>
                       </Card>
+                      </div>
                     ))}
                   </div>
                 )}
