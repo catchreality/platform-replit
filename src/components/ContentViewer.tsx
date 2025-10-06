@@ -154,6 +154,16 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
             </div>
           </div>
         );
+      case 'url':
+        return (
+          <iframe
+            src={contentUrl}
+            className="w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            title={title}
+          />
+        );
       default:
         return (
           <div className="flex items-center justify-center h-full text-white">
