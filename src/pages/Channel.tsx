@@ -82,6 +82,8 @@ interface Channel {
   allow_feed_interactions: boolean | null;
   allow_user_posts: boolean | null;
   allow_user_uploads: boolean | null;
+  spatial_text: string | null;
+  spatial_url: string | null;
 }
 
 interface Post {
@@ -136,6 +138,8 @@ const Channel = () => {
     allow_feed_interactions: true,
     allow_user_posts: false,
     allow_user_uploads: false,
+    spatial_text: '',
+    spatial_url: '',
   });
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [displayCollaborators, setDisplayCollaborators] = useState<DisplayCollaborator[]>([]);
@@ -197,6 +201,8 @@ const Channel = () => {
       allow_feed_interactions: data.allow_feed_interactions ?? true,
       allow_user_posts: data.allow_user_posts || false,
       allow_user_uploads: data.allow_user_uploads || false,
+      spatial_text: data.spatial_text || '',
+      spatial_url: data.spatial_url || '',
     });
   };
 
@@ -581,6 +587,7 @@ const Channel = () => {
               <Users className="h-4 w-4 mr-2" />
               Following
             </TabsTrigger>
+            <TabsTrigger value="spatial">Spatial</TabsTrigger>
             {canEditChannel && (
               <>
                 <TabsTrigger value="analytics">
@@ -851,6 +858,32 @@ const Channel = () => {
             )}
           </TabsContent>
 
+          <TabsContent value="spatial" className="mt-6">
+            <Card>
+              <CardContent className="p-8 text-center space-y-6">
+                <div className="max-w-2xl mx-auto">
+                  <p className="text-lg mb-6 whitespace-pre-wrap">
+                    {channel.spatial_text || "Welcome to our spatial experience. Configure this text in the admin settings."}
+                  </p>
+                  {channel.spatial_url && (
+                    <Button
+                      size="lg"
+                      onClick={() => window.open(channel.spatial_url!, '_blank')}
+                      className="px-8"
+                    >
+                      Enter
+                    </Button>
+                  )}
+                  {!channel.spatial_url && canEditChannel && (
+                    <p className="text-sm text-muted-foreground">
+                      Configure the spatial URL in admin settings to enable the Enter button
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="analytics" className="mt-6">
             {canEditChannel && channelId && (
               <ChannelAnalytics channelId={channelId} />
@@ -936,6 +969,44 @@ const Channel = () => {
                       <Label htmlFor="allow-uploads" className="cursor-pointer">
                         Allow users to upload content onto the feed
                       </Label>
+                    </div>
+
+                    <div className="space-y-2 pt-4 border-t">
+                      <h3 className="font-semibold text-lg">Spatial Settings</h3>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="spatial-text">Spatial Tab Text</Label>
+                        <textarea
+                          id="spatial-text"
+                          className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          value={channelSettings.spatial_text || ''}
+                          onChange={(e) => setChannelSettings({
+                            ...channelSettings,
+                            spatial_text: e.target.value
+                          })}
+                          placeholder="Enter the text to display on the Spatial tab..."
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          This text will be displayed to visitors on the Spatial tab
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="spatial-url">Spatial URL</Label>
+                        <Input
+                          id="spatial-url"
+                          type="url"
+                          value={channelSettings.spatial_url || ''}
+                          onChange={(e) => setChannelSettings({
+                            ...channelSettings,
+                            spatial_url: e.target.value
+                          })}
+                          placeholder="https://example.com/spatial-experience"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The URL that the Enter button will link to
+                        </p>
+                      </div>
                     </div>
 
                     <Button onClick={handleUpdateSettings} className="w-full">

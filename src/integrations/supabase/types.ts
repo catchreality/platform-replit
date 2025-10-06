@@ -125,6 +125,8 @@ export type Database = {
           group_name: string
           id: string
           name: string
+          spatial_text: string | null
+          spatial_url: string | null
           subscription_fee_cents: number | null
           updated_at: string
           user_id: string
@@ -141,6 +143,8 @@ export type Database = {
           group_name: string
           id?: string
           name: string
+          spatial_text?: string | null
+          spatial_url?: string | null
           subscription_fee_cents?: number | null
           updated_at?: string
           user_id: string
@@ -157,6 +161,8 @@ export type Database = {
           group_name?: string
           id?: string
           name?: string
+          spatial_text?: string | null
+          spatial_url?: string | null
           subscription_fee_cents?: number | null
           updated_at?: string
           user_id?: string
