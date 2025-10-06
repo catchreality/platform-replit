@@ -42,30 +42,25 @@ const user = {
   followers: 12400,
   following: 892,
   connections: 156,
-  posts: 234,
+  posts: 234
 };
-
-const posts = [
-  {
-    id: 1,
-    type: 'image',
-    content: 'Latest holographic art piece exploring digital consciousness',
-    media: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&h=400&fit=crop',
-    likes: 234,
-    comments: 45,
-    timestamp: '2h ago',
-  },
-  {
-    id: 2,
-    type: 'video',
-    content: 'Behind the scenes of my latest installation',
-    media: 'https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=400&h=400&fit=crop',
-    likes: 156,
-    comments: 23,
-    timestamp: '1d ago',
-  },
-];
-
+const posts = [{
+  id: 1,
+  type: 'image',
+  content: 'Latest holographic art piece exploring digital consciousness',
+  media: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&h=400&fit=crop',
+  likes: 234,
+  comments: 45,
+  timestamp: '2h ago'
+}, {
+  id: 2,
+  type: 'video',
+  content: 'Behind the scenes of my latest installation',
+  media: 'https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=400&h=400&fit=crop',
+  likes: 156,
+  comments: 23,
+  timestamp: '1d ago'
+}];
 export default function Profile() {
   const [activeTab, setActiveTab] = useState('posts');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -94,31 +89,48 @@ export default function Profile() {
   const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
   const [connectionMessages, setConnectionMessages] = useState<any[]>([]);
   const [contentViewerOpen, setContentViewerOpen] = useState(false);
-  const [selectedContent, setSelectedContent] = useState<{ url: string; type: string; title: string; is360: boolean } | null>(null);
-  const { toast } = useToast();
-  const { isAdmin } = useIsAdmin();
+  const [selectedContent, setSelectedContent] = useState<{
+    url: string;
+    type: string;
+    title: string;
+    is360: boolean;
+  } | null>(null);
+  const {
+    toast
+  } = useToast();
+  const {
+    isAdmin
+  } = useIsAdmin();
   const navigate = useNavigate();
-  const { handle } = useParams();
-
+  const {
+    handle
+  } = useParams();
   const formatNumber = (num: number) => {
     if (num >= 1000) {
       return (num / 1000).toFixed(1) + 'k';
     }
     return num.toString();
   };
-
   useEffect(() => {
     // Set up auth listener and check for existing session
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: {
+        subscription
+      }
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
     });
 
     // Check for existing session and load appropriate profile
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({
+      data: {
+        session
+      }
+    }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      
+
       // Always prioritize handle parameter if present
       if (handle) {
         // Load specific user's profile by handle
@@ -131,18 +143,14 @@ export default function Profile() {
         setLoading(false);
       }
     });
-
     return () => subscription.unsubscribe();
   }, [handle]);
-
   const loadUserProfile = async (userId: string) => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
-      
+      const {
+        data,
+        error
+      } = await supabase.from('profiles').select('*').eq('user_id', userId).single();
       if (data) {
         setProfile(data);
         await loadUserPosts(userId);
@@ -156,15 +164,12 @@ export default function Profile() {
       setLoading(false);
     }
   };
-
   const loadProfileByHandle = async (profileHandle: string) => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('handle', profileHandle)
-        .single();
-      
+      const {
+        data,
+        error
+      } = await supabase.from('profiles').select('*').eq('handle', profileHandle).single();
       if (data) {
         setProfile(data);
         await loadUserPosts(data.user_id);
@@ -176,101 +181,82 @@ export default function Profile() {
       setLoading(false);
     }
   };
-
   const loadProfile = async (userId: string) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-    
+    const {
+      data,
+      error
+    } = await supabase.from('profiles').select('*').eq('user_id', userId).single();
     if (data) {
       setProfile(data);
     }
   };
-
   const loadUserPosts = async (userId: string) => {
-    const { data, error } = await supabase
-      .from('posts')
-      .select('*')
-      .eq('author_id', userId)
-      .order('created_at', { ascending: false });
-    
+    const {
+      data,
+      error
+    } = await supabase.from('posts').select('*').eq('author_id', userId).order('created_at', {
+      ascending: false
+    });
     if (data) {
       setUserPosts(data);
     }
   };
-
   const loadFollowCounts = async (userId: string) => {
     try {
       // Get follower count and follower IDs
-      const { data: followers } = await supabase
-        .from('follows')
-        .select('id, follower_id')
-        .eq('following_id', userId);
-      
+      const {
+        data: followers
+      } = await supabase.from('follows').select('id, follower_id').eq('following_id', userId);
+
       // Get following count and following IDs
-      const { data: following } = await supabase
-        .from('follows')
-        .select('id, following_id')
-        .eq('follower_id', userId);
-      
+      const {
+        data: following
+      } = await supabase.from('follows').select('id, following_id').eq('follower_id', userId);
+
       // Get connection count and connection IDs
-      const { data: connections } = await supabase
-        .from('connections')
-        .select('id, requester_id, recipient_id')
-        .eq('status', 'accepted')
-        .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
-      
+      const {
+        data: connections
+      } = await supabase.from('connections').select('id, requester_id, recipient_id').eq('status', 'accepted').or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
+
       // Get all connection messages (sent and received) for the current user
-      const { data: messages } = await supabase
-        .from('connections')
-        .select('*, requester:profiles!connections_requester_id_fkey(user_id, handle, display_name, avatar_url, is_verified), recipient:profiles!connections_recipient_id_fkey(user_id, handle, display_name, avatar_url, is_verified)')
-        .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`)
-        .not('message', 'is', null)
-        .order('created_at', { ascending: false });
-      
+      const {
+        data: messages
+      } = await supabase.from('connections').select('*, requester:profiles!connections_requester_id_fkey(user_id, handle, display_name, avatar_url, is_verified), recipient:profiles!connections_recipient_id_fkey(user_id, handle, display_name, avatar_url, is_verified)').or(`requester_id.eq.${userId},recipient_id.eq.${userId}`).not('message', 'is', null).order('created_at', {
+        ascending: false
+      });
       setFollowerCount(followers?.length || 0);
       setFollowingCount(following?.length || 0);
       setConnectionCount(connections?.length || 0);
       setConnectionMessages(messages || []);
-      
+
       // Get follower profiles
       if (followers && followers.length > 0) {
         const followerIds = followers.map(f => f.follower_id);
-        const { data: followerProfiles } = await supabase
-          .from('profiles')
-          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
-          .in('user_id', followerIds);
-        
+        const {
+          data: followerProfiles
+        } = await supabase.from('profiles').select('user_id, handle, display_name, avatar_url, bio, is_verified').in('user_id', followerIds);
         setFollowerUsers(followerProfiles || []);
       } else {
         setFollowerUsers([]);
       }
-      
+
       // Get following profiles
       if (following && following.length > 0) {
         const followingIds = following.map(f => f.following_id);
-        const { data: followingProfiles } = await supabase
-          .from('profiles')
-          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
-          .in('user_id', followingIds);
-        
+        const {
+          data: followingProfiles
+        } = await supabase.from('profiles').select('user_id, handle, display_name, avatar_url, bio, is_verified').in('user_id', followingIds);
         setFollowingUsers(followingProfiles || []);
       } else {
         setFollowingUsers([]);
       }
-      
+
       // Get connection profiles
       if (connections && connections.length > 0) {
-        const connectionIds = connections.map(c => 
-          c.requester_id === userId ? c.recipient_id : c.requester_id
-        );
-        const { data: connectionProfiles } = await supabase
-          .from('profiles')
-          .select('user_id, handle, display_name, avatar_url, bio, is_verified')
-          .in('user_id', connectionIds);
-        
+        const connectionIds = connections.map(c => c.requester_id === userId ? c.recipient_id : c.requester_id);
+        const {
+          data: connectionProfiles
+        } = await supabase.from('profiles').select('user_id, handle, display_name, avatar_url, bio, is_verified').in('user_id', connectionIds);
         setConnectionUsers(connectionProfiles || []);
       } else {
         setConnectionUsers([]);
@@ -283,29 +269,23 @@ export default function Profile() {
       setConnectionMessages([]);
     }
   };
-
   const handleProfileCreated = async (newProfile: any) => {
     setProfile(newProfile);
     if (user) {
       await loadUserPosts(user.id);
     }
   };
-
   const handlePostCreated = () => {
     if (user) {
       loadUserPosts(user.id);
     }
   };
-
   const handleDeletePost = async (postId: string) => {
     try {
-      const { error } = await supabase
-        .from('posts')
-        .delete()
-        .eq('id', postId);
-
+      const {
+        error
+      } = await supabase.from('posts').delete().eq('id', postId);
       if (error) throw error;
-
       toast({
         title: "Post deleted",
         description: "Your post has been deleted successfully."
@@ -324,26 +304,20 @@ export default function Profile() {
       });
     }
   };
-
   const handleEditPost = (post: any) => {
     setEditingPost(post);
     setIsEditPostOpen(true);
   };
-
   const handleUpdatePost = async (postId: string, updates: any) => {
     try {
-      const { error } = await supabase
-        .from('posts')
-        .update(updates)
-        .eq('id', postId);
-
+      const {
+        error
+      } = await supabase.from('posts').update(updates).eq('id', postId);
       if (error) throw error;
-
       toast({
         title: "Post updated",
         description: "Your post has been updated successfully."
       });
-
       if (user) {
         loadUserPosts(user.id);
       }
@@ -355,24 +329,19 @@ export default function Profile() {
       });
     }
   };
-
   const handleSaveProfile = async () => {
     if (!profile) return;
-    
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          handle: editFormData.handle,
-          display_name: editFormData.displayName,
-          bio: editFormData.bio,
-          location: editFormData.location,
-          website_url: editFormData.websiteUrl
-        })
-        .eq('id', profile.id);
-
+      const {
+        error
+      } = await supabase.from('profiles').update({
+        handle: editFormData.handle,
+        display_name: editFormData.displayName,
+        bio: editFormData.bio,
+        location: editFormData.location,
+        website_url: editFormData.websiteUrl
+      }).eq('id', profile.id);
       if (error) throw error;
-
       setProfile(prev => prev ? {
         ...prev,
         handle: editFormData.handle,
@@ -381,12 +350,10 @@ export default function Profile() {
         location: editFormData.location,
         website_url: editFormData.websiteUrl
       } : prev);
-
       toast({
         title: "Profile updated",
         description: "Your profile has been updated successfully."
       });
-
       setIsEditDialogOpen(false);
     } catch (error: any) {
       toast({
@@ -396,43 +363,42 @@ export default function Profile() {
       });
     }
   };
-
   const uploadProfilePicture = async (file: File) => {
     if (!profile) return;
-    
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${profile.user_id}/avatar-${Date.now()}.${fileExt}`;
-      
-      const { data, error } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file, { upsert: true });
-      
+      const {
+        data,
+        error
+      } = await supabase.storage.from('avatars').upload(fileName, file, {
+        upsert: true
+      });
       if (error) throw error;
-      
-      const { data: urlData } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-      
-       // Update profile with new avatar URL
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ avatar_url: urlData.publicUrl })
-        .eq('id', profile.id);
-      
+      const {
+        data: urlData
+      } = supabase.storage.from('avatars').getPublicUrl(fileName);
+
+      // Update profile with new avatar URL
+      const {
+        error: updateError
+      } = await supabase.from('profiles').update({
+        avatar_url: urlData.publicUrl
+      }).eq('id', profile.id);
       if (updateError) {
         console.error('Profile update error:', updateError);
         throw updateError;
       }
-      
+
       // Update local state immediately
-      setProfile(prev => prev ? { ...prev, avatar_url: urlData.publicUrl } : prev);
-      
+      setProfile(prev => prev ? {
+        ...prev,
+        avatar_url: urlData.publicUrl
+      } : prev);
       toast({
         title: "Profile picture updated!",
         description: "Your new profile picture has been uploaded."
       });
-      
       await loadProfile(profile.user_id);
     } catch (error: any) {
       toast({
@@ -442,43 +408,42 @@ export default function Profile() {
       });
     }
   };
-
   const uploadBanner = async (file: File) => {
     if (!profile) return;
-    
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${profile.user_id}/banner-${Date.now()}.${fileExt}`;
-      
-      const { data, error } = await supabase.storage
-        .from('banners')
-        .upload(fileName, file, { upsert: true });
-      
+      const {
+        data,
+        error
+      } = await supabase.storage.from('banners').upload(fileName, file, {
+        upsert: true
+      });
       if (error) throw error;
-      
-      const { data: urlData } = supabase.storage
-        .from('banners')
-        .getPublicUrl(fileName);
-      
+      const {
+        data: urlData
+      } = supabase.storage.from('banners').getPublicUrl(fileName);
+
       // Update profile with new banner URL
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ banner_url: urlData.publicUrl })
-        .eq('id', profile.id);
-      
+      const {
+        error: updateError
+      } = await supabase.from('profiles').update({
+        banner_url: urlData.publicUrl
+      }).eq('id', profile.id);
       if (updateError) {
         console.error('Banner update error:', updateError);
         throw updateError;
       }
-      
+
       // Update local state immediately
-      setProfile(prev => prev ? { ...prev, banner_url: urlData.publicUrl } : prev);
-      
+      setProfile(prev => prev ? {
+        ...prev,
+        banner_url: urlData.publicUrl
+      } : prev);
       toast({
         title: "Banner updated!",
         description: "Your new banner has been uploaded."
       });
-      
       await loadProfile(profile.user_id);
     } catch (error: any) {
       toast({
@@ -488,42 +453,41 @@ export default function Profile() {
       });
     }
   };
-
   const uploadGeneratedBanner = async (blob: Blob) => {
     if (!profile) return;
-    
     try {
       const fileName = `${profile.user_id}/banner-ai-${Date.now()}.png`;
-      
-      const { data, error } = await supabase.storage
-        .from('banners')
-        .upload(fileName, blob, { upsert: true });
-      
+      const {
+        data,
+        error
+      } = await supabase.storage.from('banners').upload(fileName, blob, {
+        upsert: true
+      });
       if (error) throw error;
-      
-      const { data: urlData } = supabase.storage
-        .from('banners')
-        .getPublicUrl(fileName);
-      
+      const {
+        data: urlData
+      } = supabase.storage.from('banners').getPublicUrl(fileName);
+
       // Update profile with new banner URL
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ banner_url: urlData.publicUrl })
-        .eq('id', profile.id);
-      
+      const {
+        error: updateError
+      } = await supabase.from('profiles').update({
+        banner_url: urlData.publicUrl
+      }).eq('id', profile.id);
       if (updateError) {
         console.error('Banner update error:', updateError);
         throw updateError;
       }
-      
+
       // Update local state immediately
-      setProfile(prev => prev ? { ...prev, banner_url: urlData.publicUrl } : prev);
-      
+      setProfile(prev => prev ? {
+        ...prev,
+        banner_url: urlData.publicUrl
+      } : prev);
       toast({
         title: "AI Banner generated!",
         description: "Your new AI-generated banner has been uploaded."
       });
-      
       await loadProfile(profile.user_id);
     } catch (error: any) {
       toast({
@@ -533,10 +497,8 @@ export default function Profile() {
       });
     }
   };
-
   if (loading) {
-    return (
-      <div className="max-w-4xl mx-auto">
+    return <div className="max-w-4xl mx-auto">
         <Card className="glass-card glow-hover mb-6">
           <CardContent className="pt-6">
             <div className="animate-pulse">
@@ -551,90 +513,50 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    );
+      </div>;
   }
-
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     navigate('/auth');
   };
-
   if (!profile) {
-    return (
-      <div className="max-w-4xl mx-auto text-center py-12">
+    return <div className="max-w-4xl mx-auto text-center py-12">
         <div className="flex justify-center mb-6">
-          <img 
-            src="/src/assets/digitalself-logo.png" 
-            alt="Digital Self" 
-            className="h-16 w-auto"
-          />
+          <img src="/src/assets/digitalself-logo.png" alt="Digital Self" className="h-16 w-auto" />
         </div>
-        {user ? (
-          // User is authenticated but no profile exists
-          <>
+        {user ?
+      // User is authenticated but no profile exists
+      <>
             <h2 className="text-2xl font-bold text-gradient mb-4">Complete Your Digital Profile</h2>
             <p className="text-muted-foreground mb-6">Finish setting up your profile to start your digital journey.</p>
-            <Button 
-              onClick={() => setIsCreateProfileOpen(true)} 
-              className="bg-gradient-orb"
-              size="lg"
-            >
+            <Button onClick={() => setIsCreateProfileOpen(true)} className="bg-gradient-orb" size="lg">
               <Plus className="h-5 w-5 mr-2" />
               Complete Profile
             </Button>
-          </>
-        ) : (
-          // No user, show authentication options
-          <>
+          </> :
+      // No user, show authentication options
+      <>
             <h2 className="text-2xl font-bold text-gradient mb-4">Join Digital Self</h2>
             <p className="text-muted-foreground mb-6">Create an account or sign in to access your digital profile.</p>
             <div className="space-y-4">
-              <Button 
-                onClick={() => navigate('/auth')} 
-                className="bg-gradient-orb"
-                size="lg"
-              >
+              <Button onClick={() => navigate('/auth')} className="bg-gradient-orb" size="lg">
                 <UserPlus className="h-5 w-5 mr-2" />
                 Sign Up / Sign In
               </Button>
             </div>
-          </>
-        )}
+          </>}
         
-        {user && (
-          <CreateProfileDialog
-            open={isCreateProfileOpen}
-            onOpenChange={setIsCreateProfileOpen}
-            onProfileCreated={handleProfileCreated}
-          />
-        )}
-      </div>
-    );
+        {user && <CreateProfileDialog open={isCreateProfileOpen} onOpenChange={setIsCreateProfileOpen} onProfileCreated={handleProfileCreated} />}
+      </div>;
   }
-
-  return (
-    <div className="max-w-4xl mx-auto">
+  return <div className="max-w-4xl mx-auto">
       {/* Profile Header */}
       <Card className="glass-card glow-hover mb-6">
         {/* Banner */}
-        {user && profile && user.id === profile.user_id ? (
-          <BannerUploadSection
-            currentBannerUrl={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
-            onBannerUpload={uploadBanner}
-            onBannerGenerated={uploadGeneratedBanner}
-            className="rounded-t-2xl"
-          />
-        ) : (
-          <div className="relative h-48 rounded-t-2xl overflow-hidden">
-            <img
-              src={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"}
-              alt="Profile banner"
-              className="w-full h-full object-cover"
-            />
+        {user && profile && user.id === profile.user_id ? <BannerUploadSection currentBannerUrl={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"} onBannerUpload={uploadBanner} onBannerGenerated={uploadGeneratedBanner} className="rounded-t-2xl" /> : <div className="relative h-48 rounded-t-2xl overflow-hidden">
+            <img src={profile.banner_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=400"} alt="Profile banner" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-          </div>
-        )}
+          </div>}
 
         <CardContent className="pt-0">
           {/* Avatar & Basic Info */}
@@ -647,59 +569,44 @@ export default function Profile() {
                     {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
                   </AvatarFallback>
                 </Avatar>
-                {user && profile && user.id === profile.user_id && (
-                  <>
+                {user && profile && user.id === profile.user_id && <>
                     <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <Camera className="h-8 w-8 text-white" />
                     </div>
-                    <Button
-                      size="icon"
-                      className="absolute bottom-0 right-0 h-10 w-10 bg-primary hover:bg-primary/90 rounded-full shadow-lg"
-                      onClick={() => document.getElementById('avatar-upload')?.click()}
-                    >
+                    <Button size="icon" className="absolute bottom-0 right-0 h-10 w-10 bg-primary hover:bg-primary/90 rounded-full shadow-lg" onClick={() => document.getElementById('avatar-upload')?.click()}>
                       <Camera className="h-5 w-5" />
                     </Button>
-                    <input
-                      id="avatar-upload"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          uploadProfilePicture(file);
-                        }
-                      }}
-                    />
-                  </>
-                )}
+                    <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    uploadProfilePicture(file);
+                  }
+                }} />
+                  </>}
               </div>
               
               <div className="mt-8 sm:mt-0 sm:mb-4">
                 <div className="flex items-center space-x-2">
                   <h1 className="text-2xl font-bold">{profile.display_name || profile.handle}</h1>
-                  {profile.is_verified && (
-                    <Badge className="bg-primary">✓</Badge>
-                  )}
+                  {profile.is_verified && <Badge className="bg-primary">✓</Badge>}
                 </div>
                 <p className="text-muted-foreground">@{profile.handle}</p>
               </div>
             </div>
 
             <div className="flex items-center space-x-2 mt-4 sm:mt-0 sm:mb-4">
-              {user && profile && user.id === profile.user_id && (
-                <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
-                  setIsEditDialogOpen(open);
-                   if (open) {
-                     setEditFormData({
-                       handle: profile?.handle || '',
-                       displayName: profile?.display_name || '',
-                       bio: profile?.bio || '',
-                       location: profile?.location || '',
-                       websiteUrl: profile?.website_url || ''
-                     });
-                  }
-                }}>
+              {user && profile && user.id === profile.user_id && <Dialog open={isEditDialogOpen} onOpenChange={open => {
+              setIsEditDialogOpen(open);
+              if (open) {
+                setEditFormData({
+                  handle: profile?.handle || '',
+                  displayName: profile?.display_name || '',
+                  bio: profile?.bio || '',
+                  location: profile?.location || '',
+                  websiteUrl: profile?.website_url || ''
+                });
+              }
+            }}>
                   <DialogTrigger asChild>
                     <Button variant="outline" className="glass-card border-border/50">
                       <Settings className="h-4 w-4 mr-2" />
@@ -713,74 +620,55 @@ export default function Profile() {
                      <div className="space-y-4">
                        <div>
                          <Label htmlFor="handle">Handle</Label>
-                         <Input 
-                           id="handle" 
-                           placeholder="@yourhandle"
-                           value={editFormData.handle}
-                           onChange={(e) => setEditFormData(prev => ({...prev, handle: e.target.value}))}
-                         />
+                         <Input id="handle" placeholder="@yourhandle" value={editFormData.handle} onChange={e => setEditFormData(prev => ({
+                      ...prev,
+                      handle: e.target.value
+                    }))} />
                        </div>
                        <div>
                          <Label htmlFor="name">Display Name</Label>
-                         <Input 
-                           id="name" 
-                           value={editFormData.displayName}
-                           onChange={(e) => setEditFormData(prev => ({...prev, displayName: e.target.value}))}
-                         />
+                         <Input id="name" value={editFormData.displayName} onChange={e => setEditFormData(prev => ({
+                      ...prev,
+                      displayName: e.target.value
+                    }))} />
                        </div>
                       <div>
                         <Label htmlFor="bio">Bio</Label>
-                        <Textarea 
-                          id="bio" 
-                          value={editFormData.bio}
-                          onChange={(e) => setEditFormData(prev => ({...prev, bio: e.target.value}))}
-                        />
+                        <Textarea id="bio" value={editFormData.bio} onChange={e => setEditFormData(prev => ({
+                      ...prev,
+                      bio: e.target.value
+                    }))} />
                       </div>
                       <div>
                         <Label htmlFor="location">Location</Label>
-                        <Input 
-                          id="location" 
-                          value={editFormData.location}
-                          onChange={(e) => setEditFormData(prev => ({...prev, location: e.target.value}))}
-                        />
+                        <Input id="location" value={editFormData.location} onChange={e => setEditFormData(prev => ({
+                      ...prev,
+                      location: e.target.value
+                    }))} />
                       </div>
                       <div>
                         <Label htmlFor="website">Website</Label>
-                        <Input 
-                          id="website" 
-                          value={editFormData.websiteUrl}
-                          onChange={(e) => setEditFormData(prev => ({...prev, websiteUrl: e.target.value}))}
-                        />
+                        <Input id="website" value={editFormData.websiteUrl} onChange={e => setEditFormData(prev => ({
+                      ...prev,
+                      websiteUrl: e.target.value
+                    }))} />
                       </div>
                       <Button className="w-full bg-gradient-orb" onClick={handleSaveProfile}>
                         Save Changes
                       </Button>
                     </div>
                   </DialogContent>
-                </Dialog>
-              )}
+                </Dialog>}
               
-              {user && profile && user.id !== profile.user_id && (
-                <>
-                  <FollowButton 
-                    targetUserId={profile.user_id} 
-                    currentUser={user}
-                    variant="default"
-                    className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90"
-                  />
+              {user && profile && user.id !== profile.user_id && <>
+                  <FollowButton targetUserId={profile.user_id} currentUser={user} variant="default" className="bg-gradient-orb text-primary-foreground hover:bg-gradient-orb/90" />
                   
-                  <ConnectionButton 
-                    targetUserId={profile.user_id} 
-                    currentUser={user}
-                    variant="outline"
-                    className="glass-card border-border/50"
-                  />
+                  <ConnectionButton targetUserId={profile.user_id} currentUser={user} variant="outline" className="glass-card border-border/50" />
                   
                   <Button variant="outline" className="glass-card border-border/50">
                     <MessageCircle className="h-4 w-4" />
                   </Button>
-                </>
-              )}
+                </>}
             </div>
           </div>
 
@@ -789,23 +677,22 @@ export default function Profile() {
             {profile.bio && <p className="text-foreground">{profile.bio}</p>}
             
             <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-              {profile.location && (
-                <div className="flex items-center space-x-1">
+              {profile.location && <div className="flex items-center space-x-1">
                   <MapPin className="h-4 w-4" />
                   <span>{profile.location}</span>
-                </div>
-              )}
-              {profile.website_url && (
-                <div className="flex items-center space-x-1">
+                </div>}
+              {profile.website_url && <div className="flex items-center space-x-1">
                   <LinkIcon className="h-4 w-4" />
                   <a href={profile.website_url.startsWith('http') ? profile.website_url : `https://${profile.website_url}`} className="text-primary hover:underline">
                     {profile.website_url}
                   </a>
-                </div>
-              )}
+                </div>}
               <div className="flex items-center space-x-1">
                 <Calendar className="h-4 w-4" />
-                <span>Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                <span>Joined {new Date(profile.created_at).toLocaleDateString('en-US', {
+                  month: 'long',
+                  year: 'numeric'
+                })}</span>
               </div>
             </div>
 
@@ -830,19 +717,14 @@ export default function Profile() {
             </div>
             
             {/* Create Post Button - only show for profile owner */}
-            {user && profile && user.id === profile.user_id && (
-              <div className="pt-4 space-y-2">
-                <Button 
-                  onClick={() => setIsCreatePostOpen(true)} 
-                  className="w-full bg-gradient-orb"
-                >
+            {user && profile && user.id === profile.user_id && <div className="pt-4 space-y-2">
+                <Button onClick={() => setIsCreatePostOpen(true)} className="w-full bg-gradient-orb">
                   <Plus className="h-4 w-4 mr-2" />
                   Create New Post
                 </Button>
                 
                 {/* Admin-only Convert to Channel button for own profile */}
-                {isAdmin && (
-                  <Dialog>
+                {isAdmin && <Dialog>
                     <DialogTrigger asChild>
                       <Button variant="outline" className="w-full glass-card border-border/50">
                         <Video className="h-4 w-4 mr-2" />
@@ -855,14 +737,11 @@ export default function Profile() {
                       </DialogHeader>
                       <ConvertToChannelForm profile={profile} />
                     </DialogContent>
-                  </Dialog>
-                )}
-              </div>
-            )}
+                  </Dialog>}
+              </div>}
             
             {/* Admin-only Convert to Channel button for other profiles */}
-            {isAdmin && user && profile && user.id !== profile.user_id && (
-              <div className="pt-4">
+            {isAdmin && user && profile && user.id !== profile.user_id && <div className="pt-4">
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button variant="outline" className="w-full glass-card border-border/50">
@@ -877,8 +756,7 @@ export default function Profile() {
                     <ConvertToChannelForm profile={profile} />
                   </DialogContent>
                 </Dialog>
-              </div>
-            )}
+              </div>}
           </div>
         </CardContent>
       </Card>
@@ -891,16 +769,12 @@ export default function Profile() {
           <TabsTrigger value="followers">Followers</TabsTrigger>
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
-          {user && profile && user.id === profile.user_id && (
-            <TabsTrigger value="messages">Messages</TabsTrigger>
-          )}
+          {user && profile && user.id === profile.user_id && <TabsTrigger value="messages">Messages</TabsTrigger>}
           <TabsTrigger value="channel">Content</TabsTrigger>
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
-          {userPosts.length > 0 ? (
-            userPosts.map((post) => (
-              <Card key={post.id} className="glass-card glow-hover">
+          {userPosts.length > 0 ? userPosts.map(post => <Card key={post.id} className="glass-card glow-hover">
                 <CardContent className="pt-6">
                   <div className="flex items-start space-x-3">
                     <Avatar className="h-10 w-10">
@@ -920,147 +794,80 @@ export default function Profile() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass-card border-border/50">
-                            {(user && profile && (user.id === profile.user_id || isAdmin)) && (
-                              <>
+                            {user && profile && (user.id === profile.user_id || isAdmin) && <>
                                 <DropdownMenuItem className="cursor-pointer" onClick={() => handleEditPost(post)}>
                                   <Edit className="h-4 w-4 mr-2" />
                                   Edit Post
                                 </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  className="cursor-pointer text-destructive focus:text-destructive"
-                                  onClick={() => handleDeletePost(post.id)}
-                                >
+                                <DropdownMenuItem className="cursor-pointer text-destructive focus:text-destructive" onClick={() => handleDeletePost(post.id)}>
                                   <Trash className="h-4 w-4 mr-2" />
                                   Delete Post
                                 </DropdownMenuItem>
-                              </>
-                            )}
+                              </>}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
                       {post.title && <h3 className="mt-2 font-semibold text-lg">{post.title}</h3>}
                       {post.body && <p className="mt-2 mb-4">{post.body}</p>}
-                      {post.media_url && (
-                        <div className="flex flex-col md:flex-row gap-4 mb-4">
+                      {post.media_url && <div className="flex flex-col md:flex-row gap-4 mb-4">
                           <div className="md:w-1/2">
                             <div className="rounded-xl overflow-hidden">
-                               {(post.type === 'image' || post.type === 'text') ? (
-                                <img
-                                  src={post.media_url}
-                                  alt="Post media"
-                                  className="w-full aspect-video object-contain bg-black interactive"
-                                />
-                               ) : post.type === 'video' ? (
-                                 post.thumbnail_url ? (
-                                   <div 
-                                     className="relative w-full aspect-video group cursor-pointer"
-                                     onClick={() => {
-                                       setSelectedContent({
-                                         url: post.media_url,
-                                         type: 'video',
-                                         title: post.title || 'Video',
-                                         is360: post.is_360 || false
-                                       });
-                                       setContentViewerOpen(true);
-                                     }}
-                                   >
-                                     <img
-                                       src={post.thumbnail_url}
-                                       alt="Video thumbnail"
-                                       className="w-full h-full object-cover"
-                                     />
+                               {post.type === 'image' || post.type === 'text' ? <img src={post.media_url} alt="Post media" className="w-full aspect-video object-contain bg-black interactive" /> : post.type === 'video' ? post.thumbnail_url ? <div className="relative w-full aspect-video group cursor-pointer" onClick={() => {
+                        setSelectedContent({
+                          url: post.media_url,
+                          type: 'video',
+                          title: post.title || 'Video',
+                          is360: post.is_360 || false
+                        });
+                        setContentViewerOpen(true);
+                      }}>
+                                     <img src={post.thumbnail_url} alt="Video thumbnail" className="w-full h-full object-cover" />
                                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
-                                         {post.is_360 ? (
-                                           <Globe className="h-12 w-12 text-white fill-white" />
-                                         ) : (
-                                           <Play className="h-12 w-12 text-white fill-white" />
-                                         )}
+                                         {post.is_360 ? <Globe className="h-12 w-12 text-white fill-white" /> : <Play className="h-12 w-12 text-white fill-white" />}
                                        </div>
                                      </div>
-                                   </div>
-                                ) : (
-                                  <video
-                                    src={post.media_url}
-                                    className="w-full aspect-video object-contain bg-black interactive"
-                                    controls
-                                  />
-                                )
-                              ) : post.type === 'music' ? (
-                                <div className="w-full aspect-video relative">
-                                  {post.thumbnail_url ? (
-                                    <img
-                                      src={post.thumbnail_url}
-                                      alt="Music thumbnail"
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                   </div> : <video src={post.media_url} className="w-full aspect-video object-contain bg-black interactive" controls /> : post.type === 'music' ? <div className="w-full aspect-video relative">
+                                  {post.thumbnail_url ? <img src={post.thumbnail_url} alt="Music thumbnail" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
                                       <Music className="h-16 w-16 text-white" />
-                                    </div>
-                                  )}
+                                    </div>}
                                   <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-                                    <audio
-                                      src={post.media_url}
-                                      controls
-                                      className="w-full"
-                                      preload="metadata"
-                                    />
+                                    <audio src={post.media_url} controls className="w-full" preload="metadata" />
                                   </div>
-                                </div>
-                              ) : null}
+                                </div> : null}
                             </div>
                           </div>
-                          {(post.title || post.category) && (
-                            <div className="md:w-1/2 space-y-3">
-                              {post.title && (
-                                <div>
+                          {(post.title || post.category) && <div className="md:w-1/2 space-y-3">
+                              {post.title && <div>
                                   <h5 className="font-medium mb-2">Title</h5>
                                   <p className="text-muted-foreground">{post.title}</p>
-                                </div>
-                              )}
-                              {post.category && (
-                                <div>
+                                </div>}
+                              {post.category && <div>
                                   <h5 className="font-medium mb-2">Category</h5>
                                   <Badge variant="outline">{post.category}</Badge>
-                                </div>
-                              )}
-                              {post.tags && post.tags.length > 0 && (
-                                <div>
+                                </div>}
+                              {post.tags && post.tags.length > 0 && <div>
                                   <h5 className="font-medium mb-2">Tags</h5>
                                   <div className="flex flex-wrap gap-1">
-                                    {post.tags.map((tag: string, index: number) => (
-                                      <Badge key={index} variant="secondary" className="text-xs">
+                                    {post.tags.map((tag: string, index: number) => <Badge key={index} variant="secondary" className="text-xs">
                                         #{tag}
-                                      </Badge>
-                                    ))}
+                                      </Badge>)}
                                   </div>
-                                </div>
-                              )}
-                              {(post.price_cents > 0 || post.subscription_required) && (
-                                <div>
+                                </div>}
+                              {(post.price_cents > 0 || post.subscription_required) && <div>
                                   <h5 className="font-medium mb-2">Pricing</h5>
-                                  {post.price_cents > 0 && (
-                                    <Badge className="bg-accent text-accent-foreground mr-2">
+                                  {post.price_cents > 0 && <Badge className="bg-accent text-accent-foreground mr-2">
                                       Pay-per-view: ${(post.price_cents / 100).toFixed(2)}
-                                    </Badge>
-                                  )}
-                                  {post.subscription_required && (
-                                    <Badge className="bg-secondary text-secondary-foreground">
+                                    </Badge>}
+                                  {post.subscription_required && <Badge className="bg-secondary text-secondary-foreground">
                                       Subscription Required
-                                    </Badge>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      {post.category && (
-                        <Badge variant="outline" className="mb-2">
+                                    </Badge>}
+                                </div>}
+                            </div>}
+                        </div>}
+                      {post.category && <Badge variant="outline" className="mb-2">
                           {post.category}
-                        </Badge>
-                      )}
+                        </Badge>}
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                         <span>{formatNumber(post.like_count)} likes</span>
                         <span>{formatNumber(post.comment_count)} comments</span>
@@ -1068,21 +875,15 @@ export default function Profile() {
                     </div>
                   </div>
                 </CardContent>
-              </Card>
-            ))
-          ) : (
-            <Card className="glass-card text-center py-12">
+              </Card>) : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground mb-4">No posts yet</p>
-                {user && profile && user.id === profile.user_id && (
-                  <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
+                {user && profile && user.id === profile.user_id && <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
                     <Plus className="h-4 w-4 mr-2" />
                     Create Your First Post
-                  </Button>
-                )}
+                  </Button>}
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
         <TabsContent value="users" className="mt-6">
@@ -1090,10 +891,8 @@ export default function Profile() {
         </TabsContent>
 
         <TabsContent value="followers" className="mt-6">
-          {followerUsers.length > 0 ? (
-            <div className="space-y-4">
-              {followerUsers.map((follower) => (
-                <Card key={follower.id} className="glass-card glow-hover">
+          {followerUsers.length > 0 ? <div className="space-y-4">
+              {followerUsers.map(follower => <Card key={follower.id} className="glass-card glow-hover">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
@@ -1110,45 +909,27 @@ export default function Profile() {
                             <h4 className="font-semibold">{follower.display_name || follower.handle}</h4>
                           </Link>
                           <p className="text-sm text-muted-foreground">@{follower.handle}</p>
-                          {follower.bio && (
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{follower.bio}</p>
-                          )}
+                          {follower.bio && <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{follower.bio}</p>}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <FollowButton 
-                          targetUserId={follower.user_id} 
-                          currentUser={user}
-                          variant="outline"
-                          size="sm"
-                        />
-                        <ConnectionButton 
-                          targetUserId={follower.user_id} 
-                          currentUser={user}
-                          variant="ghost"
-                          size="sm"
-                        />
+                        <FollowButton targetUserId={follower.user_id} currentUser={user} variant="outline" size="sm" />
+                        <ConnectionButton targetUserId={follower.user_id} currentUser={user} variant="ghost" size="sm" />
                       </div>
                     </div>
                   </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="glass-card text-center py-12">
+                </Card>)}
+            </div> : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground">No followers yet</p>
                 <p className="text-sm text-muted-foreground mt-2">Share your profile to get followers!</p>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
         <TabsContent value="following" className="mt-6">
-          {followingUsers.length > 0 ? (
-            <div className="space-y-4">
-              {followingUsers.map((following) => (
-                <Card key={following.id} className="glass-card glow-hover">
+          {followingUsers.length > 0 ? <div className="space-y-4">
+              {followingUsers.map(following => <Card key={following.id} className="glass-card glow-hover">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
@@ -1165,45 +946,27 @@ export default function Profile() {
                             <h4 className="font-semibold">{following.display_name || following.handle}</h4>
                           </Link>
                           <p className="text-sm text-muted-foreground">@{following.handle}</p>
-                          {following.bio && (
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{following.bio}</p>
-                          )}
+                          {following.bio && <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{following.bio}</p>}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <FollowButton 
-                          targetUserId={following.user_id} 
-                          currentUser={user}
-                          variant="outline"
-                          size="sm"
-                        />
-                        <ConnectionButton 
-                          targetUserId={following.user_id} 
-                          currentUser={user}
-                          variant="ghost"
-                          size="sm"
-                        />
+                        <FollowButton targetUserId={following.user_id} currentUser={user} variant="outline" size="sm" />
+                        <ConnectionButton targetUserId={following.user_id} currentUser={user} variant="ghost" size="sm" />
                       </div>
                     </div>
                   </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="glass-card text-center py-12">
+                </Card>)}
+            </div> : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground">Not following anyone yet</p>
                 <p className="text-sm text-muted-foreground mt-2">Discover creators to follow on the Home page!</p>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
         <TabsContent value="connections" className="mt-6">
-          {connectionUsers.length > 0 ? (
-            <div className="space-y-4">
-              {connectionUsers.map((connection) => (
-                <Card key={connection.id} className="glass-card glow-hover">
+          {connectionUsers.length > 0 ? <div className="space-y-4">
+              {connectionUsers.map(connection => <Card key={connection.id} className="glass-card glow-hover">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
@@ -1220,80 +983,44 @@ export default function Profile() {
                             <h4 className="font-semibold">{connection.display_name || connection.handle}</h4>
                           </Link>
                           <p className="text-sm text-muted-foreground">@{connection.handle}</p>
-                          {connection.bio && (
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{connection.bio}</p>
-                          )}
+                          {connection.bio && <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{connection.bio}</p>}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <FollowButton 
-                          targetUserId={connection.user_id} 
-                          currentUser={user}
-                          variant="outline"
-                          size="sm"
-                        />
+                        <FollowButton targetUserId={connection.user_id} currentUser={user} variant="outline" size="sm" />
                         <Badge variant="secondary" className="text-xs">
                           Connected
                         </Badge>
                       </div>
                     </div>
                   </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="glass-card text-center py-12">
+                </Card>)}
+            </div> : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground">No connections yet</p>
                 <p className="text-sm text-muted-foreground mt-2">Send connection invites to build your network!</p>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
-        {user && profile && user.id === profile.user_id && (
-          <TabsContent value="messages" className="mt-6">
+        {user && profile && user.id === profile.user_id && <TabsContent value="messages" className="mt-6">
             <Messages user={user} />
-          </TabsContent>
-        )}
+          </TabsContent>}
 
         <TabsContent value="channel" className="space-y-6">
           <div className="text-center">
             <div className="flex items-center justify-center space-x-4 mb-6">
-              <Button 
-                variant="default" 
-                size="lg"
-                className="bg-gradient-orb px-8"
-              >
+              <Button variant="default" size="lg" className="bg-gradient-orb px-8">
                 <Heart className="h-4 w-4 mr-2" />
                 Like Channel
               </Button>
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="border-primary/20 hover:bg-primary/10"
-              >
+              <Button variant="outline" size="lg" className="border-primary/20 hover:bg-primary/10">
                 <UserPlus className="h-4 w-4 mr-2" />
                 Subscribe
               </Button>
             </div>
             
-            <div className="glass-card p-6 max-w-md mx-auto mb-8">
-              <h3 className="font-semibold mb-2">Channel Type</h3>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                {userPosts.some(post => post.subscription_required) ? (
-                  <>
-                    <p>Subscription Channel</p>
-                    <p>Cost: ${Math.max(...userPosts.filter(post => post.subscription_required).map(post => post.price_cents || 0)) / 100}/month</p>
-                  </>
-                ) : (
-                  <>
-                    <p>Free Channel</p>
-                    <p>No subscription required</p>
-                  </>
-                )}
-              </div>
-            </div>
+            
 
             {/* Channel Content Tabs */}
             <Tabs defaultValue="video" className="w-full">
@@ -1314,38 +1041,19 @@ export default function Profile() {
 
               <TabsContent value="video">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.type === 'video' && !post.is_360).map((post) => (
-                    <div 
-                      key={post.id} 
-                      className="glass-card rounded-xl overflow-hidden cursor-pointer group"
-                      onClick={() => {
-                        setSelectedContent({
-                          url: post.media_url,
-                          type: 'video',
-                          title: post.title || post.body || 'Video',
-                          is360: false
-                        });
-                        setContentViewerOpen(true);
-                      }}
-                    >
+                  {userPosts.filter(post => post.type === 'video' && !post.is_360).map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden cursor-pointer group" onClick={() => {
+                  setSelectedContent({
+                    url: post.media_url,
+                    type: 'video',
+                    title: post.title || post.body || 'Video',
+                    is360: false
+                  });
+                  setContentViewerOpen(true);
+                }}>
                       <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? (
-                          <img 
-                            src={post.thumbnail_url} 
-                            alt="Video thumbnail"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : post.media_url ? (
-                          <video 
-                            src={post.media_url} 
-                            className="w-full h-full object-cover"
-                            muted
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center h-full">
+                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="Video thumbnail" className="w-full h-full object-cover" /> : post.media_url ? <video src={post.media_url} className="w-full h-full object-cover" muted /> : <div className="flex items-center justify-center h-full">
                             <Video className="h-12 w-12 text-primary" />
-                          </div>
-                        )}
+                          </div>}
                         <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
                           <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
                             <Play className="h-8 w-8 text-white" />
@@ -1358,36 +1066,20 @@ export default function Profile() {
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
                       </div>
-                    </div>
-                  ))}
+                    </div>)}
                 </div>
               </TabsContent>
 
               <TabsContent value="music">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.type === 'music').map((post) => (
-                    <div key={post.id} className="glass-card rounded-xl overflow-hidden">
+                  {userPosts.filter(post => post.type === 'music').map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden">
                       <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? (
-                          <img 
-                            src={post.thumbnail_url} 
-                            alt="Music cover"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20">
+                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="Music cover" className="w-full h-full object-cover" /> : <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20">
                             <Music className="h-12 w-12 text-primary" />
-                          </div>
-                        )}
-                        {post.media_url && (
-                          <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
-                            <audio 
-                              src={post.media_url} 
-                              className="w-full"
-                              controls
-                            />
-                          </div>
-                        )}
+                          </div>}
+                        {post.media_url && <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                            <audio src={post.media_url} className="w-full" controls />
+                          </div>}
                       </div>
                       <div className="p-4">
                         <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
@@ -1395,45 +1087,25 @@ export default function Profile() {
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
                       </div>
-                    </div>
-                  ))}
+                    </div>)}
                 </div>
               </TabsContent>
 
               <TabsContent value="immersive">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.is_360).map((post) => (
-                    <div 
-                      key={post.id} 
-                      className="glass-card rounded-xl overflow-hidden cursor-pointer group"
-                      onClick={() => {
-                        setSelectedContent({
-                          url: post.media_url,
-                          type: post.type,
-                          title: post.title || post.body || '360° Content',
-                          is360: true
-                        });
-                        setContentViewerOpen(true);
-                      }}
-                    >
+                  {userPosts.filter(post => post.is_360).map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden cursor-pointer group" onClick={() => {
+                  setSelectedContent({
+                    url: post.media_url,
+                    type: post.type,
+                    title: post.title || post.body || '360° Content',
+                    is360: true
+                  });
+                  setContentViewerOpen(true);
+                }}>
                       <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? (
-                          <img 
-                            src={post.thumbnail_url} 
-                            alt="360° thumbnail"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : post.media_url ? (
-                          <video 
-                            src={post.media_url} 
-                            className="w-full h-full object-cover"
-                            muted
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center h-full">
+                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="360° thumbnail" className="w-full h-full object-cover" /> : post.media_url ? <video src={post.media_url} className="w-full h-full object-cover" muted /> : <div className="flex items-center justify-center h-full">
                             <Globe className="h-12 w-12 text-primary" />
-                          </div>
-                        )}
+                          </div>}
                         <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
                           <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
                             <Globe className="h-8 w-8 text-white" />
@@ -1446,8 +1118,7 @@ export default function Profile() {
                           {new Date(post.created_at).toLocaleDateString()}
                         </p>
                       </div>
-                    </div>
-                  ))}
+                    </div>)}
                 </div>
               </TabsContent>
             </Tabs>
@@ -1456,39 +1127,15 @@ export default function Profile() {
       </Tabs>
 
       {/* Dialogs */}
-      <CreateProfileDialog
-        open={isCreateProfileOpen}
-        onOpenChange={setIsCreateProfileOpen}
-        onProfileCreated={handleProfileCreated}
-      />
+      <CreateProfileDialog open={isCreateProfileOpen} onOpenChange={setIsCreateProfileOpen} onProfileCreated={handleProfileCreated} />
       
-      <CreatePostDialog 
-        open={isCreatePostOpen} 
-        onOpenChange={setIsCreatePostOpen}
-        onPostCreated={handlePostCreated}
-        uploadedFrom="profile_page"
-      />
+      <CreatePostDialog open={isCreatePostOpen} onOpenChange={setIsCreatePostOpen} onPostCreated={handlePostCreated} uploadedFrom="profile_page" />
       
-      <EditPostDialog
-        open={isEditPostOpen}
-        onOpenChange={setIsEditPostOpen}
-        post={editingPost}
-        onPostUpdated={handleUpdatePost}
-      />
+      <EditPostDialog open={isEditPostOpen} onOpenChange={setIsEditPostOpen} post={editingPost} onPostUpdated={handleUpdatePost} />
 
-      {selectedContent && (
-        <ContentViewer
-          isOpen={contentViewerOpen}
-          onClose={() => {
-            setContentViewerOpen(false);
-            setSelectedContent(null);
-          }}
-          contentUrl={selectedContent.url}
-          contentType={selectedContent.type}
-          title={selectedContent.title}
-          is360={selectedContent.is360}
-        />
-      )}
-    </div>
-  );
+      {selectedContent && <ContentViewer isOpen={contentViewerOpen} onClose={() => {
+      setContentViewerOpen(false);
+      setSelectedContent(null);
+    }} contentUrl={selectedContent.url} contentType={selectedContent.type} title={selectedContent.title} is360={selectedContent.is360} />}
+    </div>;
 }
