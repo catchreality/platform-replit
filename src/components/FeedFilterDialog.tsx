@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Video, Music } from 'lucide-react';
 
 const videoCategories = ['Sport', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 const musicCategories = ['Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'];
@@ -34,7 +34,8 @@ export default function FeedFilterDialog({
   onPreferencesChange 
 }: FeedFilterDialogProps) {
   const [localPrefs, setLocalPrefs] = useState<FeedPreferences>(preferences);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [isVideoCategoriesOpen, setIsVideoCategoriesOpen] = useState(false);
+  const [isMusicCategoriesOpen, setIsMusicCategoriesOpen] = useState(false);
 
   useEffect(() => {
     setLocalPrefs(preferences);
@@ -54,8 +55,8 @@ export default function FeedFilterDialog({
     }));
   };
 
-  const allCategories = [...videoCategories, ...musicCategories];
-  const uniqueCategories = Array.from(new Set(allCategories)).sort();
+  const selectedVideoCount = localPrefs.categories.filter(c => videoCategories.includes(c)).length;
+  const selectedMusicCount = localPrefs.categories.filter(c => musicCategories.includes(c)).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -136,21 +137,63 @@ export default function FeedFilterDialog({
               </div>
             </div>
 
-            {/* Categories Section */}
+            {/* Video Categories Section */}
             <div className="space-y-3">
-              <Collapsible open={isCategoriesOpen} onOpenChange={setIsCategoriesOpen}>
+              <Collapsible open={isVideoCategoriesOpen} onOpenChange={setIsVideoCategoriesOpen}>
                 <CollapsibleTrigger className="w-full">
                   <div className="flex items-center justify-between w-full">
-                    <h3 className="font-semibold text-sm text-muted-foreground">
-                      CATEGORIES {localPrefs.categories.length > 0 && `(${localPrefs.categories.length} selected)`}
-                    </h3>
-                    <ChevronDown className={`h-4 w-4 transition-transform ${isCategoriesOpen ? 'rotate-180' : ''}`} />
+                    <div className="flex items-center gap-2">
+                      <Video className="h-4 w-4 text-muted-foreground" />
+                      <h3 className="font-semibold text-sm text-muted-foreground">
+                        VIDEO CATEGORIES {selectedVideoCount > 0 && `(${selectedVideoCount} selected)`}
+                      </h3>
+                    </div>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${isVideoCategoriesOpen ? 'rotate-180' : ''}`} />
                   </div>
                 </CollapsibleTrigger>
                 
                 <CollapsibleContent className="mt-3">
                   <div className="flex flex-wrap gap-2">
-                    {uniqueCategories.map((category) => {
+                    {videoCategories.map((category) => {
+                      const isSelected = localPrefs.categories.includes(category);
+                      return (
+                        <Badge
+                          key={category}
+                          variant={isSelected ? "default" : "outline"}
+                          className={`cursor-pointer transition-colors ${
+                            isSelected 
+                              ? 'bg-primary text-primary-foreground hover:bg-primary/90' 
+                              : 'hover:bg-accent'
+                          }`}
+                          onClick={() => toggleCategory(category)}
+                        >
+                          {category}
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+
+            {/* Music Categories Section */}
+            <div className="space-y-3">
+              <Collapsible open={isMusicCategoriesOpen} onOpenChange={setIsMusicCategoriesOpen}>
+                <CollapsibleTrigger className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center gap-2">
+                      <Music className="h-4 w-4 text-muted-foreground" />
+                      <h3 className="font-semibold text-sm text-muted-foreground">
+                        MUSIC CATEGORIES {selectedMusicCount > 0 && `(${selectedMusicCount} selected)`}
+                      </h3>
+                    </div>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${isMusicCategoriesOpen ? 'rotate-180' : ''}`} />
+                  </div>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent className="mt-3">
+                  <div className="flex flex-wrap gap-2">
+                    {musicCategories.map((category) => {
                       const isSelected = localPrefs.categories.includes(category);
                       return (
                         <Badge
