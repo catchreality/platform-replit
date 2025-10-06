@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
 import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
@@ -488,11 +488,17 @@ const Channel = () => {
     loadPosts();
   };
 
-  const handleMovePost = async (postId: string, direction: 'up' | 'down', postsList: any[]) => {
+  const handleMovePost = async (postId: string, direction: 'up' | 'down' | 'left' | 'right', postsList: any[]) => {
     const currentIndex = postsList.findIndex((p: any) => p.id === postId);
     if (currentIndex === -1) return;
 
-    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    let targetIndex: number;
+    if (direction === 'up' || direction === 'left') {
+      targetIndex = currentIndex - 1;
+    } else {
+      targetIndex = currentIndex + 1;
+    }
+    
     if (targetIndex < 0 || targetIndex >= postsList.length) return;
 
     const currentPost = postsList[currentIndex];
@@ -715,27 +721,49 @@ const Channel = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {videoPosts.map((post, index) => (
                       <div key={post.id} className="relative">
-                        {isChannelAdmin && (
-                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'up', videoPosts)}
-                              disabled={index === 0}
-                            >
-                              <ChevronUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'down', videoPosts)}
-                              disabled={index === videoPosts.length - 1}
-                            >
-                              <ChevronDown className="h-4 w-4" />
-                            </Button>
-                          </div>
+                        {(isChannelAdmin || isAdmin) && (
+                          <>
+                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'up', videoPosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'down', videoPosts)}
+                                disabled={index === videoPosts.length - 1}
+                              >
+                                <ChevronDown className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'left', videoPosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'right', videoPosts)}
+                                disabled={index === videoPosts.length - 1}
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </>
                         )}
                         <Card className="overflow-hidden">
                         <CardContent className="p-0">
@@ -780,27 +808,49 @@ const Channel = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {musicPosts.map((post, index) => (
                       <div key={post.id} className="relative">
-                        {isChannelAdmin && (
-                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'up', musicPosts)}
-                              disabled={index === 0}
-                            >
-                              <ChevronUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'down', musicPosts)}
-                              disabled={index === musicPosts.length - 1}
-                            >
-                              <ChevronDown className="h-4 w-4" />
-                            </Button>
-                          </div>
+                        {(isChannelAdmin || isAdmin) && (
+                          <>
+                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'up', musicPosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'down', musicPosts)}
+                                disabled={index === musicPosts.length - 1}
+                              >
+                                <ChevronDown className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'left', musicPosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'right', musicPosts)}
+                                disabled={index === musicPosts.length - 1}
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </>
                         )}
                         <Card>
                         <CardContent className="p-4">
@@ -842,27 +892,49 @@ const Channel = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {immersivePosts.map((post, index) => (
                       <div key={post.id} className="relative">
-                        {isChannelAdmin && (
-                          <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'up', immersivePosts)}
-                              disabled={index === 0}
-                            >
-                              <ChevronUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'down', immersivePosts)}
-                              disabled={index === immersivePosts.length - 1}
-                            >
-                              <ChevronDown className="h-4 w-4" />
-                            </Button>
-                          </div>
+                        {(isChannelAdmin || isAdmin) && (
+                          <>
+                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'up', immersivePosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronUp className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'down', immersivePosts)}
+                                disabled={index === immersivePosts.length - 1}
+                              >
+                                <ChevronDown className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'left', immersivePosts)}
+                                disabled={index === 0}
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="h-8 w-8 glass-card"
+                                onClick={() => handleMovePost(post.id, 'right', immersivePosts)}
+                                disabled={index === immersivePosts.length - 1}
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </>
                         )}
                         <Card className="overflow-hidden">
                         <CardContent className="p-0">

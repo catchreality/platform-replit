@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown, Edit, Trash, Star } from 'lucide-react';
+import { Heart, MessageCircle, Share, MoreHorizontal, Filter, TrendingUp, UserPlus, LogIn, Play, Music, Globe, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Edit, Trash, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -295,11 +295,17 @@ export default function Home() {
     }
   };
 
-  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
+  const handleMovePost = async (postId: string, direction: 'up' | 'down' | 'left' | 'right') => {
     const currentIndex = posts.findIndex(p => p.id === postId);
     if (currentIndex === -1) return;
     
-    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    let targetIndex: number;
+    if (direction === 'up' || direction === 'left') {
+      targetIndex = currentIndex - 1;
+    } else {
+      targetIndex = currentIndex + 1;
+    }
+    
     if (targetIndex < 0 || targetIndex >= posts.length) return;
 
     const currentPost = posts[currentIndex];
@@ -467,27 +473,49 @@ export default function Home() {
 
                 return (
                   <div key={post.id} className="relative">
-                    {isAdmin && (
-                      <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="h-8 w-8 glass-card"
-                          onClick={() => handleMovePost(post.id, 'up')}
-                          disabled={index === 0}
-                        >
-                          <ChevronUp className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          className="h-8 w-8 glass-card"
-                          onClick={() => handleMovePost(post.id, 'down')}
-                          disabled={index === posts.length - 1}
-                        >
-                          <ChevronDown className="h-4 w-4" />
-                        </Button>
-                      </div>
+                    {(isAdmin || user?.id === post.author_id) && (
+                      <>
+                        <div className="absolute -left-12 top-8 flex flex-col gap-1 z-10">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8 glass-card"
+                            onClick={() => handleMovePost(post.id, 'up')}
+                            disabled={index === 0}
+                          >
+                            <ChevronUp className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8 glass-card"
+                            onClick={() => handleMovePost(post.id, 'down')}
+                            disabled={index === posts.length - 1}
+                          >
+                            <ChevronDown className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8 glass-card"
+                            onClick={() => handleMovePost(post.id, 'left')}
+                            disabled={index === 0}
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8 glass-card"
+                            onClick={() => handleMovePost(post.id, 'right')}
+                            disabled={index === posts.length - 1}
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </>
                     )}
                     <Card className="glass-card glow-hover">
                     <CardHeader>
