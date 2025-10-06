@@ -99,6 +99,12 @@ interface Collaborator {
   profiles: Profile;
 }
 
+interface DisplayCollaborator {
+  id: string;
+  user_id: string;
+  profiles: Profile;
+}
+
 const Channel = () => {
   const { channelId } = useParams<{ channelId: string }>();
   const navigate = useNavigate();
@@ -120,10 +126,12 @@ const Channel = () => {
     allow_user_uploads: false,
   });
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
+  const [displayCollaborators, setDisplayCollaborators] = useState<DisplayCollaborator[]>([]);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isChannelAdmin, setIsChannelAdmin] = useState(false);
   const [creatingPost, setCreatingPost] = useState(false);
   const [adminSearchQuery, setAdminSearchQuery] = useState("");
+  const [collaboratorSearchQuery, setCollaboratorSearchQuery] = useState("");
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -138,6 +146,7 @@ const Channel = () => {
       loadChannel();
       loadPosts();
       loadCollaborators();
+      loadDisplayCollaborators();
     }
   }, [channelId]);
 
@@ -205,6 +214,17 @@ const Channel = () => {
     }
   };
 
+  const loadDisplayCollaborators = async () => {
+    const { data, error } = await supabase
+      .from("channel_collaborators_display")
+      .select("id, user_id, profiles(user_id, handle, display_name, avatar_url)")
+      .eq("channel_id", channelId);
+
+    if (!error && data) {
+      setDisplayCollaborators(data as any);
+    }
+  };
+
   const checkIsChannelAdmin = async () => {
     if (!currentUser || !channelId) return;
     
@@ -227,6 +247,15 @@ const Channel = () => {
 
   const filteredProfiles = allProfiles.filter(profile => {
     const searchLower = adminSearchQuery.toLowerCase();
+    return (
+      profile.handle.toLowerCase().includes(searchLower) ||
+      (profile.display_name || "").toLowerCase().includes(searchLower) ||
+      (profile.email || "").toLowerCase().includes(searchLower)
+    );
+  });
+
+  const filteredCollaboratorProfiles = allProfiles.filter(profile => {
+    const searchLower = collaboratorSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
       (profile.display_name || "").toLowerCase().includes(searchLower) ||
@@ -265,6 +294,39 @@ const Channel = () => {
 
     toast.success("Collaborator removed successfully");
     loadCollaborators();
+  };
+
+  const handleAddDisplayCollaborator = async (userId: string) => {
+    if (!channelId) return;
+
+    const { error } = await supabase
+      .from("channel_collaborators_display")
+      .insert({ channel_id: channelId, user_id: userId });
+
+    if (error) {
+      console.error("Error adding display collaborator:", error);
+      toast.error("Failed to add collaborator");
+      return;
+    }
+
+    toast.success("Collaborator added successfully");
+    loadDisplayCollaborators();
+  };
+
+  const handleRemoveDisplayCollaborator = async (collaboratorId: string) => {
+    const { error } = await supabase
+      .from("channel_collaborators_display")
+      .delete()
+      .eq("id", collaboratorId);
+
+    if (error) {
+      console.error("Error removing display collaborator:", error);
+      toast.error("Failed to remove collaborator");
+      return;
+    }
+
+    toast.success("Collaborator removed successfully");
+    loadDisplayCollaborators();
   };
 
   const loadFollowers = async (userId: string) => {
@@ -381,6 +443,30 @@ const Channel = () => {
             </div>
             {channel.description && (
               <p className="mt-2 text-sm">{channel.description}</p>
+            )}
+            {displayCollaborators.length > 0 && (
+              <div className="mt-4 flex items-center gap-2 flex-wrap justify-center sm:justify-start">
+                <span className="text-xs text-muted-foreground">Collaborators:</span>
+                <div className="flex -space-x-2">
+                  {displayCollaborators.map((collab) => (
+                    <Link 
+                      key={collab.id} 
+                      to={`/profile/${collab.profiles.handle}`}
+                      className="relative group"
+                    >
+                      <Avatar className="h-8 w-8 border-2 border-background hover:z-10 transition-all hover:scale-110">
+                        <AvatarImage src={collab.profiles.avatar_url || undefined} />
+                        <AvatarFallback className="text-xs">
+                          {(collab.profiles.display_name || collab.profiles.handle).slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20">
+                        {collab.profiles.display_name || collab.profiles.handle}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
           <div className="flex gap-2 flex-wrap justify-center">
@@ -874,6 +960,123 @@ const Channel = () => {
                   </CardContent>
                 </Card>
               )}
+
+              {(currentUser?.id === channel?.user_id || isChannelAdmin) && (
+                <Card>
+                  <CardContent className="p-6 space-y-4">
+                    <div>
+                      <h3 className="text-xl font-bold mb-2">Channel Collaborators</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Collaborators are featured on the channel page. They may or may not have admin permissions.
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <Label>Add Collaborator</Label>
+                        <p className="text-xs text-muted-foreground mb-2">
+                          Search by handle or email to find users
+                        </p>
+                      </div>
+                      
+                      <Input
+                        type="text"
+                        placeholder="Search by handle or email..."
+                        value={collaboratorSearchQuery}
+                        onChange={(e) => setCollaboratorSearchQuery(e.target.value)}
+                        className="w-full"
+                      />
+
+                      {collaboratorSearchQuery && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto border rounded-lg p-2">
+                          {filteredCollaboratorProfiles
+                            .filter(p => 
+                              p.user_id !== channel?.user_id && 
+                              !displayCollaborators.some(c => c.user_id === p.user_id)
+                            )
+                            .map((profile) => (
+                              <Button
+                                key={profile.user_id}
+                                variant="outline"
+                                size="sm"
+                                className="justify-start h-auto py-2"
+                                onClick={() => {
+                                  handleAddDisplayCollaborator(profile.user_id);
+                                  setCollaboratorSearchQuery("");
+                                }}
+                              >
+                                <Avatar className="h-6 w-6 mr-2">
+                                  <AvatarImage src={profile.avatar_url || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="text-left">
+                                  <p className="text-sm font-medium">
+                                    {profile.display_name || profile.handle}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    @{profile.handle}
+                                  </p>
+                                </div>
+                              </Button>
+                            ))}
+                          {filteredCollaboratorProfiles.filter(p => 
+                            p.user_id !== channel?.user_id && 
+                            !displayCollaborators.some(c => c.user_id === p.user_id)
+                          ).length === 0 && (
+                            <p className="text-sm text-muted-foreground col-span-2 text-center py-4">
+                              No users found matching "{collaboratorSearchQuery}"
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Current Collaborators</Label>
+                      {displayCollaborators.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No collaborators added yet.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {displayCollaborators.map((collab) => (
+                            <Card key={collab.id}>
+                              <CardContent className="p-3">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <Avatar className="h-8 w-8">
+                                      <AvatarImage src={collab.profiles.avatar_url || undefined} />
+                                      <AvatarFallback className="text-xs">
+                                        {(collab.profiles.display_name || collab.profiles.handle).slice(0, 2).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <p className="font-medium text-sm">
+                                        {collab.profiles.display_name || collab.profiles.handle}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        @{collab.profiles.handle}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleRemoveDisplayCollaborator(collab.id)}
+                                    title="Remove collaborator"
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
         </Tabs>
@@ -888,6 +1091,7 @@ const Channel = () => {
           loadChannel();
           loadPosts();
           loadCollaborators();
+          loadDisplayCollaborators();
         }}
         collaborators={collaborators}
         allProfiles={allProfiles}
@@ -896,6 +1100,11 @@ const Channel = () => {
         onAddCollaborator={handleAddCollaborator}
         onRemoveCollaborator={handleRemoveCollaborator}
         isOwner={currentUser?.id === channel?.user_id}
+        displayCollaborators={displayCollaborators}
+        collaboratorSearchQuery={collaboratorSearchQuery}
+        setCollaboratorSearchQuery={setCollaboratorSearchQuery}
+        onAddDisplayCollaborator={handleAddDisplayCollaborator}
+        onRemoveDisplayCollaborator={handleRemoveDisplayCollaborator}
       />
 
       {/* Create Post Dialog */}

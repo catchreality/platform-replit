@@ -123,7 +123,7 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
             src={contentUrl} 
             controls 
             className="max-w-full max-h-full"
-            autoPlay={false}
+            autoPlay
           >
             Your browser does not support the video tag.
           </video>
@@ -140,7 +140,7 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
               src={contentUrl} 
               controls 
               className="w-full max-w-md"
-              autoPlay={false}
+              autoPlay
             >
               Your browser does not support the audio tag.
             </audio>

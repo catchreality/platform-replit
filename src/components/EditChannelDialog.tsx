@@ -40,6 +40,11 @@ interface EditChannelDialogProps {
   onAddCollaborator?: (userId: string) => void;
   onRemoveCollaborator?: (collaboratorId: string) => void;
   isOwner?: boolean;
+  displayCollaborators?: Collaborator[];
+  collaboratorSearchQuery?: string;
+  setCollaboratorSearchQuery?: (query: string) => void;
+  onAddDisplayCollaborator?: (userId: string) => void;
+  onRemoveDisplayCollaborator?: (collaboratorId: string) => void;
 }
 
 export default function EditChannelDialog({ 
@@ -53,7 +58,12 @@ export default function EditChannelDialog({
   setAdminSearchQuery = () => {},
   onAddCollaborator = () => {},
   onRemoveCollaborator = () => {},
-  isOwner = false
+  isOwner = false,
+  displayCollaborators = [],
+  collaboratorSearchQuery = "",
+  setCollaboratorSearchQuery = () => {},
+  onAddDisplayCollaborator = () => {},
+  onRemoveDisplayCollaborator = () => {}
 }: EditChannelDialogProps) {
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState('');
@@ -220,6 +230,15 @@ export default function EditChannelDialog({
 
   const filteredProfiles = allProfiles.filter(profile => {
     const searchLower = adminSearchQuery.toLowerCase();
+    return (
+      profile.handle.toLowerCase().includes(searchLower) ||
+      (profile.display_name || "").toLowerCase().includes(searchLower) ||
+      (profile.email || "").toLowerCase().includes(searchLower)
+    );
+  });
+
+  const filteredCollaboratorProfiles = allProfiles.filter(profile => {
+    const searchLower = collaboratorSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
       (profile.display_name || "").toLowerCase().includes(searchLower) ||
@@ -492,6 +511,124 @@ export default function EditChannelDialog({
                             size="sm"
                             onClick={() => onRemoveCollaborator(collab.id)}
                             title="Remove admin access"
+                            type="button"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Channel Collaborators Section */}
+        {isOwner && (
+          <div className="mt-6 pt-6 border-t space-y-4">
+            <div>
+              <h3 className="text-xl font-bold mb-2">Channel Collaborators</h3>
+              <p className="text-sm text-muted-foreground">
+                Collaborators are featured on the channel page. They may or may not have admin permissions.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <Label>Add Collaborator</Label>
+                <p className="text-xs text-muted-foreground mb-2">
+                  Search by handle or email to find users
+                </p>
+              </div>
+              
+              <Input
+                type="text"
+                placeholder="Search by handle or email..."
+                value={collaboratorSearchQuery}
+                onChange={(e) => setCollaboratorSearchQuery(e.target.value)}
+                className="w-full"
+              />
+
+              {collaboratorSearchQuery && (
+                <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto border rounded-lg p-2">
+                  {filteredCollaboratorProfiles
+                    .filter(p => 
+                      p.user_id !== channel?.user_id && 
+                      !displayCollaborators.some(c => c.user_id === p.user_id)
+                    )
+                    .map((profile) => (
+                      <Button
+                        key={profile.user_id}
+                        variant="outline"
+                        size="sm"
+                        className="justify-start h-auto py-2"
+                        onClick={() => {
+                          onAddDisplayCollaborator(profile.user_id);
+                          setCollaboratorSearchQuery("");
+                        }}
+                        type="button"
+                      >
+                        <Avatar className="h-6 w-6 mr-2">
+                          <AvatarImage src={profile.avatar_url || undefined} />
+                          <AvatarFallback className="text-xs">
+                            {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="text-left">
+                          <p className="text-sm font-medium">
+                            {profile.display_name || profile.handle}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            @{profile.handle}
+                          </p>
+                        </div>
+                      </Button>
+                    ))}
+                  {filteredCollaboratorProfiles.filter(p => 
+                    p.user_id !== channel?.user_id && 
+                    !displayCollaborators.some(c => c.user_id === p.user_id)
+                  ).length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No users found matching "{collaboratorSearchQuery}"
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Current Collaborators</Label>
+              {displayCollaborators.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No collaborators added yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {displayCollaborators.map((collab) => (
+                    <Card key={collab.id}>
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarImage src={collab.profiles.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs">
+                                {(collab.profiles.display_name || collab.profiles.handle).slice(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-medium text-sm">
+                                {collab.profiles.display_name || collab.profiles.handle}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                @{collab.profiles.handle}
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onRemoveDisplayCollaborator(collab.id)}
+                            title="Remove collaborator"
                             type="button"
                           >
                             <X className="h-4 w-4" />
