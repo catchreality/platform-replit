@@ -8,13 +8,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2 } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
+import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 // Helper function to convert YouTube URLs to embed format
 const getYouTubeEmbedUrl = (url: string): string | null => {
@@ -133,6 +144,8 @@ const Channel = () => {
   const [adminSearchQuery, setAdminSearchQuery] = useState("");
   const [collaboratorSearchQuery, setCollaboratorSearchQuery] = useState("");
   const [selectedAdminToAdd, setSelectedAdminToAdd] = useState<{userId: string, showAvatar: boolean} | null>(null);
+  const [editingPost, setEditingPost] = useState<Post | null>(null);
+  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -425,6 +438,48 @@ const Channel = () => {
 
   const canEditChannel = currentUser && isChannelAdmin;
 
+  const canEditPost = (post: Post) => {
+    if (!currentUser) return false;
+    // Post author can edit their own post
+    if (post.author_id === currentUser.id) return true;
+    // Channel admins can edit any post in the channel
+    if (isChannelAdmin) return true;
+    return false;
+  };
+
+  const handleUpdatePost = async (postId: string, updates: any) => {
+    const { error } = await supabase
+      .from("posts")
+      .update(updates)
+      .eq("id", postId);
+
+    if (error) {
+      console.error("Error updating post:", error);
+      toast.error("Failed to update post");
+      throw error;
+    }
+
+    toast.success("Post updated successfully");
+    loadPosts();
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    const { error } = await supabase
+      .from("posts")
+      .delete()
+      .eq("id", postId);
+
+    if (error) {
+      console.error("Error deleting post:", error);
+      toast.error("Failed to delete post");
+      return;
+    }
+
+    toast.success("Post deleted successfully");
+    setDeletingPostId(null);
+    loadPosts();
+  };
+
   return (
     <div className="min-h-screen pb-20">
       {/* Banner */}
@@ -566,7 +621,27 @@ const Channel = () => {
                           </div>
                         )}
                         <div className="flex-1">
-                          <h3 className="font-semibold text-lg mb-2">{post.title || "Untitled"}</h3>
+                          <div className="flex justify-between items-start mb-2">
+                            <h3 className="font-semibold text-lg">{post.title || "Untitled"}</h3>
+                            {canEditPost(post) && (
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setEditingPost(post)}
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setDeletingPostId(post.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
                           {post.body && <p className="text-sm text-muted-foreground">{post.body}</p>}
                         </div>
                       </div>
@@ -1154,6 +1229,37 @@ const Channel = () => {
         channelId={channelId}
         hideCategories={true}
       />
+
+      {/* Edit Post Dialog */}
+      {editingPost && (
+        <EditPostDialog
+          open={!!editingPost}
+          onOpenChange={(open) => !open && setEditingPost(null)}
+          post={editingPost}
+          onPostUpdated={handleUpdatePost}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deletingPostId} onOpenChange={(open) => !open && setDeletingPostId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Post</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this post? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletingPostId && handleDeletePost(deletingPostId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Video Player */}
       {selectedVideo && selectedVideo.is_360 && (
