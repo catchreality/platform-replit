@@ -7,19 +7,54 @@ import { Textarea } from '@/components/ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Check, ChevronsUpDown, Upload, Trash2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Upload, Trash2, X } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+
+interface Profile {
+  user_id: string;
+  handle: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  email: string | null;
+}
+
+interface Collaborator {
+  id: string;
+  user_id: string;
+  profiles: Profile;
+}
 
 interface EditChannelDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   channel: any;
   onChannelUpdated: () => void;
+  collaborators?: Collaborator[];
+  allProfiles?: Profile[];
+  adminSearchQuery?: string;
+  setAdminSearchQuery?: (query: string) => void;
+  onAddCollaborator?: (userId: string) => void;
+  onRemoveCollaborator?: (collaboratorId: string) => void;
+  isOwner?: boolean;
 }
 
-export default function EditChannelDialog({ open, onOpenChange, channel, onChannelUpdated }: EditChannelDialogProps) {
+export default function EditChannelDialog({ 
+  open, 
+  onOpenChange, 
+  channel, 
+  onChannelUpdated,
+  collaborators = [],
+  allProfiles = [],
+  adminSearchQuery = "",
+  setAdminSearchQuery = () => {},
+  onAddCollaborator = () => {},
+  onRemoveCollaborator = () => {},
+  isOwner = false
+}: EditChannelDialogProps) {
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -183,9 +218,18 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
     }
   };
 
+  const filteredProfiles = allProfiles.filter(profile => {
+    const searchLower = adminSearchQuery.toLowerCase();
+    return (
+      profile.handle.toLowerCase().includes(searchLower) ||
+      (profile.display_name || "").toLowerCase().includes(searchLower) ||
+      (profile.email || "").toLowerCase().includes(searchLower)
+    );
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card max-w-md">
+      <DialogContent className="glass-card max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Channel</DialogTitle>
         </DialogHeader>
@@ -323,21 +367,144 @@ export default function EditChannelDialog({ open, onOpenChange, channel, onChann
           </div>
 
           <div className="flex gap-2">
-            <Button 
-              type="button" 
-              variant="destructive" 
-              onClick={() => setShowDeleteDialog(true)}
-              disabled={loading}
-              className="flex-1"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </Button>
+            {isOwner && (
+              <Button 
+                type="button" 
+                variant="destructive" 
+                onClick={() => setShowDeleteDialog(true)}
+                disabled={loading}
+                className="flex-1"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete
+              </Button>
+            )}
             <Button type="submit" className="flex-1" disabled={loading}>
               {loading ? 'Updating...' : 'Update Channel'}
             </Button>
           </div>
         </form>
+
+        {/* Channel Admins Section */}
+        {isOwner && (
+          <div className="mt-6 pt-6 border-t space-y-4">
+            <div>
+              <h3 className="text-xl font-bold mb-2">Channel Admins</h3>
+              <p className="text-sm text-muted-foreground">
+                Channel admins can edit channel settings, access the admin tab, and create posts on the feed.
+              </p>
+              <p className="text-xs text-muted-foreground mt-1 italic">
+                Note: Master admin (Ian Burke) has universal access across the entire platform.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <Label>Add Channel Admin</Label>
+                <p className="text-xs text-muted-foreground mb-2">
+                  Search by handle or email to find users
+                </p>
+              </div>
+              
+              <Input
+                type="text"
+                placeholder="Search by handle or email..."
+                value={adminSearchQuery}
+                onChange={(e) => setAdminSearchQuery(e.target.value)}
+                className="w-full"
+              />
+
+              {adminSearchQuery && (
+                <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto border rounded-lg p-2">
+                  {filteredProfiles
+                    .filter(p => 
+                      p.user_id !== channel?.user_id && 
+                      !collaborators.some(c => c.user_id === p.user_id)
+                    )
+                    .map((profile) => (
+                      <Button
+                        key={profile.user_id}
+                        variant="outline"
+                        size="sm"
+                        className="justify-start h-auto py-2"
+                        onClick={() => {
+                          onAddCollaborator(profile.user_id);
+                          setAdminSearchQuery("");
+                        }}
+                        type="button"
+                      >
+                        <Avatar className="h-6 w-6 mr-2">
+                          <AvatarImage src={profile.avatar_url || undefined} />
+                          <AvatarFallback className="text-xs">
+                            {(profile.display_name || profile.handle).slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="text-left">
+                          <p className="text-sm font-medium">
+                            {profile.display_name || profile.handle}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            @{profile.handle}
+                          </p>
+                        </div>
+                      </Button>
+                    ))}
+                  {filteredProfiles.filter(p => 
+                    p.user_id !== channel?.user_id && 
+                    !collaborators.some(c => c.user_id === p.user_id)
+                  ).length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No users found matching "{adminSearchQuery}"
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Current Channel Admins</Label>
+              {collaborators.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No additional admins yet. You are the only channel admin.</p>
+              ) : (
+                <div className="space-y-2">
+                  {collaborators.map((collab) => (
+                    <Card key={collab.id}>
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarImage src={collab.profiles.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs">
+                                {(collab.profiles.display_name || collab.profiles.handle).slice(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-medium text-sm">
+                                {collab.profiles.display_name || collab.profiles.handle}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                @{collab.profiles.handle}
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onRemoveCollaborator(collab.id)}
+                            title="Remove admin access"
+                            type="button"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </DialogContent>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

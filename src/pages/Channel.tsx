@@ -755,7 +755,7 @@ const Channel = () => {
                 </CardContent>
               </Card>
 
-              {currentUser?.id === channel?.user_id && (
+              {(currentUser?.id === channel?.user_id || isChannelAdmin) && (
                 <Card>
                   <CardContent className="p-6 space-y-4">
                     <div>
@@ -887,7 +887,15 @@ const Channel = () => {
         onChannelUpdated={() => {
           loadChannel();
           loadPosts();
+          loadCollaborators();
         }}
+        collaborators={collaborators}
+        allProfiles={allProfiles}
+        adminSearchQuery={adminSearchQuery}
+        setAdminSearchQuery={setAdminSearchQuery}
+        onAddCollaborator={handleAddCollaborator}
+        onRemoveCollaborator={handleRemoveCollaborator}
+        isOwner={currentUser?.id === channel?.user_id}
       />
 
       {/* Create Post Dialog */}
