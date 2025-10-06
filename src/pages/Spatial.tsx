@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import EditHotspotDialog from '@/components/EditHotspotDialog';
 import CreateHotspotDialog from '@/components/CreateHotspotDialog';
 import ProfileViewer from '@/components/ProfileViewer';
@@ -99,6 +100,7 @@ export default function Spatial() {
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
+  const { isAdmin } = useIsAdmin();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -449,8 +451,8 @@ export default function Spatial() {
       authorId: hotspot.author_id,
       hasProfile: !!hotspot.link_profile,
       media_url: hotspot.media_url,
-      canDelete: user && hotspot.author_id === user.id,
-      canEdit: user && hotspot.author_id === user.id,
+      canDelete: user && (hotspot.author_id === user.id || isAdmin),
+      canEdit: user && (hotspot.author_id === user.id || isAdmin),
     }))
   ];
 
@@ -776,7 +778,7 @@ export default function Spatial() {
                         <span>{hotspot.lat.toFixed(4)}, {hotspot.lng.toFixed(4)}</span>
                       </div>
                     </div>
-                    {user && hotspot.author_id === user.id && (
+                    {user && (hotspot.author_id === user.id || isAdmin) && (
                       <div className="flex gap-1">
                         <Button
                           variant="ghost"
