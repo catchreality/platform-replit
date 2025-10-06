@@ -255,7 +255,7 @@ export default function Home() {
           Feed
         </h1>
         <p className="text-muted-foreground mb-4">
-          the future of social entertainment
+          Choose your algorithm
         </p>
         <div className="flex items-center space-x-4">
           <Link to="/auth">
