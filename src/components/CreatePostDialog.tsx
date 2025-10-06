@@ -72,7 +72,11 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     visibility: 'public',
     is360: false,
     ai_generated: false,
-    channel_id: channelId || null as string | null
+    channel_id: channelId || null as string | null,
+    post_to_channel_feed: true,
+    post_to_platform_feed: true,
+    post_to_channel_content: true,
+    post_to_watch: false
   });
 
   // Update channel_id when channelId prop changes
@@ -215,7 +219,11 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           is_360: formData.is360,
           ai_generated: formData.ai_generated,
           channel_id: formData.channel_id,
-          uploaded_from: uploadedFrom
+          uploaded_from: uploadedFrom,
+          post_to_channel_feed: formData.post_to_channel_feed,
+          post_to_platform_feed: formData.post_to_platform_feed,
+          post_to_channel_content: formData.post_to_channel_content,
+          post_to_watch: formData.post_to_watch
         });
 
       if (error) throw error;
@@ -235,7 +243,11 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
         visibility: 'public',
         is360: false,
         ai_generated: false,
-        channel_id: null
+        channel_id: null,
+        post_to_channel_feed: true,
+        post_to_platform_feed: true,
+        post_to_channel_content: true,
+        post_to_watch: false
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -652,6 +664,53 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
               </div>
             </div>
           )}
+
+          {/* Post Distribution Options */}
+          <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
+            <Label className="text-sm font-semibold">Post Distribution</Label>
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-channel-feed"
+                  checked={formData.post_to_channel_feed}
+                  onCheckedChange={(checked) => setFormData({...formData, post_to_channel_feed: checked as boolean})}
+                />
+                <Label htmlFor="post-to-channel-feed" className="cursor-pointer text-sm font-normal">
+                  Post to channel feed
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-platform-feed"
+                  checked={formData.post_to_platform_feed}
+                  onCheckedChange={(checked) => setFormData({...formData, post_to_platform_feed: checked as boolean})}
+                />
+                <Label htmlFor="post-to-platform-feed" className="cursor-pointer text-sm font-normal">
+                  Post to platform feed
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-channel-content"
+                  checked={formData.post_to_channel_content}
+                  onCheckedChange={(checked) => setFormData({...formData, post_to_channel_content: checked as boolean})}
+                />
+                <Label htmlFor="post-to-channel-content" className="cursor-pointer text-sm font-normal">
+                  Post to channel (content tab)
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-watch"
+                  checked={formData.post_to_watch}
+                  onCheckedChange={(checked) => setFormData({...formData, post_to_watch: checked as boolean})}
+                />
+                <Label htmlFor="post-to-watch" className="cursor-pointer text-sm font-normal">
+                  Post to watch page
+                </Label>
+              </div>
+            </div>
+          </div>
 
           {/* AI Generated Content */}
           <div className="space-y-2">

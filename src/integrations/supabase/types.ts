@@ -523,6 +523,10 @@ export type Database = {
           is_360: boolean | null
           like_count: number | null
           media_url: string | null
+          post_to_channel_content: boolean | null
+          post_to_channel_feed: boolean | null
+          post_to_platform_feed: boolean | null
+          post_to_watch: boolean | null
           price_cents: number | null
           published_at: string | null
           scheduled_at: string | null
@@ -552,6 +556,10 @@ export type Database = {
           is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
+          post_to_channel_content?: boolean | null
+          post_to_channel_feed?: boolean | null
+          post_to_platform_feed?: boolean | null
+          post_to_watch?: boolean | null
           price_cents?: number | null
           published_at?: string | null
           scheduled_at?: string | null
@@ -581,6 +589,10 @@ export type Database = {
           is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
+          post_to_channel_content?: boolean | null
+          post_to_channel_feed?: boolean | null
+          post_to_platform_feed?: boolean | null
+          post_to_watch?: boolean | null
           price_cents?: number | null
           published_at?: string | null
           scheduled_at?: string | null
