@@ -605,7 +605,99 @@ export default function Home() {
                     </CardHeader>
                     <CardContent>
                       {post.body && <p className="text-foreground mb-4">{post.body}</p>}
-                      <PostActions post={post} user={user} />
+                      
+                      {post.media_url ? (
+                        <div className="flex gap-4 items-start">
+                          {/* Media Section - Half width, maintaining 16:9 aspect ratio */}
+                          <div className="flex-1 max-w-md">
+                            <div className="rounded-xl overflow-hidden aspect-video">
+                              {post.type === 'video' ? (
+                                post.thumbnail_url ? (
+                                  <div 
+                                    className="relative w-full h-full cursor-pointer"
+                                    onClick={() => {
+                                      setSelectedContent({
+                                        url: post.media_url,
+                                        type: 'video',
+                                        title: post.title || 'Video',
+                                        is360: post.is_360 || false
+                                      });
+                                      setContentViewerOpen(true);
+                                    }}
+                                  >
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Video thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center hover:bg-black/10 transition-colors">
+                                      <Button
+                                        size="sm"
+                                        className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                      >
+                                        {post.is_360 ? (
+                                          <>
+                                            <Globe className="h-3 w-3 mr-1" />
+                                            360°
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Play className="h-3 w-3 mr-1" />
+                                            Play
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <video
+                                    src={post.media_url}
+                                    controls
+                                    className="w-full h-full object-cover interactive"
+                                    preload="metadata"
+                                  />
+                                )
+                              ) : post.type === 'music' ? (
+                                <div className="w-full h-full relative">
+                                  {post.thumbnail_url ? (
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Music thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                      <Music className="h-16 w-16 text-white" />
+                                    </div>
+                                  )}
+                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent">
+                                    <audio
+                                      src={post.media_url}
+                                      controls
+                                      className="w-full opacity-80"
+                                      style={{ filter: 'opacity(0.8)' }}
+                                      preload="metadata"
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <img
+                                  src={post.media_url}
+                                  alt="Post media"
+                                  className="w-full h-full object-cover interactive"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Social Functions Section - Right side */}
+                          <div className="flex-1 min-w-0">
+                            <PostActions post={post} user={user} />
+                          </div>
+                        </div>
+                      ) : (
+                        <PostActions post={post} user={user} />
+                      )}
                     </CardContent>
                   </Card>
                   </div>
@@ -696,7 +788,99 @@ export default function Home() {
                     </CardHeader>
                     <CardContent>
                       {post.body && <p className="text-foreground mb-4">{post.body}</p>}
-                      <PostActions post={post} user={user} />
+                      
+                      {post.media_url ? (
+                        <div className="flex gap-4 items-start">
+                          {/* Media Section - Half width, maintaining 16:9 aspect ratio */}
+                          <div className="flex-1 max-w-md">
+                            <div className="rounded-xl overflow-hidden aspect-video">
+                              {post.type === 'video' ? (
+                                post.thumbnail_url ? (
+                                  <div 
+                                    className="relative w-full h-full cursor-pointer"
+                                    onClick={() => {
+                                      setSelectedContent({
+                                        url: post.media_url,
+                                        type: 'video',
+                                        title: post.title || 'Video',
+                                        is360: post.is_360 || false
+                                      });
+                                      setContentViewerOpen(true);
+                                    }}
+                                  >
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Video thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center hover:bg-black/10 transition-colors">
+                                      <Button
+                                        size="sm"
+                                        className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+                                      >
+                                        {post.is_360 ? (
+                                          <>
+                                            <Globe className="h-3 w-3 mr-1" />
+                                            360°
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Play className="h-3 w-3 mr-1" />
+                                            Play
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <video
+                                    src={post.media_url}
+                                    controls
+                                    className="w-full h-full object-cover interactive"
+                                    preload="metadata"
+                                  />
+                                )
+                              ) : post.type === 'music' ? (
+                                <div className="w-full h-full relative">
+                                  {post.thumbnail_url ? (
+                                    <img
+                                      src={post.thumbnail_url}
+                                      alt="Music thumbnail"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-orb flex items-center justify-center">
+                                      <Music className="h-16 w-16 text-white" />
+                                    </div>
+                                  )}
+                                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/40 to-transparent">
+                                    <audio
+                                      src={post.media_url}
+                                      controls
+                                      className="w-full opacity-80"
+                                      style={{ filter: 'opacity(0.8)' }}
+                                      preload="metadata"
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <img
+                                  src={post.media_url}
+                                  alt="Post media"
+                                  className="w-full h-full object-cover interactive"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Social Functions Section - Right side */}
+                          <div className="flex-1 min-w-0">
+                            <PostActions post={post} user={user} />
+                          </div>
+                        </div>
+                      ) : (
+                        <PostActions post={post} user={user} />
+                      )}
                     </CardContent>
                   </Card>
                   </div>
