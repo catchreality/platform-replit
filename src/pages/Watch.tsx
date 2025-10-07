@@ -662,6 +662,7 @@ export default function Watch() {
         preferences={feedPreferences}
         onPreferencesChange={setFeedPreferences}
         userId={user?.id || null}
+        onGroupsChanged={() => user?.id && loadPreferenceGroups(user.id)}
       />
 
       <DraggableVideoChat 

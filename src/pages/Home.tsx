@@ -14,7 +14,7 @@ import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import ContentViewer from '@/components/ContentViewer';
 import EditPostDialog from '@/components/EditPostDialog';
-import FeedFilterDialog, { FeedPreferences } from '@/components/FeedFilterDialog';
+import FeedFilterDialog, { FeedPreferences, PreferenceGroup } from '@/components/FeedFilterDialog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useToast } from '@/hooks/use-toast';
 
@@ -105,6 +105,8 @@ export default function Home() {
     };
   });
   const [favoriteChannels, setFavoriteChannels] = useState<string[]>([]);
+  const [savedPreferenceGroups, setSavedPreferenceGroups] = useState<PreferenceGroup[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const { isAdmin } = useIsAdmin();
   const { toast } = useToast();
 
@@ -135,12 +137,43 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (user?.id) {
+      loadPreferenceGroups(user.id);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
     loadPosts();
   }, [sortBy, activeTab, user, feedPreferences]);
 
   useEffect(() => {
     loadFavoriteChannels();
   }, [user]);
+
+  const loadPreferenceGroups = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('feed_preference_groups')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error loading preference groups:', error);
+      return;
+    }
+
+    setSavedPreferenceGroups(data.map(group => ({
+      id: group.id,
+      name: group.name,
+      preferences: group.preferences as unknown as FeedPreferences
+    })));
+  };
+
+  const applyPreferenceGroup = (group: PreferenceGroup) => {
+    setFeedPreferences(group.preferences);
+    setActiveGroupId(group.id);
+    setActiveTab('for-you'); // Switch to For You tab when applying a preference group
+  };
 
   const loadFavoriteChannels = async () => {
     if (!user) return;
@@ -386,24 +419,25 @@ export default function Home() {
       {/* Feed Controls */}
       <div className="mb-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex items-center justify-between mb-4">
-            <TabsList className="glass-card">
-              <TabsTrigger value="for-you" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                For You
-              </TabsTrigger>
-              <TabsTrigger value="following" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                Following
-              </TabsTrigger>
-              <TabsTrigger value="connections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                Connections
-              </TabsTrigger>
-              <TabsTrigger value="favorites" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                <Star className="h-4 w-4 mr-2" />
-                Favourites
-              </TabsTrigger>
-            </TabsList>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <TabsList className="glass-card">
+                <TabsTrigger value="for-you" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  For You
+                </TabsTrigger>
+                <TabsTrigger value="following" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  Following
+                </TabsTrigger>
+                <TabsTrigger value="connections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  Connections
+                </TabsTrigger>
+                <TabsTrigger value="favorites" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  <Star className="h-4 w-4 mr-2" />
+                  Favourites
+                </TabsTrigger>
+              </TabsList>
 
-            <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2">
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-32 glass-card border-border/50">
                   <SelectValue />
@@ -423,6 +457,41 @@ export default function Home() {
                 <Filter className="h-4 w-4" />
               </Button>
             </div>
+          </div>
+
+          {/* Saved Preference Groups Row */}
+          {savedPreferenceGroups.length > 0 && (
+            <div className="flex items-center gap-2 mb-4 px-1">
+              <span className="text-sm text-muted-foreground">Quick Filters:</span>
+              <Button
+                variant={activeGroupId === null ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => {
+                  setActiveGroupId(null);
+                  setFeedPreferences({
+                    favoriteChannels: false,
+                    recent: true,
+                    popular: false,
+                    following: false,
+                    followers: false,
+                    categories: []
+                  });
+                }}
+              >
+                All
+              </Button>
+              {savedPreferenceGroups.map((group) => (
+                <Button
+                  key={group.id}
+                  variant={activeGroupId === group.id ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => applyPreferenceGroup(group)}
+                >
+                  {group.name}
+                </Button>
+              ))}
+            </div>
+          )}
           </div>
 
           <TabsContent value="for-you" className="space-y-6">
@@ -1260,6 +1329,7 @@ export default function Home() {
         preferences={feedPreferences}
         onPreferencesChange={handlePreferencesChange}
         userId={user?.id || null}
+        onGroupsChanged={() => user?.id && loadPreferenceGroups(user.id)}
       />
     </div>
   );

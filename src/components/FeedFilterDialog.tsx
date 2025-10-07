@@ -37,6 +37,7 @@ interface FeedFilterDialogProps {
   preferences: FeedPreferences;
   onPreferencesChange: (preferences: FeedPreferences) => void;
   userId: string | null;
+  onGroupsChanged?: () => void;
 }
 
 export default function FeedFilterDialog({ 
@@ -44,7 +45,8 @@ export default function FeedFilterDialog({
   onOpenChange, 
   preferences, 
   onPreferencesChange,
-  userId
+  userId,
+  onGroupsChanged
 }: FeedFilterDialogProps) {
   const [localPrefs, setLocalPrefs] = useState<FeedPreferences>(preferences);
   const [isVideoCategoriesOpen, setIsVideoCategoriesOpen] = useState(false);
@@ -128,6 +130,7 @@ export default function FeedFilterDialog({
 
     setNewGroupName('');
     await loadSavedGroups();
+    onGroupsChanged?.();
   };
 
   const updateGroup = async (groupId: string) => {
@@ -156,6 +159,7 @@ export default function FeedFilterDialog({
 
     setEditingGroupId(null);
     await loadSavedGroups();
+    onGroupsChanged?.();
   };
 
   const deleteGroup = async (groupId: string) => {
@@ -181,6 +185,7 @@ export default function FeedFilterDialog({
     });
 
     await loadSavedGroups();
+    onGroupsChanged?.();
   };
 
   const loadGroup = (group: PreferenceGroup) => {
