@@ -208,9 +208,6 @@ export default function Layout({ children }: LayoutProps) {
                 alt="Digital Self" 
                 className="h-8 w-auto"
               />
-              <span className="text-xl font-bold text-gradient hidden sm:block">
-                DIGITAL SELF
-              </span>
             </Link>
 
             {/* Desktop Navigation */}
