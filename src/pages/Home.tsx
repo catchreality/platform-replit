@@ -1259,6 +1259,7 @@ export default function Home() {
         onOpenChange={setFilterDialogOpen}
         preferences={feedPreferences}
         onPreferencesChange={handlePreferencesChange}
+        userId={user?.id || null}
       />
     </div>
   );

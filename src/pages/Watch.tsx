@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +19,7 @@ import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 import VideoCard from '@/components/VideoCard';
 import { ChannelsSection } from '@/components/ChannelsSection';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import FeedFilterDialog, { FeedPreferences, PreferenceGroup } from '@/components/FeedFilterDialog';
 
 // Mock video data
 const videos = [
@@ -97,6 +98,17 @@ export default function Watch() {
   const [selectedPostForWatchParty, setSelectedPostForWatchParty] = useState<any>(null);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const { isAdmin } = useIsAdmin();
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+  const [feedPreferences, setFeedPreferences] = useState<FeedPreferences>({
+    favoriteChannels: false,
+    recent: true,
+    popular: false,
+    following: false,
+    followers: false,
+    categories: []
+  });
+  const [savedPreferenceGroups, setSavedPreferenceGroups] = useState<PreferenceGroup[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
   useEffect(() => {
     // Set up auth listener
@@ -112,9 +124,31 @@ export default function Watch() {
     });
 
     loadPosts();
+    if (user?.id) {
+      loadPreferenceGroups(user.id);
+    }
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [user?.id]);
+
+  const loadPreferenceGroups = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('feed_preference_groups')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error loading preference groups:', error);
+      return;
+    }
+
+    setSavedPreferenceGroups(data.map(group => ({
+      id: group.id,
+      name: group.name,
+      preferences: group.preferences as unknown as FeedPreferences
+    })));
+  };
 
   const loadPosts = async () => {
     try {
@@ -294,6 +328,25 @@ export default function Watch() {
     return `$${(cents / 100).toFixed(2)}`;
   };
 
+  const applyPreferenceGroup = (group: PreferenceGroup) => {
+    setFeedPreferences(group.preferences);
+    setActiveGroupId(group.id);
+    
+    // Apply the preferences to the filters
+    if (group.preferences.categories.length > 0) {
+      setSelectedCategories(group.preferences.categories);
+    } else {
+      setSelectedCategories(['All']);
+    }
+    
+    // Update sort based on preferences
+    if (group.preferences.recent) {
+      setSortBy('recent');
+    } else if (group.preferences.popular) {
+      setSortBy('popular');
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto">
       {/* Header */}
@@ -308,14 +361,54 @@ export default function Watch() {
             </p>
           </div>
           
-          <Button
-            onClick={() => setIsWatchPartyOpen(true)}
-            className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80"
-          >
-            <Video className="h-4 w-4 mr-2" />
-            Start Watch Party
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => setIsFilterDialogOpen(true)}
+              variant="outline"
+              className="gap-2"
+            >
+              <Filter className="h-4 w-4" />
+              Preferences
+            </Button>
+            <Button
+              onClick={() => setIsWatchPartyOpen(true)}
+              className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80"
+            >
+              <Video className="h-4 w-4 mr-2" />
+              Start Watch Party
+            </Button>
+          </div>
         </div>
+
+        {/* Saved Preference Groups Buttons */}
+        {savedPreferenceGroups.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              variant={activeGroupId === null ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setActiveGroupId(null);
+                setSelectedCategories(['All']);
+                setSortBy('recent');
+              }}
+              className="gap-2"
+            >
+              <Sparkles className="h-3 w-3" />
+              All Content
+            </Button>
+            {savedPreferenceGroups.map((group) => (
+              <Button
+                key={group.id}
+                variant={activeGroupId === group.id ? "default" : "outline"}
+                size="sm"
+                onClick={() => applyPreferenceGroup(group)}
+                className="gap-2"
+              >
+                {group.name}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -563,6 +656,14 @@ export default function Watch() {
         </div>
       </div>
       
+      <FeedFilterDialog
+        open={isFilterDialogOpen}
+        onOpenChange={setIsFilterDialogOpen}
+        preferences={feedPreferences}
+        onPreferencesChange={setFeedPreferences}
+        userId={user?.id || null}
+      />
+
       <DraggableVideoChat 
         isOpen={isWatchPartyOpen}
         onClose={() => setIsWatchPartyOpen(false)}
