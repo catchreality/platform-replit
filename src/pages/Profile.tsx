@@ -304,37 +304,28 @@ export default function Profile() {
       });
     }
   };
-
   const handleMovePost = async (postId: string, direction: 'up' | 'down' | 'left' | 'right') => {
     const currentIndex = userPosts.findIndex(p => p.id === postId);
     if (currentIndex === -1) return;
-
     let targetIndex: number;
     if (direction === 'up' || direction === 'left') {
       targetIndex = currentIndex - 1;
     } else {
       targetIndex = currentIndex + 1;
     }
-    
     if (targetIndex < 0 || targetIndex >= userPosts.length) return;
-
     const currentPost = userPosts[currentIndex];
     const targetPost = userPosts[targetIndex];
 
     // Swap display_order values
     const currentOrder = currentPost.display_order ?? currentIndex;
     const targetOrder = targetPost.display_order ?? targetIndex;
-
-    await supabase
-      .from('posts')
-      .update({ display_order: targetOrder })
-      .eq('id', currentPost.id);
-
-    await supabase
-      .from('posts')
-      .update({ display_order: currentOrder })
-      .eq('id', targetPost.id);
-
+    await supabase.from('posts').update({
+      display_order: targetOrder
+    }).eq('id', currentPost.id);
+    await supabase.from('posts').update({
+      display_order: currentOrder
+    }).eq('id', targetPost.id);
     if (user) {
       await loadUserPosts(user.id);
     }
@@ -557,7 +548,7 @@ export default function Profile() {
   if (!profile) {
     return <div className="max-w-4xl mx-auto text-center py-12">
         <div className="flex justify-center mb-6">
-          <img src="/src/assets/digitalself-logo.png" alt="Digital Self" className="h-16 w-auto" />
+          
         </div>
         {user ?
       // User is authenticated but no profile exists
@@ -809,52 +800,25 @@ export default function Profile() {
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
-          {userPosts.length > 0 ? userPosts.map((post, index) => (
-            <div key={post.id} className="relative">
-              {(user && profile && (user.id === profile.user_id || isAdmin)) && (
-                <>
+          {userPosts.length > 0 ? userPosts.map((post, index) => <div key={post.id} className="relative">
+              {user && profile && (user.id === profile.user_id || isAdmin) && <>
                   <div className="absolute -left-14 top-4 flex flex-col gap-1 z-10">
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8 glass-card"
-                      onClick={() => handleMovePost(post.id, 'up')}
-                      disabled={index === 0}
-                    >
+                    <Button size="icon" variant="outline" className="h-8 w-8 glass-card" onClick={() => handleMovePost(post.id, 'up')} disabled={index === 0}>
                       <ChevronUp className="h-4 w-4" />
                     </Button>
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8 glass-card"
-                      onClick={() => handleMovePost(post.id, 'down')}
-                      disabled={index === userPosts.length - 1}
-                    >
+                    <Button size="icon" variant="outline" className="h-8 w-8 glass-card" onClick={() => handleMovePost(post.id, 'down')} disabled={index === userPosts.length - 1}>
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </div>
                   <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8 glass-card"
-                      onClick={() => handleMovePost(post.id, 'left')}
-                      disabled={index === 0}
-                    >
+                    <Button size="icon" variant="outline" className="h-8 w-8 glass-card" onClick={() => handleMovePost(post.id, 'left')} disabled={index === 0}>
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8 glass-card"
-                      onClick={() => handleMovePost(post.id, 'right')}
-                      disabled={index === userPosts.length - 1}
-                    >
+                    <Button size="icon" variant="outline" className="h-8 w-8 glass-card" onClick={() => handleMovePost(post.id, 'right')} disabled={index === userPosts.length - 1}>
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
-                </>
-              )}
+                </>}
               <Card className="glass-card glow-hover">
                 <CardContent className="pt-6">
                   <div className="flex items-start space-x-3">
@@ -894,14 +858,14 @@ export default function Profile() {
                           <div className="md:w-1/2">
                             <div className="rounded-xl overflow-hidden">
                                {post.type === 'image' || post.type === 'text' ? <img src={post.media_url} alt="Post media" className="w-full aspect-video object-contain bg-black interactive" /> : post.type === 'video' ? post.thumbnail_url ? <div className="relative w-full aspect-video group cursor-pointer" onClick={() => {
-                        setSelectedContent({
-                          url: post.media_url,
-                          type: 'video',
-                          title: post.title || 'Video',
-                          is360: post.is_360 || false
-                        });
-                        setContentViewerOpen(true);
-                      }}>
+                          setSelectedContent({
+                            url: post.media_url,
+                            type: 'video',
+                            title: post.title || 'Video',
+                            is360: post.is_360 || false
+                          });
+                          setContentViewerOpen(true);
+                        }}>
                                      <img src={post.thumbnail_url} alt="Video thumbnail" className="w-full h-full object-cover" />
                                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
@@ -957,8 +921,7 @@ export default function Profile() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-          )) : <Card className="glass-card text-center py-12">
+            </div>) : <Card className="glass-card text-center py-12">
               <CardContent>
                 <p className="text-muted-foreground mb-4">No posts yet</p>
                 {user && profile && user.id === profile.user_id && <Button onClick={() => setIsCreatePostOpen(true)} className="bg-gradient-orb">
