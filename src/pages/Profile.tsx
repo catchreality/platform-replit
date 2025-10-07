@@ -194,7 +194,10 @@ export default function Profile() {
     const {
       data,
       error
-    } = await supabase.from('posts').select('*').eq('author_id', userId).order('created_at', {
+    } = await supabase.from('posts').select('*').eq('author_id', userId).order('display_order', {
+      ascending: true,
+      nullsFirst: false
+    }).order('created_at', {
       ascending: false
     });
     if (data) {
