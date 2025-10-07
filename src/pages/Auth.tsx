@@ -244,13 +244,6 @@ export default function Auth() {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-4">
-            <img 
-              src="/src/assets/digitalself-logo.png" 
-              alt="Digital Self" 
-              className="h-16 w-auto"
-            />
-          </div>
           <h1 className="text-3xl font-bold text-gradient">Digital Self</h1>
           <p className="text-muted-foreground mt-2">Join the digital consciousness revolution</p>
         </div>
