@@ -34,6 +34,8 @@ interface ChannelGroup {
   avatar_url: string | null;
   banner_url: string | null;
   user_id: string;
+  spatial_text: string | null;
+  spatial_url: string | null;
 }
 
 interface Channel {

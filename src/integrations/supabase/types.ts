@@ -87,6 +87,8 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          spatial_text: string | null
+          spatial_url: string | null
           updated_at: string
           user_id: string
         }
@@ -97,6 +99,8 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          spatial_text?: string | null
+          spatial_url?: string | null
           updated_at?: string
           user_id: string
         }
@@ -107,6 +111,8 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          spatial_text?: string | null
+          spatial_url?: string | null
           updated_at?: string
           user_id?: string
         }
