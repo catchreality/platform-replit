@@ -5,7 +5,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Edit, Users, BarChart3, Settings, Play, Music, Pencil, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, Edit, Users, BarChart3, Settings, Play, Music, Pencil, Trash2, Maximize, Minimize } from "lucide-react";
 import { toast } from "sonner";
 import EditGroupDialog from "@/components/EditGroupDialog";
 import EditPostDialog from "@/components/EditPostDialog";
@@ -22,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Video360Viewer from "@/components/Video360Viewer";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 
 interface ChannelGroup {
   id: string;
@@ -78,6 +82,14 @@ const Group = () => {
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<Post | null>(null);
+  const [groupSettings, setGroupSettings] = useState({
+    spatial_text: '',
+    spatial_url: '',
+  });
+  const [spatialDialogOpen, setSpatialDialogOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -104,6 +116,10 @@ const Group = () => {
     if (group) {
       loadFollowers(group.user_id);
       loadFollowing(group.user_id);
+      setGroupSettings({
+        spatial_text: group.spatial_text || '',
+        spatial_url: group.spatial_url || '',
+      });
     }
   }, [group]);
 
@@ -215,6 +231,122 @@ const Group = () => {
     loadPosts();
   };
 
+  const loadAnalytics = async () => {
+    if (!group) return;
+    
+    setLoadingAnalytics(true);
+    
+    const channelIds = channels.map(c => c.id);
+    if (channelIds.length === 0) {
+      setLoadingAnalytics(false);
+      return;
+    }
+
+    const { data: allPosts, error } = await supabase
+      .from("posts")
+      .select("*")
+      .in("channel_id", channelIds);
+
+    if (error) {
+      console.error("Error loading analytics:", error);
+      setLoadingAnalytics(false);
+      return;
+    }
+
+    const totalPosts = allPosts?.length || 0;
+    const totalLikes = allPosts?.reduce((sum, post) => sum + (post.like_count || 0), 0) || 0;
+    const totalComments = allPosts?.reduce((sum, post) => sum + (post.comment_count || 0), 0) || 0;
+    const avgEngagement = totalPosts > 0 ? ((totalLikes + totalComments) / totalPosts).toFixed(1) : 0;
+
+    // Group by content type
+    const postsByType: { [key: string]: number } = {};
+    allPosts?.forEach(post => {
+      const type = post.content_type || post.type || 'other';
+      postsByType[type] = (postsByType[type] || 0) + 1;
+    });
+
+    const chartData = Object.entries(postsByType).map(([name, count]) => ({
+      name: name.charAt(0).toUpperCase() + name.slice(1),
+      count
+    }));
+
+    // Recent activity (last 7 days)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    const recentActivity: { [key: string]: { posts: number; likes: number; comments: number } } = {};
+    for (let i = 0; i < 7; i++) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      recentActivity[dateStr] = { posts: 0, likes: 0, comments: 0 };
+    }
+
+    allPosts?.forEach(post => {
+      const postDate = new Date(post.created_at).toISOString().split('T')[0];
+      if (recentActivity[postDate]) {
+        recentActivity[postDate].posts += 1;
+        recentActivity[postDate].likes += post.like_count || 0;
+        recentActivity[postDate].comments += post.comment_count || 0;
+      }
+    });
+
+    const activityData = Object.entries(recentActivity)
+      .map(([date, data]) => ({
+        date: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        ...data
+      }))
+      .reverse();
+
+    setAnalytics({
+      totalPosts,
+      totalLikes,
+      totalComments,
+      avgEngagement,
+      postsByType: chartData,
+      recentActivity: activityData,
+    });
+    
+    setLoadingAnalytics(false);
+  };
+
+  const handleUpdateGroupSettings = async () => {
+    if (!group) return;
+
+    const { error } = await supabase
+      .from("channel_groups")
+      .update({
+        spatial_text: groupSettings.spatial_text,
+        spatial_url: groupSettings.spatial_url,
+      })
+      .eq("id", group.id);
+
+    if (error) {
+      console.error("Error updating group settings:", error);
+      toast.error("Failed to update settings");
+      return;
+    }
+
+    toast.success("Settings updated successfully");
+    loadGroup();
+  };
+
+  const toggleFullscreen = () => {
+    const dialogElement = document.querySelector('[data-spatial-dialog]');
+    
+    if (!isFullscreen) {
+      if (dialogElement?.requestFullscreen) {
+        dialogElement.requestFullscreen();
+        setIsFullscreen(true);
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -300,6 +432,7 @@ const Group = () => {
               <Users className="h-4 w-4 mr-2" />
               Following
             </TabsTrigger>
+            <TabsTrigger value="spatial">Spatial</TabsTrigger>
             {canEditGroup && (
               <>
                 <TabsTrigger value="analytics">
@@ -614,20 +747,180 @@ const Group = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="analytics" className="mt-6">
+          <TabsContent value="spatial" className="mt-6">
             <Card>
-              <CardContent className="p-8 text-center text-muted-foreground">
-                Group analytics coming soon
+              <CardContent className="p-8 text-center space-y-6">
+                <div className="max-w-2xl mx-auto">
+                  <p className="text-lg mb-6 whitespace-pre-wrap">
+                    {group?.spatial_text || "Welcome to our spatial experience. Configure this text in the admin settings."}
+                  </p>
+                  {group?.spatial_url && (
+                    <Button
+                      size="lg"
+                      onClick={() => setSpatialDialogOpen(true)}
+                      className="px-8"
+                    >
+                      Enter
+                    </Button>
+                  )}
+                  {!group?.spatial_url && canEditGroup && (
+                    <p className="text-sm text-muted-foreground">
+                      Configure the spatial URL in admin settings to enable the Enter button
+                    </p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
+          <TabsContent value="analytics" className="mt-6">
+            {canEditGroup && (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">Group Analytics</h2>
+                  <Button onClick={loadAnalytics} disabled={loadingAnalytics}>
+                    {loadingAnalytics ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
+                  </Button>
+                </div>
+
+                {!analytics && !loadingAnalytics && (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <Button onClick={loadAnalytics}>Load Analytics</Button>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {loadingAnalytics && (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                  </div>
+                )}
+
+                {analytics && !loadingAnalytics && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <Card>
+                        <CardContent className="p-6">
+                          <div className="text-2xl font-bold">{analytics.totalPosts}</div>
+                          <p className="text-xs text-muted-foreground">Total Posts</p>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-6">
+                          <div className="text-2xl font-bold">{analytics.totalLikes}</div>
+                          <p className="text-xs text-muted-foreground">Total Likes</p>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-6">
+                          <div className="text-2xl font-bold">{analytics.totalComments}</div>
+                          <p className="text-xs text-muted-foreground">Total Comments</p>
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardContent className="p-6">
+                          <div className="text-2xl font-bold">{analytics.avgEngagement}</div>
+                          <p className="text-xs text-muted-foreground">Avg Engagement</p>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {analytics.postsByType.length > 0 && (
+                      <Card>
+                        <CardContent className="p-6">
+                          <h3 className="text-lg font-semibold mb-4">Content by Type</h3>
+                          <ResponsiveContainer width="100%" height={300}>
+                            <BarChart data={analytics.postsByType}>
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis dataKey="name" />
+                              <YAxis />
+                              <Tooltip />
+                              <Legend />
+                              <Bar dataKey="count" fill="hsl(var(--primary))" />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {analytics.recentActivity.length > 0 && (
+                      <Card>
+                        <CardContent className="p-6">
+                          <h3 className="text-lg font-semibold mb-4">Activity (Last 7 Days)</h3>
+                          <ResponsiveContainer width="100%" height={300}>
+                            <LineChart data={analytics.recentActivity}>
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis dataKey="date" />
+                              <YAxis />
+                              <Tooltip />
+                              <Legend />
+                              <Line type="monotone" dataKey="posts" stroke="hsl(var(--primary))" />
+                              <Line type="monotone" dataKey="likes" stroke="hsl(var(--chart-2))" />
+                              <Line type="monotone" dataKey="comments" stroke="hsl(var(--chart-3))" />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </TabsContent>
+
           <TabsContent value="admin" className="mt-6">
-            <Card>
-              <CardContent className="p-8 text-center text-muted-foreground">
-                Group admin settings coming soon
-              </CardContent>
-            </Card>
+            {canEditGroup && (
+              <Card>
+                <CardContent className="p-6 space-y-6">
+                  <h2 className="text-2xl font-bold mb-4">Group Settings</h2>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-lg">Spatial Settings</h3>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="spatial-text">Spatial Tab Text</Label>
+                        <textarea
+                          id="spatial-text"
+                          className="w-full min-h-[100px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          value={groupSettings.spatial_text || ''}
+                          onChange={(e) => setGroupSettings({
+                            ...groupSettings,
+                            spatial_text: e.target.value
+                          })}
+                          placeholder="Enter the text to display on the Spatial tab..."
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          This text will be displayed to visitors on the Spatial tab
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="spatial-url">Spatial URL</Label>
+                        <Input
+                          id="spatial-url"
+                          type="url"
+                          value={groupSettings.spatial_url || ''}
+                          onChange={(e) => setGroupSettings({
+                            ...groupSettings,
+                            spatial_url: e.target.value
+                          })}
+                          placeholder="https://example.com/spatial-experience"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          The URL that the Enter button will link to
+                        </p>
+                      </div>
+                    </div>
+
+                    <Button onClick={handleUpdateGroupSettings} className="w-full">
+                      Save Settings
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
         </Tabs>
       </div>
@@ -699,6 +992,30 @@ const Group = () => {
             </Dialog>
           )}
         </>
+      )}
+
+      {/* Spatial Dialog */}
+      {group?.spatial_url && (
+        <Dialog open={spatialDialogOpen} onOpenChange={setSpatialDialogOpen}>
+          <DialogContent className="max-w-7xl w-full h-[90vh] p-0" data-spatial-dialog>
+            <div className="relative w-full h-full">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-4 right-16 z-10"
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+              </Button>
+              <iframe
+                src={group.spatial_url}
+                className="w-full h-full rounded-lg"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; xr-spatial-tracking"
+                allowFullScreen
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
