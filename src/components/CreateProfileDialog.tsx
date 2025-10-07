@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import logo from '@/assets/new-logo.png';
 
 interface CreateProfileDialogProps {
   open: boolean;
@@ -137,7 +138,10 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-card max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl text-gradient">Create Your Digital Self</DialogTitle>
+          <div className="flex items-center justify-center mb-4">
+            <img src={logo} alt="Digital Self" className="h-12 w-auto" />
+          </div>
+          <DialogTitle className="text-2xl text-gradient text-center">Create Your Digital Self</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-6">
