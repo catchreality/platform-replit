@@ -759,7 +759,7 @@ const Group = () => {
                   {group?.spatial_url && (
                     <Button
                       size="lg"
-                      onClick={() => setSpatialDialogOpen(true)}
+                      onClick={() => window.open(group?.spatial_url || '', '_blank', 'noopener,noreferrer')}
                       className="px-8"
                     >
                       Enter
