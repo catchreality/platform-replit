@@ -1061,7 +1061,7 @@ const Channel = () => {
                   {channel.spatial_url && (
                     <Button
                       size="lg"
-                      onClick={() => setSpatialDialogOpen(true)}
+                      onClick={() => window.open(channel.spatial_url || '', '_blank', 'noopener,noreferrer')}
                       className="px-8"
                     >
                       Enter
