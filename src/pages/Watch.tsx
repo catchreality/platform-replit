@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -109,6 +109,8 @@ export default function Watch() {
   });
   const [savedPreferenceGroups, setSavedPreferenceGroups] = useState<PreferenceGroup[]>([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [draggedPostId, setDraggedPostId] = useState<string | null>(null);
+  const [dragOverPostId, setDragOverPostId] = useState<string | null>(null);
 
   useEffect(() => {
     // Set up auth listener
@@ -232,30 +234,69 @@ export default function Watch() {
     await loadPosts();
   };
 
-  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
-    const currentIndex = filteredPosts.findIndex(p => p.id === postId);
-    if (currentIndex === -1) return;
+  const handleDragStart = (e: React.DragEvent, postId: string) => {
+    setDraggedPostId(postId);
+    e.dataTransfer.effectAllowed = 'move';
+    // Add some visual feedback
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = '0.5';
+    }
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    setDraggedPostId(null);
+    setDragOverPostId(null);
+    // Reset opacity
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = '1';
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent, postId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverPostId(postId);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverPostId(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetPostId: string) => {
+    e.preventDefault();
     
-    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
-    if (targetIndex < 0 || targetIndex >= filteredPosts.length) return;
+    if (!draggedPostId || draggedPostId === targetPostId) {
+      setDraggedPostId(null);
+      setDragOverPostId(null);
+      return;
+    }
 
-    const currentPost = filteredPosts[currentIndex];
-    const targetPost = filteredPosts[targetIndex];
+    const draggedIndex = filteredPosts.findIndex(p => p.id === draggedPostId);
+    const targetIndex = filteredPosts.findIndex(p => p.id === targetPostId);
 
-    // Swap display_order values
-    const currentOrder = currentPost.display_order ?? currentIndex;
-    const targetOrder = targetPost.display_order ?? targetIndex;
+    if (draggedIndex === -1 || targetIndex === -1) return;
 
-    await supabase
-      .from('posts')
-      .update({ display_order: targetOrder })
-      .eq('id', currentPost.id);
+    // Reorder the posts
+    const newPosts = [...filteredPosts];
+    const [draggedPost] = newPosts.splice(draggedIndex, 1);
+    newPosts.splice(targetIndex, 0, draggedPost);
 
-    await supabase
-      .from('posts')
-      .update({ display_order: currentOrder })
-      .eq('id', targetPost.id);
+    // Update display_order for all affected posts
+    const updates = newPosts.map((post, index) => ({
+      id: post.id,
+      display_order: newPosts.length - index // Higher number = higher position
+    }));
 
+    // Update all posts in database
+    for (const update of updates) {
+      await supabase
+        .from('posts')
+        .update({ display_order: update.display_order })
+        .eq('id', update.id);
+    }
+
+    setDraggedPostId(null);
+    setDragOverPostId(null);
     await loadPosts();
   };
 
@@ -606,30 +647,24 @@ export default function Watch() {
                     
                     if (!displayProfile) return null;
                     
+                    const isDragging = draggedPostId === post.id;
+                    const isDragOver = dragOverPostId === post.id;
+                    
                     return (
-                      <div key={post.id} className="relative">
-                        {isAdmin && (
-                          <div className="absolute -left-10 top-1/2 -translate-y-1/2 flex flex-col gap-1 z-10">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'up')}
-                              disabled={index === 0}
-                            >
-                              <ChevronUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8 glass-card"
-                              onClick={() => handleMovePost(post.id, 'down')}
-                              disabled={index === filteredPosts.length - 1}
-                            >
-                              <ChevronDown className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
+                      <div 
+                        key={post.id} 
+                        className={`relative transition-all ${
+                          isDragging ? 'opacity-50' : ''
+                        } ${
+                          isDragOver ? 'ring-2 ring-primary scale-105' : ''
+                        }`}
+                        draggable={isAdmin}
+                        onDragStart={(e) => isAdmin && handleDragStart(e, post.id)}
+                        onDragEnd={handleDragEnd}
+                        onDragOver={(e) => isAdmin && handleDragOver(e, post.id)}
+                        onDragLeave={handleDragLeave}
+                        onDrop={(e) => isAdmin && handleDrop(e, post.id)}
+                      >
                         <VideoCard 
                           post={post} 
                           profile={displayProfile}
