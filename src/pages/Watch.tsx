@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Play, Filter, Clock, Star, Users, Lock, Crown, Music, Maximize, Video, Radio, Pause, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -232,31 +232,12 @@ export default function Watch() {
     await loadPosts();
   };
 
-  const handleMovePost = async (postId: string, direction: 'up' | 'down' | 'left' | 'right') => {
+  const handleMovePost = async (postId: string, direction: 'up' | 'down') => {
     const currentIndex = filteredPosts.findIndex(p => p.id === postId);
     if (currentIndex === -1) return;
     
-    // Calculate grid columns based on screen size (we'll use 3 for xl, which is the max)
-    // For simplicity, we'll use a fixed column count of 3
-    const columnsPerRow = 3;
-    
-    let targetIndex: number;
-    
-    if (direction === 'left') {
-      targetIndex = currentIndex - 1;
-      // Check if we're in the first column or first item
-      if (currentIndex % columnsPerRow === 0 || targetIndex < 0) return;
-    } else if (direction === 'right') {
-      targetIndex = currentIndex + 1;
-      // Check if we're in the last column or last item
-      if (currentIndex % columnsPerRow === columnsPerRow - 1 || targetIndex >= filteredPosts.length) return;
-    } else if (direction === 'up') {
-      targetIndex = currentIndex - columnsPerRow;
-      if (targetIndex < 0) return;
-    } else { // down
-      targetIndex = currentIndex + columnsPerRow;
-      if (targetIndex >= filteredPosts.length) return;
-    }
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= filteredPosts.length) return;
 
     const currentPost = filteredPosts[currentIndex];
     const targetPost = filteredPosts[targetIndex];
@@ -628,50 +609,26 @@ export default function Watch() {
                     return (
                       <div key={post.id} className="relative">
                         {isAdmin && (
-                          <>
-                            {/* Vertical arrows (left side) */}
-                            <div className="absolute -left-10 top-1/2 -translate-y-1/2 flex flex-col gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'up')}
-                                disabled={index < 3}
-                              >
-                                <ChevronUp className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'down')}
-                                disabled={index >= filteredPosts.length - 3}
-                              >
-                                <ChevronDown className="h-4 w-4" />
-                              </Button>
-                            </div>
-                            {/* Horizontal arrows (top) */}
-                            <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'left')}
-                                disabled={index % 3 === 0}
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'right')}
-                                disabled={index % 3 === 2 || index === filteredPosts.length - 1}
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </>
+                          <div className="absolute -left-10 top-1/2 -translate-y-1/2 flex flex-col gap-1 z-10">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'up')}
+                              disabled={index === 0}
+                            >
+                              <ChevronUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8 glass-card"
+                              onClick={() => handleMovePost(post.id, 'down')}
+                              disabled={index === filteredPosts.length - 1}
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </Button>
+                          </div>
                         )}
                         <VideoCard 
                           post={post} 
