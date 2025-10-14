@@ -89,7 +89,6 @@ export default function Profile() {
   const [followerUsers, setFollowerUsers] = useState<any[]>([]);
   const [connectionUsers, setConnectionUsers] = useState<any[]>([]);
   const [connectionMessages, setConnectionMessages] = useState<any[]>([]);
-  const [userChannels, setUserChannels] = useState<any[]>([]);
   const [contentViewerOpen, setContentViewerOpen] = useState(false);
   const [selectedContent, setSelectedContent] = useState<{
     url: string;
@@ -157,7 +156,6 @@ export default function Profile() {
         setProfile(data);
         await loadUserPosts(userId);
         await loadFollowCounts(userId);
-        await loadUserChannels(userId);
       } else if (error && error.code !== 'PGRST116') {
         console.error('Error loading profile:', error);
       }
@@ -177,7 +175,6 @@ export default function Profile() {
         setProfile(data);
         await loadUserPosts(data.user_id);
         await loadFollowCounts(data.user_id);
-        await loadUserChannels(data.user_id);
       }
     } catch (error) {
       console.error('Error loading profile by handle:', error);
@@ -206,25 +203,6 @@ export default function Profile() {
     });
     if (data) {
       setUserPosts(data);
-    }
-  };
-  const loadUserChannels = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('channels')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-      
-      if (error) {
-        console.error('Error loading channels:', error);
-        return;
-      }
-      
-      setUserChannels(data || []);
-    } catch (error) {
-      console.error('Error loading user channels:', error);
-      setUserChannels([]);
     }
   };
   const loadFollowCounts = async (userId: string) => {
@@ -304,34 +282,6 @@ export default function Profile() {
   const handlePostCreated = () => {
     if (user) {
       loadUserPosts(user.id);
-    }
-  };
-  const handleToggleChannelOnProfile = async (channelId: string, currentValue: boolean) => {
-    try {
-      const { error } = await supabase
-        .from('channels')
-        .update({ show_on_profile: !currentValue })
-        .eq('id', channelId);
-      
-      if (error) throw error;
-      
-      toast({
-        title: currentValue ? "Channel hidden from profile" : "Channel shown on profile",
-        description: currentValue 
-          ? "This channel will no longer be displayed on your profile" 
-          : "This channel will now be displayed on your profile"
-      });
-      
-      // Reload channels
-      if (profile) {
-        await loadUserChannels(profile.user_id);
-      }
-    } catch (error: any) {
-      toast({
-        title: "Update failed",
-        description: error.message,
-        variant: "destructive"
-      });
     }
   };
   const handleDeletePost = async (postId: string) => {
@@ -888,7 +838,6 @@ export default function Profile() {
           <TabsTrigger value="connections">Connections</TabsTrigger>
           {user && profile && user.id === profile.user_id && <TabsTrigger value="messages">Messages</TabsTrigger>}
           <TabsTrigger value="channel">Content</TabsTrigger>
-          {user && profile && user.id === profile.user_id && <TabsTrigger value="my-channels">My Channels</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
@@ -1262,91 +1211,6 @@ export default function Profile() {
             </Tabs>
           </div>
         </TabsContent>
-
-        {user && profile && user.id === profile.user_id && (
-          <TabsContent value="my-channels" className="mt-6">
-            <Card className="glass-card">
-              <CardHeader>
-                <CardTitle>My Channels</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Manage which channels are displayed on your profile. Toggle the visibility to show or hide channels from your profile visitors.
-                </p>
-              </CardHeader>
-              <CardContent>
-                {userChannels.length > 0 ? (
-                  <div className="space-y-4">
-                    {userChannels.map(channel => (
-                      <Card key={channel.id} className="glass-card border-border/50">
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-start space-x-4 flex-1">
-                              {channel.avatar_url && (
-                                <Avatar className="h-16 w-16">
-                                  <AvatarImage src={channel.avatar_url} alt={channel.name} />
-                                  <AvatarFallback>{channel.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                                </Avatar>
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <Link 
-                                    to={`/channel/${channel.id}`}
-                                    className="font-semibold hover:underline text-lg"
-                                  >
-                                    {channel.name}
-                                  </Link>
-                                  {channel.show_on_profile && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      Shown on Profile
-                                    </Badge>
-                                  )}
-                                </div>
-                                {channel.description && (
-                                  <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                                    {channel.description}
-                                  </p>
-                                )}
-                                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                                  <span>Group: {channel.group_name || 'Ungrouped'}</span>
-                                  <span>•</span>
-                                  <span>Created {new Date(channel.created_at).toLocaleDateString()}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant={channel.show_on_profile ? "default" : "outline"}
-                                size="sm"
-                                onClick={() => handleToggleChannelOnProfile(channel.id, channel.show_on_profile)}
-                              >
-                                {channel.show_on_profile ? "Hide" : "Show"} on Profile
-                              </Button>
-                              <Link to={`/channel/${channel.id}`}>
-                                <Button variant="ghost" size="sm">
-                                  View Channel
-                                </Button>
-                              </Link>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12">
-                    <Video className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <p className="text-muted-foreground mb-4">You don't have any channels yet</p>
-                    <Link to="/create">
-                      <Button className="bg-gradient-orb">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Create Your First Channel
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
       </Tabs>
 
       {/* Dialogs */}
