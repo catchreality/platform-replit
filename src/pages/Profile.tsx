@@ -96,6 +96,9 @@ export default function Profile() {
     title: string;
     is360: boolean;
   } | null>(null);
+  const [userChannels, setUserChannels] = useState<any[]>([]);
+  const [availableChannels, setAvailableChannels] = useState<any[]>([]);
+  const [isAddChannelDialogOpen, setIsAddChannelDialogOpen] = useState(false);
   const {
     toast
   } = useToast();
@@ -156,6 +159,8 @@ export default function Profile() {
         setProfile(data);
         await loadUserPosts(userId);
         await loadFollowCounts(userId);
+        await loadUserChannels(userId);
+        await loadAvailableChannels(userId);
       } else if (error && error.code !== 'PGRST116') {
         console.error('Error loading profile:', error);
       }
@@ -175,6 +180,8 @@ export default function Profile() {
         setProfile(data);
         await loadUserPosts(data.user_id);
         await loadFollowCounts(data.user_id);
+        await loadUserChannels(data.user_id);
+        await loadAvailableChannels(data.user_id);
       }
     } catch (error) {
       console.error('Error loading profile by handle:', error);
@@ -203,6 +210,117 @@ export default function Profile() {
     });
     if (data) {
       setUserPosts(data);
+    }
+  };
+
+  const loadUserChannels = async (userId: string) => {
+    try {
+      // Get channels owned by user
+      const { data: ownedChannels } = await supabase
+        .from('channels')
+        .select('*, is_owner:user_id')
+        .eq('user_id', userId);
+
+      // Get channels where user is a collaborator
+      const { data: collaboratorChannels } = await supabase
+        .from('channel_collaborators')
+        .select('channel_id, channels(*)')
+        .eq('user_id', userId);
+
+      const collaboratedChannels = collaboratorChannels?.map(c => ({
+        ...c.channels,
+        is_owner: false
+      })) || [];
+
+      const allUserChannels = [
+        ...(ownedChannels?.map(c => ({ ...c, is_owner: true })) || []),
+        ...collaboratedChannels
+      ];
+
+      setUserChannels(allUserChannels);
+    } catch (error) {
+      console.error('Error loading user channels:', error);
+    }
+  };
+
+  const loadAvailableChannels = async (userId: string) => {
+    try {
+      // Get all channels that user doesn't own or collaborate on
+      const { data: allChannels } = await supabase
+        .from('channels')
+        .select('*')
+        .neq('user_id', userId);
+
+      // Get channels where user is already a collaborator
+      const { data: userCollabs } = await supabase
+        .from('channel_collaborators')
+        .select('channel_id')
+        .eq('user_id', userId);
+
+      const collabChannelIds = userCollabs?.map(c => c.channel_id) || [];
+      
+      const available = allChannels?.filter(c => !collabChannelIds.includes(c.id)) || [];
+      setAvailableChannels(available);
+    } catch (error) {
+      console.error('Error loading available channels:', error);
+    }
+  };
+
+  const handleAddCollaborator = async (channelId: string) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('channel_collaborators')
+        .insert({
+          channel_id: channelId,
+          user_id: user.id
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Added to channel",
+        description: "You can now edit this channel"
+      });
+
+      await loadUserChannels(user.id);
+      await loadAvailableChannels(user.id);
+      setIsAddChannelDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Failed to add",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleRemoveCollaborator = async (channelId: string) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('channel_collaborators')
+        .delete()
+        .eq('channel_id', channelId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Removed from channel",
+        description: "You no longer have edit access"
+      });
+
+      await loadUserChannels(user.id);
+      await loadAvailableChannels(user.id);
+    } catch (error: any) {
+      toast({
+        title: "Failed to remove",
+        description: error.message,
+        variant: "destructive"
+      });
     }
   };
   const loadFollowCounts = async (userId: string) => {
@@ -837,6 +955,7 @@ export default function Profile() {
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
           {user && profile && user.id === profile.user_id && <TabsTrigger value="messages">Messages</TabsTrigger>}
+          {user && profile && user.id === profile.user_id && <TabsTrigger value="my-channels">My Channels</TabsTrigger>}
           <TabsTrigger value="channel">Content</TabsTrigger>
         </TabsList>
 
@@ -1093,6 +1212,118 @@ export default function Profile() {
         {user && profile && user.id === profile.user_id && <TabsContent value="messages" className="mt-6">
             <Messages user={user} />
           </TabsContent>}
+
+        {user && profile && user.id === profile.user_id && <TabsContent value="my-channels" className="space-y-6 mt-6">
+          <Card className="glass-card">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <h3 className="text-xl font-semibold">My Channels</h3>
+              <Dialog open={isAddChannelDialogOpen} onOpenChange={setIsAddChannelDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-orb">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Channel Access
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="glass-card">
+                  <DialogHeader>
+                    <DialogTitle>Add Channel Collaborator Access</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                    {availableChannels.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-8">
+                        No available channels to add
+                      </p>
+                    ) : (
+                      availableChannels.map(channel => (
+                        <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            {channel.avatar_url && (
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage src={channel.avatar_url} alt={channel.name} />
+                                <AvatarFallback>{channel.name[0]}</AvatarFallback>
+                              </Avatar>
+                            )}
+                            <div>
+                              <p className="font-medium">{channel.name}</p>
+                              <p className="text-sm text-muted-foreground">{channel.group_name}</p>
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            onClick={() => handleAddCollaborator(channel.id)}
+                            className="bg-gradient-orb"
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </CardHeader>
+            <CardContent>
+              {userChannels.length === 0 ? (
+                <div className="text-center py-12">
+                  <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">You don't have any channels yet</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {userChannels.map(channel => (
+                    <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        {channel.avatar_url && (
+                          <Avatar className="h-12 w-12">
+                            <AvatarImage src={channel.avatar_url} alt={channel.name} />
+                            <AvatarFallback>{channel.name[0]}</AvatarFallback>
+                          </Avatar>
+                        )}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Link to={`/channel/${channel.id}`} className="font-medium hover:text-primary">
+                              {channel.name}
+                            </Link>
+                            {channel.is_owner && (
+                              <Badge variant="secondary">Owner</Badge>
+                            )}
+                            {!channel.is_owner && (
+                              <Badge variant="outline">Collaborator</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground">{channel.group_name}</p>
+                          {channel.description && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
+                              {channel.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/channel/${channel.id}`)}
+                        >
+                          View
+                        </Button>
+                        {!channel.is_owner && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleRemoveCollaborator(channel.id)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>}
 
         <TabsContent value="channel" className="space-y-6">
           <div className="text-center">
