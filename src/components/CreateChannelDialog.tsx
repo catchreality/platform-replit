@@ -231,7 +231,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
                   aria-expanded={groupPopoverOpen}
                   className="w-full justify-between"
                 >
-                  {customGroupName || groupName || "Select or create a group..."}
+                  {customGroupName || groupName || (!groupName && !customGroupName ? "No Group" : "Select or create a group...")}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -246,6 +246,23 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
                     Press Enter to create "{customGroupName}"
                   </CommandEmpty>
                   <CommandGroup>
+                    <CommandItem
+                      key="no-group"
+                      value="no-group"
+                      onSelect={() => {
+                        setGroupName("");
+                        setCustomGroupName("");
+                        setGroupPopoverOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          !groupName && !customGroupName ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      No Group
+                    </CommandItem>
                     {existingGroups.map((group) => (
                       <CommandItem
                         key={group}

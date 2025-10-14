@@ -119,7 +119,7 @@ export default function EditChannelDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !groupName.trim()) {
+    if (!name.trim()) {
       toast({
         title: "Missing fields",
         description: "Please fill in all required fields",
@@ -279,7 +279,7 @@ export default function EditChannelDialog({
           </div>
 
           <div>
-            <Label>Group *</Label>
+            <Label>Group</Label>
             <Popover open={openGroupCombo} onOpenChange={setOpenGroupCombo}>
               <PopoverTrigger asChild>
                 <Button
@@ -288,7 +288,7 @@ export default function EditChannelDialog({
                   aria-expanded={openGroupCombo}
                   className="w-full justify-between"
                 >
-                  {groupName || "Select or create group..."}
+                  {groupName || "No Group"}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -314,6 +314,23 @@ export default function EditChannelDialog({
                     </div>
                   </CommandEmpty>
                   <CommandGroup>
+                    <CommandItem
+                      key="no-group"
+                      value="no-group"
+                      onSelect={() => {
+                        setGroupName("");
+                        setSearchValue('');
+                        setOpenGroupCombo(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          !groupName ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      No Group
+                    </CommandItem>
                     {existingGroups
                       .filter(group => 
                         group.toLowerCase().includes(searchValue.toLowerCase())
