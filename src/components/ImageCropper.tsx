@@ -16,7 +16,7 @@ export default function ImageCropper({
   open,
   onOpenChange,
   imageUrl,
-  aspectRatio = 3, // Default banner ratio
+  aspectRatio = 3,
   onCropComplete
 }: ImageCropperProps) {
   const [scale, setScale] = useState(1);
@@ -76,8 +76,8 @@ export default function ImageCropper({
     
     if (!ctx) return;
 
-    // Set canvas to banner dimensions (1280x427 for 3:1 ratio)
-    const outputWidth = 1280;
+    // Set canvas dimensions based on aspect ratio
+    const outputWidth = aspectRatio === 1 ? 512 : 1280;
     const outputHeight = Math.round(outputWidth / aspectRatio);
     
     canvas.width = outputWidth;
@@ -122,7 +122,7 @@ export default function ImageCropper({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Crop Banner Image</DialogTitle>
+          <DialogTitle>Crop {aspectRatio === 1 ? 'Avatar' : 'Banner'} Image</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4">

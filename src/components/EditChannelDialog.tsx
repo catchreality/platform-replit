@@ -78,9 +78,11 @@ export default function EditChannelDialog({
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [isBannerCropperOpen, setIsBannerCropperOpen] = useState(false);
+  const [isAvatarCropperOpen, setIsAvatarCropperOpen] = useState(false);
   const [imageToEdit, setImageToEdit] = useState<string>("");
   const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -204,6 +206,29 @@ export default function EditChannelDialog({
     }
   };
 
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPendingAvatarFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImageToEdit(reader.result as string);
+        setIsAvatarCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAvatarCropComplete = (croppedBlob: Blob) => {
+    const file = new File([croppedBlob], pendingAvatarFile?.name || 'avatar.jpg', {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+    setAvatarFile(file);
+    setPendingAvatarFile(null);
+    setImageToEdit('');
+  };
+
   const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -211,7 +236,7 @@ export default function EditChannelDialog({
       const reader = new FileReader();
       reader.onloadend = () => {
         setImageToEdit(reader.result as string);
-        setIsCropperOpen(true);
+        setIsBannerCropperOpen(true);
       };
       reader.readAsDataURL(file);
     }
@@ -729,13 +754,22 @@ export default function EditChannelDialog({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Image Cropper Dialog */}
+      {/* Banner Cropper Dialog */}
       <ImageCropper
-        open={isCropperOpen}
-        onOpenChange={setIsCropperOpen}
+        open={isBannerCropperOpen}
+        onOpenChange={setIsBannerCropperOpen}
         imageUrl={imageToEdit}
         aspectRatio={3}
         onCropComplete={handleBannerCropComplete}
+      />
+
+      {/* Avatar Cropper Dialog */}
+      <ImageCropper
+        open={isAvatarCropperOpen}
+        onOpenChange={setIsAvatarCropperOpen}
+        imageUrl={imageToEdit}
+        aspectRatio={1}
+        onCropComplete={handleAvatarCropComplete}
       />
     </Dialog>
   );

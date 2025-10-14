@@ -29,6 +29,14 @@ export default function BannerUploadSection({
   const { generateBanner, generating } = useImageGeneration();
   const { toast } = useToast();
 
+  const handleEditExisting = () => {
+    if (currentBannerUrl) {
+      setImageToEdit(currentBannerUrl);
+      setPendingFile(null);
+      setIsCropperOpen(true);
+    }
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -117,6 +125,17 @@ export default function BannerUploadSection({
               <Sparkles className="h-4 w-4 mr-2" />
               AI Generate
             </Button>
+            {currentBannerUrl && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleEditExisting}
+                className="bg-background/90 hover:bg-background"
+              >
+                <Camera className="h-4 w-4 mr-2" />
+                Edit
+              </Button>
+            )}
           </div>
         </div>
         

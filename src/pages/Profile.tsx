@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import { Heart, MessageCircle, Share, MoreHorizontal, Edit, UserPlus, Camera, MapPin, Link as LinkIcon, Calendar, Play, Music, Video, Zap, Plus, Settings, Trash, X, Globe, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import BannerUploadSection from '@/components/BannerUploadSection';
+import AvatarUploadSection from '@/components/AvatarUploadSection';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -526,6 +527,50 @@ export default function Profile() {
       });
     }
   };
+  const uploadGeneratedAvatar = async (blob: Blob) => {
+    if (!profile) return;
+    try {
+      const fileName = `${profile.user_id}/avatar-ai-${Date.now()}.png`;
+      const {
+        data,
+        error
+      } = await supabase.storage.from('avatars').upload(fileName, blob, {
+        upsert: true
+      });
+      if (error) throw error;
+      const {
+        data: urlData
+      } = supabase.storage.from('avatars').getPublicUrl(fileName);
+
+      // Update profile with new avatar URL
+      const {
+        error: updateError
+      } = await supabase.from('profiles').update({
+        avatar_url: urlData.publicUrl
+      }).eq('id', profile.id);
+      if (updateError) {
+        console.error('Avatar update error:', updateError);
+        throw updateError;
+      }
+
+      // Update local state immediately
+      setProfile(prev => prev ? {
+        ...prev,
+        avatar_url: urlData.publicUrl
+      } : prev);
+      toast({
+        title: "AI Avatar generated!",
+        description: "Your new AI-generated avatar has been uploaded."
+      });
+      await loadProfile(profile.user_id);
+    } catch (error: any) {
+      toast({
+        title: "Avatar upload failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
   if (loading) {
     return <div className="max-w-4xl mx-auto">
         <Card className="glass-card glow-hover mb-6">
@@ -591,28 +636,21 @@ export default function Profile() {
           {/* Avatar & Basic Info */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-16 relative z-10">
             <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-4">
-              <div className="relative group">
+              {user && profile && user.id === profile.user_id ? (
+                <AvatarUploadSection
+                  currentAvatarUrl={profile.avatar_url || undefined}
+                  onAvatarUpload={uploadProfilePicture}
+                  onAvatarGenerated={uploadGeneratedAvatar}
+                  size="lg"
+                />
+              ) : (
                 <Avatar className="h-32 w-32 border-4 border-background ring-2 ring-primary/20">
                   <AvatarImage src={profile.avatar_url || undefined} alt={profile.display_name || profile.handle} />
                   <AvatarFallback className="text-xl">
                     {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
                   </AvatarFallback>
                 </Avatar>
-                {user && profile && user.id === profile.user_id && <>
-                    <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Camera className="h-8 w-8 text-white" />
-                    </div>
-                    <Button size="icon" className="absolute bottom-0 right-0 h-10 w-10 bg-primary hover:bg-primary/90 rounded-full shadow-lg" onClick={() => document.getElementById('avatar-upload')?.click()}>
-                      <Camera className="h-5 w-5" />
-                    </Button>
-                    <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={e => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    uploadProfilePicture(file);
-                  }
-                }} />
-                  </>}
-              </div>
+              )}
               
               <div className="mt-8 sm:mt-0 sm:mb-4">
                 <div className="flex items-center space-x-2">

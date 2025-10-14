@@ -30,9 +30,11 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const [avatarPreview, setAvatarPreview] = useState<string>("");
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string>("");
-  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [isBannerCropperOpen, setIsBannerCropperOpen] = useState(false);
+  const [isAvatarCropperOpen, setIsAvatarCropperOpen] = useState(false);
   const [imageToEdit, setImageToEdit] = useState<string>("");
   const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -59,13 +61,29 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setAvatarFile(file);
+      setPendingAvatarFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setAvatarPreview(reader.result as string);
+        setImageToEdit(reader.result as string);
+        setIsAvatarCropperOpen(true);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleAvatarCropComplete = (croppedBlob: Blob) => {
+    const file = new File([croppedBlob], pendingAvatarFile?.name || 'avatar.jpg', {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    setPendingAvatarFile(null);
+    setImageToEdit('');
   };
 
   const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,7 +93,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
       const reader = new FileReader();
       reader.onloadend = () => {
         setImageToEdit(reader.result as string);
-        setIsCropperOpen(true);
+        setIsBannerCropperOpen(true);
       };
       reader.readAsDataURL(file);
     }
@@ -332,13 +350,22 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
         </form>
       </DialogContent>
 
-      {/* Image Cropper Dialog */}
+      {/* Banner Cropper Dialog */}
       <ImageCropper
-        open={isCropperOpen}
-        onOpenChange={setIsCropperOpen}
+        open={isBannerCropperOpen}
+        onOpenChange={setIsBannerCropperOpen}
         imageUrl={imageToEdit}
         aspectRatio={3}
         onCropComplete={handleBannerCropComplete}
+      />
+
+      {/* Avatar Cropper Dialog */}
+      <ImageCropper
+        open={isAvatarCropperOpen}
+        onOpenChange={setIsAvatarCropperOpen}
+        imageUrl={imageToEdit}
+        aspectRatio={1}
+        onCropComplete={handleAvatarCropComplete}
       />
     </Dialog>
   );

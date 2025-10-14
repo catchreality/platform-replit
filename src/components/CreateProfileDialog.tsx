@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Camera, Upload } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import BannerUploadSection from '@/components/BannerUploadSection';
+import AvatarUploadSection from '@/components/AvatarUploadSection';
+import ImageCropper from '@/components/ImageCropper';
 
 interface CreateProfileDialogProps {
   open: boolean;
@@ -17,10 +19,8 @@ interface CreateProfileDialogProps {
 
 export default function CreateProfileDialog({ open, onOpenChange, onProfileCreated }: CreateProfileDialogProps) {
   const [loading, setLoading] = useState(false);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [bannerFile, setBannerFile] = useState<File | null>(null);
-  const [previewAvatar, setPreviewAvatar] = useState<string | null>(null);
-  const [previewBanner, setPreviewBanner] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [bannerUrl, setBannerUrl] = useState<string | null>(null);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -31,24 +31,40 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
     location: ''
   });
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setAvatarFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => setPreviewAvatar(e.target?.result as string);
-      reader.readAsDataURL(file);
-    }
+  const handleAvatarUpload = async (file: File) => {
+    if (!file) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const url = await uploadFile(file, 'avatars', `${user.id}/avatar-${Date.now()}.jpg`);
+    setAvatarUrl(url);
   };
 
-  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setBannerFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => setPreviewBanner(e.target?.result as string);
-      reader.readAsDataURL(file);
-    }
+  const handleAvatarGenerated = async (blob: Blob) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const file = new File([blob], `avatar-ai-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    const url = await uploadFile(file, 'avatars', `${user.id}/avatar-ai-${Date.now()}.jpg`);
+    setAvatarUrl(url);
+  };
+
+  const handleBannerUpload = async (file: File) => {
+    if (!file) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const url = await uploadFile(file, 'banners', `${user.id}/banner-${Date.now()}.jpg`);
+    setBannerUrl(url);
+  };
+
+  const handleBannerGenerated = async (blob: Blob) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const file = new File([blob], `banner-ai-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    const url = await uploadFile(file, 'banners', `${user.id}/banner-ai-${Date.now()}.jpg`);
+    setBannerUrl(url);
   };
 
   const uploadFile = async (file: File, bucket: string, path: string) => {
@@ -78,21 +94,6 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
       }
       
       const userId = user.id;
-
-      let avatarUrl = null;
-      let bannerUrl = null;
-
-      // Upload avatar if selected
-      if (avatarFile) {
-        const avatarPath = `${userId}/avatar-${Date.now()}.${avatarFile.name.split('.').pop()}`;
-        avatarUrl = await uploadFile(avatarFile, 'avatars', avatarPath);
-      }
-
-      // Upload banner if selected
-      if (bannerFile) {
-        const bannerPath = `${userId}/banner-${Date.now()}.${bannerFile.name.split('.').pop()}`;
-        bannerUrl = await uploadFile(bannerFile, 'banners', bannerPath);
-      }
 
       // Create profile data
       const profileData = {
@@ -142,52 +143,21 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
         
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Banner Upload */}
-          <div className="relative h-32 rounded-xl overflow-hidden bg-gradient-orb">
-            {previewBanner ? (
-              <img src={previewBanner} alt="Banner preview" className="w-full h-full object-cover" />
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <Camera className="h-8 w-8 mx-auto mb-2 text-white/80" />
-                  <p className="text-white/80 text-sm">Add banner image</p>
-                </div>
-              </div>
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleBannerUpload}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            />
-          </div>
+          <BannerUploadSection
+            currentBannerUrl={bannerUrl || undefined}
+            onBannerUpload={handleBannerUpload}
+            onBannerGenerated={handleBannerGenerated}
+            className="h-32"
+          />
 
           {/* Avatar Upload */}
           <div className="flex items-center space-x-4 -mt-16 relative z-10">
-            <div className="relative">
-              <Avatar className="h-24 w-24 border-4 border-background">
-                <AvatarImage src={previewAvatar || undefined} />
-                <AvatarFallback className="text-lg bg-primary text-primary-foreground">
-                  <Camera className="h-8 w-8" />
-                </AvatarFallback>
-              </Avatar>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarUpload}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-              <Button
-                type="button"
-                size="icon"
-                className="absolute bottom-0 right-0 h-8 w-8 bg-primary hover:bg-primary/90"
-                onClick={() => {
-                  const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
-                  fileInput?.click();
-                }}
-              >
-                <Upload className="h-4 w-4" />
-              </Button>
-            </div>
+            <AvatarUploadSection
+              currentAvatarUrl={avatarUrl || undefined}
+              onAvatarUpload={handleAvatarUpload}
+              onAvatarGenerated={handleAvatarGenerated}
+              size="md"
+            />
           </div>
 
           {/* Form Fields */}
