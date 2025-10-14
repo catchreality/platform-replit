@@ -955,8 +955,8 @@ export default function Profile() {
           <TabsTrigger value="following">Following</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
           {user && profile && user.id === profile.user_id && <TabsTrigger value="messages">Messages</TabsTrigger>}
-          {user && profile && user.id === profile.user_id && <TabsTrigger value="my-channels">My Channels</TabsTrigger>}
           <TabsTrigger value="channel">Content</TabsTrigger>
+          {user && profile && user.id === profile.user_id && <TabsTrigger value="my-channels">My Channels</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="posts" className="space-y-4 mt-6">
@@ -1213,118 +1213,6 @@ export default function Profile() {
             <Messages user={user} />
           </TabsContent>}
 
-        {user && profile && user.id === profile.user_id && <TabsContent value="my-channels" className="space-y-6 mt-6">
-          <Card className="glass-card">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <h3 className="text-xl font-semibold">My Channels</h3>
-              <Dialog open={isAddChannelDialogOpen} onOpenChange={setIsAddChannelDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-gradient-orb">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Channel Access
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="glass-card">
-                  <DialogHeader>
-                    <DialogTitle>Add Channel Collaborator Access</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 max-h-[400px] overflow-y-auto">
-                    {availableChannels.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-8">
-                        No available channels to add
-                      </p>
-                    ) : (
-                      availableChannels.map(channel => (
-                        <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
-                          <div className="flex items-center space-x-3">
-                            {channel.avatar_url && (
-                              <Avatar className="h-10 w-10">
-                                <AvatarImage src={channel.avatar_url} alt={channel.name} />
-                                <AvatarFallback>{channel.name[0]}</AvatarFallback>
-                              </Avatar>
-                            )}
-                            <div>
-                              <p className="font-medium">{channel.name}</p>
-                              <p className="text-sm text-muted-foreground">{channel.group_name}</p>
-                            </div>
-                          </div>
-                          <Button
-                            size="sm"
-                            onClick={() => handleAddCollaborator(channel.id)}
-                            className="bg-gradient-orb"
-                          >
-                            Add
-                          </Button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </CardHeader>
-            <CardContent>
-              {userChannels.length === 0 ? (
-                <div className="text-center py-12">
-                  <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">You don't have any channels yet</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {userChannels.map(channel => (
-                    <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        {channel.avatar_url && (
-                          <Avatar className="h-12 w-12">
-                            <AvatarImage src={channel.avatar_url} alt={channel.name} />
-                            <AvatarFallback>{channel.name[0]}</AvatarFallback>
-                          </Avatar>
-                        )}
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <Link to={`/channel/${channel.id}`} className="font-medium hover:text-primary">
-                              {channel.name}
-                            </Link>
-                            {channel.is_owner && (
-                              <Badge variant="secondary">Owner</Badge>
-                            )}
-                            {!channel.is_owner && (
-                              <Badge variant="outline">Collaborator</Badge>
-                            )}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{channel.group_name}</p>
-                          {channel.description && (
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
-                              {channel.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/channel/${channel.id}`)}
-                        >
-                          View
-                        </Button>
-                        {!channel.is_owner && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleRemoveCollaborator(channel.id)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>}
-
         <TabsContent value="channel" className="space-y-6">
           <div className="text-center">
             <div className="flex items-center justify-center space-x-4 mb-6">
@@ -1442,6 +1330,118 @@ export default function Profile() {
             </Tabs>
           </div>
         </TabsContent>
+
+        {user && profile && user.id === profile.user_id && <TabsContent value="my-channels" className="space-y-6 mt-6">
+          <Card className="glass-card">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <h3 className="text-xl font-semibold">My Channels</h3>
+              <Dialog open={isAddChannelDialogOpen} onOpenChange={setIsAddChannelDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-orb">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Channel Access
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="glass-card">
+                  <DialogHeader>
+                    <DialogTitle>Add Channel Collaborator Access</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                    {availableChannels.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-8">
+                        No available channels to add
+                      </p>
+                    ) : (
+                      availableChannels.map(channel => (
+                        <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            {channel.avatar_url && (
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage src={channel.avatar_url} alt={channel.name} />
+                                <AvatarFallback>{channel.name[0]}</AvatarFallback>
+                              </Avatar>
+                            )}
+                            <div>
+                              <p className="font-medium">{channel.name}</p>
+                              <p className="text-sm text-muted-foreground">{channel.group_name}</p>
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            onClick={() => handleAddCollaborator(channel.id)}
+                            className="bg-gradient-orb"
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </CardHeader>
+            <CardContent>
+              {userChannels.length === 0 ? (
+                <div className="text-center py-12">
+                  <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">You don't have any channels yet</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {userChannels.map(channel => (
+                    <div key={channel.id} className="flex items-center justify-between p-4 glass-card rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        {channel.avatar_url && (
+                          <Avatar className="h-12 w-12">
+                            <AvatarImage src={channel.avatar_url} alt={channel.name} />
+                            <AvatarFallback>{channel.name[0]}</AvatarFallback>
+                          </Avatar>
+                        )}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Link to={`/channel/${channel.id}`} className="font-medium hover:text-primary">
+                              {channel.name}
+                            </Link>
+                            {channel.is_owner && (
+                              <Badge variant="secondary">Owner</Badge>
+                            )}
+                            {!channel.is_owner && (
+                              <Badge variant="outline">Collaborator</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground">{channel.group_name}</p>
+                          {channel.description && (
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
+                              {channel.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/channel/${channel.id}`)}
+                        >
+                          View
+                        </Button>
+                        {!channel.is_owner && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleRemoveCollaborator(channel.id)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>}
       </Tabs>
 
       {/* Dialogs */}
