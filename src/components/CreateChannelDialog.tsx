@@ -100,9 +100,9 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const finalGroupName = customGroupName || groupName;
+    const finalGroupName = customGroupName || groupName || "";
     
-    if (!name || !finalGroupName) {
+    if (!name) {
       toast.error("Please fill in the required fields");
       return;
     }
@@ -222,7 +222,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="group">Channel Group *</Label>
+            <Label htmlFor="group">Channel Group</Label>
             <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -282,7 +282,7 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
             />
           </div>
 
-          <Button type="submit" disabled={loading || !name || (!groupName && !customGroupName)} className="w-full">
+          <Button type="submit" disabled={loading || !name} className="w-full">
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
