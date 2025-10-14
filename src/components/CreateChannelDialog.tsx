@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ImageCropper from "@/components/ImageCropper";
 
 interface CreateChannelDialogProps {
   open: boolean;
@@ -29,6 +30,9 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const [avatarPreview, setAvatarPreview] = useState<string>("");
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string>("");
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [imageToEdit, setImageToEdit] = useState<string>("");
+  const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -67,13 +71,29 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
   const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setBannerFile(file);
+      setPendingBannerFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setBannerPreview(reader.result as string);
+        setImageToEdit(reader.result as string);
+        setIsCropperOpen(true);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleBannerCropComplete = (croppedBlob: Blob) => {
+    const file = new File([croppedBlob], pendingBannerFile?.name || 'banner.jpg', {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+    setBannerFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setBannerPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    setPendingBannerFile(null);
+    setImageToEdit('');
   };
 
   const uploadFile = async (file: File, bucket: string, userId: string): Promise<string | null> => {
@@ -311,6 +331,15 @@ export function CreateChannelDialog({ open, onOpenChange, onChannelCreated }: Cr
           </Button>
         </form>
       </DialogContent>
+
+      {/* Image Cropper Dialog */}
+      <ImageCropper
+        open={isCropperOpen}
+        onOpenChange={setIsCropperOpen}
+        imageUrl={imageToEdit}
+        aspectRatio={3}
+        onCropComplete={handleBannerCropComplete}
+      />
     </Dialog>
   );
 }

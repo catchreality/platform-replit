@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useToast } from '@/hooks/use-toast';
+import ImageCropper from '@/components/ImageCropper';
 
 interface BannerUploadSectionProps {
   currentBannerUrl?: string;
@@ -22,13 +23,22 @@ export default function BannerUploadSection({
 }: BannerUploadSectionProps) {
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [imageToEdit, setImageToEdit] = useState<string>('');
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const { generateBanner, generating } = useImageGeneration();
   const { toast } = useToast();
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      onBannerUpload(file);
+      setPendingFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImageToEdit(reader.result as string);
+        setIsCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -44,12 +54,32 @@ export default function BannerUploadSection({
 
     try {
       const blob = await generateBanner(aiPrompt);
-      await onBannerGenerated(blob);
+      const url = URL.createObjectURL(blob);
+      setImageToEdit(url);
+      setPendingFile(null);
       setIsAiDialogOpen(false);
       setAiPrompt('');
+      setIsCropperOpen(true);
     } catch (error) {
       console.error('Error generating banner:', error);
     }
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    if (pendingFile) {
+      // Convert blob to file with original file name
+      const file = new File([croppedBlob], pendingFile.name, {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+      });
+      await onBannerUpload(file);
+    } else {
+      // AI generated image
+      await onBannerGenerated(croppedBlob);
+    }
+    
+    setPendingFile(null);
+    setImageToEdit('');
   };
 
   return (
@@ -151,6 +181,15 @@ export default function BannerUploadSection({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Image Cropper Dialog */}
+      <ImageCropper
+        open={isCropperOpen}
+        onOpenChange={setIsCropperOpen}
+        imageUrl={imageToEdit}
+        aspectRatio={3}
+        onCropComplete={handleCropComplete}
+      />
     </>
   );
 }

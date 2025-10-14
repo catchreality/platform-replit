@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import ImageCropper from '@/components/ImageCropper';
 
 interface Profile {
   user_id: string;
@@ -77,6 +78,9 @@ export default function EditChannelDialog({
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [imageToEdit, setImageToEdit] = useState<string>("");
+  const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -198,6 +202,29 @@ export default function EditChannelDialog({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPendingBannerFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImageToEdit(reader.result as string);
+        setIsCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleBannerCropComplete = (croppedBlob: Blob) => {
+    const file = new File([croppedBlob], pendingBannerFile?.name || 'banner.jpg', {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+    setBannerFile(file);
+    setPendingBannerFile(null);
+    setImageToEdit('');
   };
 
   const handleDelete = async () => {
@@ -389,7 +416,7 @@ export default function EditChannelDialog({
                 id="banner"
                 type="file"
                 accept="image/*"
-                onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                onChange={handleBannerUpload}
                 className="hidden"
               />
               <Button
@@ -701,6 +728,15 @@ export default function EditChannelDialog({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Image Cropper Dialog */}
+      <ImageCropper
+        open={isCropperOpen}
+        onOpenChange={setIsCropperOpen}
+        imageUrl={imageToEdit}
+        aspectRatio={3}
+        onCropComplete={handleBannerCropComplete}
+      />
     </Dialog>
   );
 }
