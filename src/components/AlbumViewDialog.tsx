@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useFileUpload } from "@/hooks/useFileUpload";
+import { Plus, Trash2, ChevronLeft, ChevronRight, X, ImageIcon } from "lucide-react";
+import PhotoUploadDialog from "./PhotoUploadDialog";
+import AlbumThumbnailDialog from "./AlbumThumbnailDialog";
 
 interface Photo {
   id: string;
@@ -40,7 +40,8 @@ export default function AlbumViewDialog({
   const [loading, setLoading] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const [caption, setCaption] = useState("");
-  const { uploadFile, uploading } = useFileUpload();
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [thumbnailDialogOpen, setThumbnailDialogOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -65,41 +66,6 @@ export default function AlbumViewDialog({
     setLoading(false);
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      
-      try {
-        const result = await uploadFile(file, {
-          bucket: "posts-media",
-          folder: "albums",
-          allowedTypes: ["image"],
-          maxSize: 10,
-        });
-
-        const maxOrder = photos.length > 0 ? Math.max(...photos.map(p => p.display_order)) : -1;
-
-        const { error } = await supabase.from("photos").insert({
-          album_id: album.id,
-          photo_url: result.url,
-          display_order: maxOrder + 1,
-        });
-
-        if (error) throw error;
-      } catch (error: any) {
-        console.error("Error uploading photo:", error);
-        toast.error(`Failed to upload ${file.name}`);
-      }
-    }
-
-    toast.success("Photos uploaded successfully");
-    loadPhotos();
-    onPhotosUpdated();
-    e.target.value = "";
-  };
 
   const handleDeletePhoto = async (photoId: string) => {
     const { error } = await supabase.from("photos").delete().eq("id", photoId);
@@ -168,24 +134,15 @@ export default function AlbumViewDialog({
           </DialogHeader>
 
           {canEdit && (
-            <div className="mb-4">
-              <Label htmlFor="photo-upload" className="cursor-pointer">
-                <Button asChild>
-                  <span>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Photos
-                  </span>
-                </Button>
-              </Label>
-              <Input
-                id="photo-upload"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleFileSelect}
-                className="hidden"
-                disabled={uploading}
-              />
+            <div className="mb-4 flex gap-2">
+              <Button onClick={() => setUploadDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Photos
+              </Button>
+              <Button variant="outline" onClick={() => setThumbnailDialogOpen(true)}>
+                <ImageIcon className="h-4 w-4 mr-2" />
+                Set Thumbnail
+              </Button>
             </div>
           )}
 
@@ -288,6 +245,24 @@ export default function AlbumViewDialog({
           </div>
         </div>
       )}
+
+      <PhotoUploadDialog
+        open={uploadDialogOpen}
+        onOpenChange={setUploadDialogOpen}
+        albumId={album.id}
+        onPhotoUploaded={() => {
+          loadPhotos();
+          onPhotosUpdated();
+        }}
+      />
+
+      <AlbumThumbnailDialog
+        open={thumbnailDialogOpen}
+        onOpenChange={setThumbnailDialogOpen}
+        albumId={album.id}
+        albumTitle={album.title}
+        onThumbnailUpdated={onPhotosUpdated}
+      />
     </>
   );
 }

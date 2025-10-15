@@ -17,6 +17,7 @@ export type Database = {
       albums: {
         Row: {
           channel_id: string | null
+          cover_photo_id: string | null
           cover_photo_url: string | null
           created_at: string
           description: string | null
@@ -27,6 +28,7 @@ export type Database = {
         }
         Insert: {
           channel_id?: string | null
+          cover_photo_id?: string | null
           cover_photo_url?: string | null
           created_at?: string
           description?: string | null
@@ -37,6 +39,7 @@ export type Database = {
         }
         Update: {
           channel_id?: string | null
+          cover_photo_id?: string | null
           cover_photo_url?: string | null
           created_at?: string
           description?: string | null
@@ -51,6 +54,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "albums_cover_photo_id_fkey"
+            columns: ["cover_photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
             referencedColumns: ["id"]
           },
         ]
@@ -625,6 +635,8 @@ export type Database = {
           display_order: number | null
           id: string
           photo_url: string
+          tagged_channel_ids: string[] | null
+          tagged_user_ids: string[] | null
           updated_at: string
         }
         Insert: {
@@ -634,6 +646,8 @@ export type Database = {
           display_order?: number | null
           id?: string
           photo_url: string
+          tagged_channel_ids?: string[] | null
+          tagged_user_ids?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -643,6 +657,8 @@ export type Database = {
           display_order?: number | null
           id?: string
           photo_url?: string
+          tagged_channel_ids?: string[] | null
+          tagged_user_ids?: string[] | null
           updated_at?: string
         }
         Relationships: [
