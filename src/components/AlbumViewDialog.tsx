@@ -4,15 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, ChevronLeft, ChevronRight, X, ImageIcon } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight, X, ImageIcon, Edit } from "lucide-react";
 import PhotoUploadDialog from "./PhotoUploadDialog";
 import AlbumThumbnailDialog from "./AlbumThumbnailDialog";
+import EditPhotoDialog from "./EditPhotoDialog";
 
 interface Photo {
   id: string;
   photo_url: string;
   caption: string | null;
   display_order: number;
+  tagged_user_ids: string[] | null;
+  tagged_channel_ids: string[] | null;
 }
 
 interface Album {
@@ -42,6 +45,8 @@ export default function AlbumViewDialog({
   const [caption, setCaption] = useState("");
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [thumbnailDialogOpen, setThumbnailDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [photoToEdit, setPhotoToEdit] = useState<Photo | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -225,17 +230,23 @@ export default function AlbumViewDialog({
             />
             {canEdit && (
               <div className="mt-4 flex gap-2">
-                <Input
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Add a caption..."
-                  className="bg-white/10 text-white border-white/20"
-                />
                 <Button
-                  onClick={() => handleUpdateCaption(photos[selectedPhotoIndex].id)}
+                  onClick={() => {
+                    setPhotoToEdit(photos[selectedPhotoIndex]);
+                    setEditDialogOpen(true);
+                  }}
                   variant="secondary"
+                  className="gap-2"
                 >
-                  Save Caption
+                  <Edit className="h-4 w-4" />
+                  Edit Photo
+                </Button>
+                <Button
+                  onClick={() => handleDeletePhoto(photos[selectedPhotoIndex].id)}
+                  variant="destructive"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
                 </Button>
               </div>
             )}
@@ -263,6 +274,19 @@ export default function AlbumViewDialog({
         albumTitle={album.title}
         onThumbnailUpdated={onPhotosUpdated}
       />
+
+      {photoToEdit && (
+        <EditPhotoDialog
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          photo={photoToEdit}
+          onPhotoUpdated={() => {
+            loadPhotos();
+            onPhotosUpdated();
+            closeLightbox();
+          }}
+        />
+      )}
     </>
   );
 }

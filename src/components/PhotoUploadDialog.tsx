@@ -141,7 +141,12 @@ export default function PhotoUploadDialog({
         }
       }
 
-      const result = await uploadFile(finalBlob as File, {
+      // Convert blob to File with proper name
+      const fileToUpload = finalBlob instanceof File 
+        ? finalBlob 
+        : new File([finalBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+      const result = await uploadFile(fileToUpload, {
         bucket: "posts-media",
         folder: "albums",
         allowedTypes: ["image"],
