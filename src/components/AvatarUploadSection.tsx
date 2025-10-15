@@ -51,11 +51,24 @@ export default function AvatarUploadSection({
     }
   };
 
-  const handleEditExisting = () => {
+  const handleEditExisting = async () => {
     if (currentAvatarUrl) {
-      setImageToEdit(currentAvatarUrl);
-      setPendingFile(null);
-      setIsCropperOpen(true);
+      try {
+        // Fetch the image as a blob to avoid CORS issues
+        const response = await fetch(currentAvatarUrl);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        setImageToEdit(url);
+        setPendingFile(null);
+        setIsCropperOpen(true);
+      } catch (error) {
+        console.error('Error loading avatar for editing:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load avatar for editing",
+          variant: "destructive"
+        });
+      }
     }
   };
 
