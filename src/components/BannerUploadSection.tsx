@@ -29,11 +29,24 @@ export default function BannerUploadSection({
   const { generateBanner, generating } = useImageGeneration();
   const { toast } = useToast();
 
-  const handleEditExisting = () => {
+  const handleEditExisting = async () => {
     if (currentBannerUrl) {
-      setImageToEdit(currentBannerUrl);
-      setPendingFile(null);
-      setIsCropperOpen(true);
+      try {
+        // Fetch the image as a blob to avoid CORS issues
+        const response = await fetch(currentBannerUrl);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        setImageToEdit(url);
+        setPendingFile(null);
+        setIsCropperOpen(true);
+      } catch (error) {
+        console.error('Error loading banner for editing:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load banner for editing",
+          variant: "destructive"
+        });
+      }
     }
   };
 
