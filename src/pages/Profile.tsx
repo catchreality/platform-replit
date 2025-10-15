@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import PhotoAlbums from '@/components/PhotoAlbums';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1243,6 +1244,10 @@ export default function Profile() {
                   <Zap className="h-4 w-4 mr-2" />
                   Immersive
                 </TabsTrigger>
+                <TabsTrigger value="photos" className="flex-1">
+                  <Camera className="h-4 w-4 mr-2" />
+                  Photos
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="video">
@@ -1326,6 +1331,13 @@ export default function Profile() {
                       </div>
                     </div>)}
                 </div>
+              </TabsContent>
+
+              <TabsContent value="photos">
+                <PhotoAlbums
+                  userId={profile?.user_id}
+                  canEdit={user?.id === profile?.user_id}
+                />
               </TabsContent>
             </Tabs>
           </div>

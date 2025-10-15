@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PhotoAlbums from "@/components/PhotoAlbums";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -727,6 +728,7 @@ const Channel = () => {
                 <TabsTrigger value="videos">Videos</TabsTrigger>
                 <TabsTrigger value="music">Music</TabsTrigger>
                 <TabsTrigger value="immersive">Immersive</TabsTrigger>
+                <TabsTrigger value="photos">Photos</TabsTrigger>
               </TabsList>
 
               <TabsContent value="videos" className="mt-6">
@@ -985,6 +987,13 @@ const Channel = () => {
                     ))}
                   </div>
                 )}
+              </TabsContent>
+
+              <TabsContent value="photos" className="mt-6">
+                <PhotoAlbums
+                  channelId={channelId}
+                  canEdit={canEditChannel}
+                />
               </TabsContent>
             </Tabs>
           </TabsContent>
