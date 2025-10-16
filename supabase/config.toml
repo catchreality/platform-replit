@@ -5,3 +5,9 @@ verify_jwt = true
 
 [functions.livekit-webhook]
 verify_jwt = false
+
+[functions.generate-music]
+verify_jwt = true
+
+[functions.check-music-status]
+verify_jwt = true

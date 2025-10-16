@@ -17,6 +17,7 @@ import { useFileUpload } from '@/hooks/useFileUpload';
 import { useToast } from '@/hooks/use-toast';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useImageProcessor } from '@/hooks/useImageProcessor';
+import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import { supabase } from '@/integrations/supabase/client';
 import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
@@ -57,6 +58,9 @@ export default function Create() {
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string>('');
   const [thumbnailPrompt, setThumbnailPrompt] = useState('');
+  const [musicPrompt, setMusicPrompt] = useState('');
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const [musicInstrumental, setMusicInstrumental] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -84,6 +88,7 @@ export default function Create() {
   const { uploadFile, uploading } = useFileUpload();
   const { generateThumbnail, generating } = useImageGeneration();
   const { createThumbnailFromBlob } = useImageProcessor();
+  const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
   const { toast } = useToast();
 
   const handleFileSelect = (type: string, file: File) => {
@@ -144,6 +149,31 @@ export default function Create() {
     } catch (error) {
       // Error is already handled in the hook
     }
+  };
+
+  const handleGenerateMusic = async () => {
+    if (!musicPrompt.trim()) {
+      toast({
+        title: "Prompt required",
+        description: "Please describe the music you want to generate",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const audioUrl = await generateMusic(musicPrompt, musicInstrumental);
+      if (audioUrl) {
+        setMusicUrl(audioUrl);
+      }
+    } catch (error) {
+      // Error is already handled in the hook
+    }
+  };
+
+  const removeGeneratedMusic = () => {
+    setMusicUrl(null);
+    setMusicPrompt('');
   };
 
   const handleUpload = async (type: 'video' | 'music') => {
@@ -570,6 +600,89 @@ export default function Create() {
                             {generating ? 'Generating...' : 'Generate'}
                           </Button>
                         </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* AI Music Soundtrack */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <Music className="h-5 w-5 text-accent" />
+                    <span>AI Music Soundtrack</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {musicUrl ? (
+                    <div className="space-y-4">
+                      <div className="bg-muted rounded-lg p-4">
+                        <audio src={musicUrl} controls className="w-full" />
+                      </div>
+                      <div className="flex items-center justify-between bg-muted rounded-lg p-3">
+                        <span className="text-sm font-medium">AI Generated Soundtrack</span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={removeGeneratedMusic}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex items-center space-x-2">
+                        <Wand2 className="h-5 w-5 text-secondary" />
+                        <h4 className="text-lg font-medium">Generate Music with AI</h4>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Describe the mood and style of music for your video
+                      </p>
+                      <div className="space-y-3">
+                        <Input
+                          placeholder="e.g., 'upbeat electronic music with energetic drums'"
+                          value={musicPrompt}
+                          onChange={(e) => setMusicPrompt(e.target.value)}
+                          className="flex-1"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !generatingMusic && !pollingMusic) {
+                              handleGenerateMusic();
+                            }
+                          }}
+                        />
+                        <div className="flex items-center space-x-2">
+                          <Switch
+                            id="instrumental"
+                            checked={musicInstrumental}
+                            onCheckedChange={setMusicInstrumental}
+                          />
+                          <Label htmlFor="instrumental" className="text-sm cursor-pointer">
+                            Instrumental (no vocals)
+                          </Label>
+                        </div>
+                        <Button 
+                          onClick={handleGenerateMusic}
+                          disabled={generatingMusic || pollingMusic || !musicPrompt.trim()}
+                          className="bg-gradient-orb w-full"
+                        >
+                          {generatingMusic || pollingMusic ? (
+                            <>
+                              <Zap className="h-4 w-4 mr-2 animate-pulse" />
+                              {generatingMusic ? 'Starting...' : 'Generating music...'}
+                            </>
+                          ) : (
+                            <>
+                              <Music className="h-4 w-4 mr-2" />
+                              Generate Music
+                            </>
+                          )}
+                        </Button>
+                        <p className="text-xs text-muted-foreground">
+                          Note: Music generation may take 1-3 minutes
+                        </p>
                       </div>
                     </div>
                   )}
