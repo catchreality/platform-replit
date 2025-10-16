@@ -404,7 +404,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                 postId={post.id}
                 authorId={post.author_id}
                 currentUserId={user?.id}
-                originalAudioUrl={post.video_url}
+                originalAudioUrl={post.soundtrack_url || post.media_url || ''}
               />
             </div>
           )}

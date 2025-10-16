@@ -41,6 +41,11 @@ serve(async (req) => {
       ? 'https://api.sunoapi.org/api/v1/generate/upload-cover'
       : 'https://api.sunoapi.org/api/v1/generate';
 
+    console.log('Received request body:', { 
+      prompt, 
+      uploadUrl: uploadUrl ? `${uploadUrl.substring(0, 50)}...` : 'null',
+      isRemix 
+    });
     console.log(`${isRemix ? 'Remixing' : 'Generating'} music with prompt:`, prompt);
     if (isRemix) {
       console.log('Using original track:', uploadUrl);
