@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
@@ -72,12 +72,28 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
     });
   }, []);
+
+  // Sync video and audio when playing with soundtrack
+  useEffect(() => {
+    if (isPlaying && post.soundtrack_url && post.mute_original_audio && videoRef.current && audioRef.current) {
+      const syncPlayback = () => {
+        if (videoRef.current && audioRef.current && Math.abs((videoRef.current.currentTime || 0) - (audioRef.current.currentTime || 0)) > 0.3) {
+          audioRef.current.currentTime = videoRef.current.currentTime || 0;
+        }
+      };
+      
+      const interval = setInterval(syncPlayback, 500);
+      return () => clearInterval(interval);
+    }
+  }, [isPlaying, post.soundtrack_url, post.mute_original_audio]);
 
   const handleDeletePost = async (postId: string) => {
     try {
@@ -160,6 +176,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                 (() => {
                   const embedUrl = getYouTubeEmbedUrl(post.media_url);
                   const shouldUseIframe = embedUrl || isEmbedUrl(post.media_url);
+                  const hasSoundtrack = post.soundtrack_url && post.mute_original_audio;
                   
                   return shouldUseIframe ? (
                     <iframe
@@ -170,13 +187,40 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                       title={post.title}
                     />
                   ) : (
-                    <video
-                      src={post.media_url}
-                      className="w-full h-full object-cover rounded-t-2xl"
-                      controls
-                      autoPlay
-                      onEnded={() => setIsPlaying(false)}
-                    />
+                    <>
+                      <video
+                        ref={videoRef}
+                        src={post.media_url}
+                        className="w-full h-full object-cover rounded-t-2xl"
+                        controls
+                        autoPlay
+                        muted={hasSoundtrack}
+                        onEnded={() => {
+                          setIsPlaying(false);
+                          if (hasSoundtrack && audioRef.current) {
+                            audioRef.current.pause();
+                            audioRef.current.currentTime = 0;
+                          }
+                        }}
+                        onPlay={() => {
+                          if (hasSoundtrack && audioRef.current) {
+                            audioRef.current.play();
+                          }
+                        }}
+                        onPause={() => {
+                          if (hasSoundtrack && audioRef.current) {
+                            audioRef.current.pause();
+                          }
+                        }}
+                      />
+                      {hasSoundtrack && (
+                        <audio
+                          ref={audioRef}
+                          src={post.soundtrack_url}
+                          style={{ display: 'none' }}
+                        />
+                      )}
+                    </>
                   );
                 })()
               ) : (

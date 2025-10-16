@@ -689,6 +689,7 @@ export type Database = {
           is_360: boolean | null
           like_count: number | null
           media_url: string | null
+          mute_original_audio: boolean | null
           post_to_channel_content: boolean | null
           post_to_channel_feed: boolean | null
           post_to_platform_feed: boolean | null
@@ -696,6 +697,7 @@ export type Database = {
           price_cents: number | null
           published_at: string | null
           scheduled_at: string | null
+          soundtrack_url: string | null
           subscription_required: boolean | null
           tags: string[] | null
           thumbnail_url: string | null
@@ -722,6 +724,7 @@ export type Database = {
           is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
+          mute_original_audio?: boolean | null
           post_to_channel_content?: boolean | null
           post_to_channel_feed?: boolean | null
           post_to_platform_feed?: boolean | null
@@ -729,6 +732,7 @@ export type Database = {
           price_cents?: number | null
           published_at?: string | null
           scheduled_at?: string | null
+          soundtrack_url?: string | null
           subscription_required?: boolean | null
           tags?: string[] | null
           thumbnail_url?: string | null
@@ -755,6 +759,7 @@ export type Database = {
           is_360?: boolean | null
           like_count?: number | null
           media_url?: string | null
+          mute_original_audio?: boolean | null
           post_to_channel_content?: boolean | null
           post_to_channel_feed?: boolean | null
           post_to_platform_feed?: boolean | null
@@ -762,6 +767,7 @@ export type Database = {
           price_cents?: number | null
           published_at?: string | null
           scheduled_at?: string | null
+          soundtrack_url?: string | null
           subscription_required?: boolean | null
           tags?: string[] | null
           thumbnail_url?: string | null

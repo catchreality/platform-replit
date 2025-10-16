@@ -61,6 +61,7 @@ export default function Create() {
   const [musicPrompt, setMusicPrompt] = useState('');
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const [musicInstrumental, setMusicInstrumental] = useState(false);
+  const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -289,7 +290,9 @@ export default function Create() {
           ai_generated: formData.ai_generated,
           allow_advertising: formData.allow_advertising,
           channel_id: formData.channel_id,
-          uploaded_from: 'create_page'
+          uploaded_from: 'create_page',
+          soundtrack_url: musicUrl,
+          mute_original_audio: muteOriginalAudio
         });
 
       if (error) throw error;
@@ -346,6 +349,9 @@ export default function Create() {
       setThumbnailFile(null);
       setThumbnailPreview('');
       setThumbnailPrompt('');
+      setMusicUrl(null);
+      setMusicPrompt('');
+      setMuteOriginalAudio(false);
       setIsBankDetailsOpen(false);
       removeFile(type);
 
@@ -619,6 +625,16 @@ export default function Create() {
                     <div className="space-y-4">
                       <div className="bg-muted rounded-lg p-4">
                         <audio src={musicUrl} controls className="w-full" />
+                      </div>
+                      <div className="flex items-center space-x-2 mb-3">
+                        <Switch
+                          id="mute-original"
+                          checked={muteOriginalAudio}
+                          onCheckedChange={setMuteOriginalAudio}
+                        />
+                        <Label htmlFor="mute-original" className="text-sm cursor-pointer">
+                          Mute original video audio and replace with AI soundtrack
+                        </Label>
                       </div>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3">
                         <span className="text-sm font-medium">AI Generated Soundtrack</span>
