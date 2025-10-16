@@ -126,12 +126,13 @@ export default function ImageCropper({
     const containerRect = container.getBoundingClientRect();
     const totalScale = scale * scaleX;
     const totalScaleY = scale * scaleY;
-    const scaleRatio = imageSize.width / (imageRef.current.width * totalScale);
+    const scaleRatioX = imageSize.width / (imageRef.current.width * totalScale);
+    const scaleRatioY = imageSize.height / (imageRef.current.height * totalScaleY);
     
-    const sourceX = -position.x * scaleRatio;
-    const sourceY = -position.y * scaleRatio;
-    const sourceWidth = containerRect.width * scaleRatio;
-    const sourceHeight = containerRect.height * scaleRatio;
+    const sourceX = -position.x * scaleRatioX;
+    const sourceY = -position.y * scaleRatioY;
+    const sourceWidth = containerRect.width * scaleRatioX;
+    const sourceHeight = containerRect.height * scaleRatioY;
 
     // Draw the cropped portion
     ctx.drawImage(
