@@ -25,8 +25,8 @@ serve(async (req) => {
 
     console.log('Checking music generation status for task:', taskId);
 
-    // Check status for the task
-    const response = await fetch(`https://api.sunoapi.com/api/v1/suno/task/${taskId}`, {
+    // Check status for the task using sunoapi.org
+    const response = await fetch(`https://api.sunoapi.org/api/v1/generate/record-info?taskId=${taskId}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
@@ -37,11 +37,24 @@ serve(async (req) => {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       console.error('Suno API error:', response.status, errorData);
-      throw new Error(errorData.error || `API request failed: ${response.status}`);
+      throw new Error(errorData.msg || errorData.error || `API request failed: ${response.status}`);
     }
 
     const data = await response.json();
     console.log('Suno API status response:', data);
+
+    // Transform the response to match expected format
+    if (data.code === 200 && data.data) {
+      const transformedData = {
+        status: data.data.status,
+        task_id: data.data.taskId,
+        data: data.data.response?.sunoData || []
+      };
+      
+      return new Response(JSON.stringify(transformedData), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     return new Response(JSON.stringify(data), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

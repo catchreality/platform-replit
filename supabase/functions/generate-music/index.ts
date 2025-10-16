@@ -25,39 +25,43 @@ serve(async (req) => {
 
     console.log('Generating music with prompt:', prompt);
 
-    // Create music generation request
-    const response = await fetch('https://api.sunoapi.com/api/v1/suno/create', {
+    // Create music generation request using sunoapi.org
+    const response = await fetch('https://api.sunoapi.org/api/v1/generate', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        custom_mode: true,
-        gpt_description_prompt: prompt,
-        make_instrumental: instrumental,
-        mv: model
+        customMode: false,
+        instrumental: instrumental,
+        model: model === "chirp-v4" ? "V4" : "V3_5",
+        prompt: prompt
       }),
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       console.error('Suno API error:', response.status, errorData);
-      throw new Error(errorData.error || `API request failed: ${response.status}`);
+      throw new Error(errorData.msg || errorData.error || `API request failed: ${response.status}`);
     }
 
     const data = await response.json();
     console.log('Suno API response received:', data);
 
-    // The response contains a task_id that we need to poll for completion
-    if (!data.task_id) {
-      throw new Error('Invalid response from Suno API - no task_id');
+    // Check for API response format
+    if (data.code !== 200) {
+      throw new Error(data.msg || 'Invalid response from Suno API');
     }
 
-    // Return the task_id so the client can poll for completion
+    if (!data.data?.taskId) {
+      throw new Error('Invalid response from Suno API - no taskId');
+    }
+
+    // Return the taskId so the client can poll for completion
     return new Response(JSON.stringify({ 
       success: true,
-      taskId: data.task_id
+      taskId: data.data.taskId
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

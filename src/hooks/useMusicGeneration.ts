@@ -73,26 +73,32 @@ export const useMusicGeneration = () => {
           continue;
         }
 
-        if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
-          // Check the first clip (Suno typically generates 2 clips per task)
-          const clip = data.data[0];
-          console.log('Clip state:', clip.state, 'Audio URL:', clip.audio_url);
+        // Handle sunoapi.org response format
+        if (data && data.status) {
+          console.log('Task status:', data.status);
 
-          if (clip.state === 'succeeded' && clip.audio_url) {
-            console.log('Music generation complete!', clip);
-            toast.success('Music generated successfully!');
-            setPolling(false);
-            return clip.audio_url;
+          if (data.status === 'SUCCESS' && data.data && Array.isArray(data.data) && data.data.length > 0) {
+            const track = data.data[0];
+            console.log('Track data:', track);
+            
+            // sunoapi.org uses audioUrl instead of audio_url
+            const audioUrl = track.audioUrl || track.audio_url;
+            if (audioUrl) {
+              console.log('Music generation complete!', track);
+              toast.success('Music generated successfully!');
+              setPolling(false);
+              return audioUrl;
+            }
           }
 
           // Check if generation failed
-          if (clip.state === 'failed') {
+          if (data.status === 'FAILED' || data.status === 'ERROR') {
             toast.error('Music generation failed');
             setPolling(false);
             return null;
           }
 
-          // Still processing (pending or running)
+          // Still processing
           if (attempts % 6 === 0) { // Update every 30 seconds
             toast.info(`Still generating music... (${attempts * 5}s elapsed)`);
           }
