@@ -45,10 +45,13 @@ serve(async (req) => {
 
     // Transform the response to match expected format
     if (data.code === 200 && data.data) {
+      const taskData = data.data;
       const transformedData = {
-        status: data.data.status,
-        task_id: data.data.taskId,
-        data: data.data.response?.sunoData || []
+        status: taskData.status,
+        task_id: taskData.taskId,
+        data: taskData.response?.sunoData || [],
+        error_message: taskData.errorMessage || null,
+        error_code: taskData.errorCode || null
       };
       
       return new Response(JSON.stringify(transformedData), {

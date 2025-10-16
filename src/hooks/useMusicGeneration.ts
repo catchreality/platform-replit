@@ -110,10 +110,12 @@ export const useMusicGeneration = () => {
           }
 
           // Check if generation failed
-          if (data.status === 'FAILED' || data.status === 'ERROR') {
-            toast.error('Music generation failed');
+          if (data.status === 'FAILED' || data.status === 'ERROR' || data.status === 'GENERATE_AUDIO_FAILED') {
+            const errorMsg = data.error_message || 'Music generation failed';
+            console.error('Music generation failed:', errorMsg, 'Error code:', data.error_code);
+            toast.error(errorMsg);
             setPolling(false);
-            return null;
+            throw new Error(errorMsg);
           }
 
           // Still processing
