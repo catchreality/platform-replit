@@ -12,10 +12,10 @@ serve(async (req) => {
   }
 
   try {
-    const { jobIds } = await req.json();
+    const { taskId } = await req.json();
 
-    if (!jobIds || !Array.isArray(jobIds) || jobIds.length === 0) {
-      throw new Error('Job IDs are required');
+    if (!taskId) {
+      throw new Error('Task ID is required');
     }
 
     const sunoApiKey = Deno.env.get('SUNO_API_KEY');
@@ -23,10 +23,10 @@ serve(async (req) => {
       throw new Error('Suno API key not configured');
     }
 
-    console.log('Checking music generation status for jobs:', jobIds);
+    console.log('Checking music generation status for task:', taskId);
 
-    // Check status for all jobs
-    const response = await fetch(`https://api.sunoapi.com/v1/suno/fetch?ids=${jobIds.join(',')}`, {
+    // Check status for the task
+    const response = await fetch(`https://api.sunoapi.com/api/v1/suno/task/${taskId}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,

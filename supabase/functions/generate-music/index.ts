@@ -26,7 +26,7 @@ serve(async (req) => {
     console.log('Generating music with prompt:', prompt);
 
     // Create music generation request
-    const response = await fetch('https://api.sunoapi.com/v1/suno/create', {
+    const response = await fetch('https://api.sunoapi.com/api/v1/suno/create', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
@@ -49,15 +49,15 @@ serve(async (req) => {
     const data = await response.json();
     console.log('Suno API response received:', data);
 
-    // The response contains job IDs that we need to poll for completion
-    if (!data.data || !Array.isArray(data.data)) {
-      throw new Error('Invalid response from Suno API');
+    // The response contains a task_id that we need to poll for completion
+    if (!data.task_id) {
+      throw new Error('Invalid response from Suno API - no task_id');
     }
 
-    // Return the job IDs so the client can poll for completion
+    // Return the task_id so the client can poll for completion
     return new Response(JSON.stringify({ 
       success: true,
-      jobs: data.data
+      taskId: data.task_id
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

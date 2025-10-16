@@ -28,18 +28,17 @@ export const useMusicGeneration = () => {
         return null;
       }
 
-      if (!data.success || !data.jobs || data.jobs.length === 0) {
-        toast.error('No music jobs created');
+      if (!data.success || !data.taskId) {
+        toast.error('No task ID received from music generation');
         return null;
       }
 
-      const jobIds = data.jobs.map((job: any) => job.id);
-      console.log('Music generation jobs created:', jobIds);
+      console.log('Music generation task created:', data.taskId);
 
       toast.success('Music generation started! Checking status...');
 
       // Poll for completion
-      const audioUrl = await pollMusicStatus(jobIds);
+      const audioUrl = await pollMusicStatus(data.taskId);
       return audioUrl;
 
     } catch (error: any) {
@@ -51,7 +50,7 @@ export const useMusicGeneration = () => {
     }
   };
 
-  const pollMusicStatus = async (jobIds: string[]): Promise<string | null> => {
+  const pollMusicStatus = async (taskId: string): Promise<string | null> => {
     setPolling(true);
     const maxAttempts = 60; // 5 minutes max (5 seconds * 60)
     let attempts = 0;
@@ -66,7 +65,7 @@ export const useMusicGeneration = () => {
         console.log(`Checking music status (attempt ${attempts}/${maxAttempts})`);
 
         const { data, error } = await supabase.functions.invoke('check-music-status', {
-          body: { jobIds }
+          body: { taskId }
         });
 
         if (error) {
@@ -74,31 +73,26 @@ export const useMusicGeneration = () => {
           continue;
         }
 
-        if (data && data.data && Array.isArray(data.data)) {
-          // Check if any job is complete
-          const completedJob = data.data.find((job: MusicJob) => 
-            job.status === 'complete' && job.audio_url
-          );
+        if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
+          // Check the first clip (Suno typically generates 2 clips per task)
+          const clip = data.data[0];
+          console.log('Clip state:', clip.state, 'Audio URL:', clip.audio_url);
 
-          if (completedJob) {
-            console.log('Music generation complete!', completedJob);
+          if (clip.state === 'succeeded' && clip.audio_url) {
+            console.log('Music generation complete!', clip);
             toast.success('Music generated successfully!');
             setPolling(false);
-            return completedJob.audio_url;
+            return clip.audio_url;
           }
 
-          // Check if any job failed
-          const failedJob = data.data.find((job: MusicJob) => 
-            job.status === 'error' || job.status === 'failed'
-          );
-
-          if (failedJob) {
+          // Check if generation failed
+          if (clip.state === 'failed') {
             toast.error('Music generation failed');
             setPolling(false);
             return null;
           }
 
-          // Still processing
+          // Still processing (pending or running)
           if (attempts % 6 === 0) { // Update every 30 seconds
             toast.info(`Still generating music... (${attempts * 5}s elapsed)`);
           }
