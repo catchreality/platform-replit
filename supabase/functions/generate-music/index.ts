@@ -26,6 +26,7 @@ serve(async (req) => {
     console.log('Generating music with prompt:', prompt);
 
     // Create music generation request using sunoapi.org
+    // Note: callBackUrl is required by the API but we'll poll for status instead
     const response = await fetch('https://api.sunoapi.org/api/v1/generate', {
       method: 'POST',
       headers: {
@@ -36,7 +37,8 @@ serve(async (req) => {
         customMode: false,
         instrumental: instrumental,
         model: model === "chirp-v4" ? "V4" : "V3_5",
-        prompt: prompt
+        prompt: prompt,
+        callBackUrl: "https://example.com/callback" // Placeholder since we're polling
       }),
     });
 
