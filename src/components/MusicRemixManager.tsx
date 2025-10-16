@@ -4,20 +4,31 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Trash2, Play } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sparkles, Trash2, Play, Settings2 } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useMusicGeneration } from '@/hooks/useMusicGeneration';
+import { useMusicGeneration, type RemixOptions } from '@/hooks/useMusicGeneration';
 
 interface MusicRemixManagerProps {
   postId: string;
   authorId: string;
   currentUserId?: string;
+  originalAudioUrl: string;
 }
 
-export default function MusicRemixManager({ postId, authorId, currentUserId }: MusicRemixManagerProps) {
+export default function MusicRemixManager({ postId, authorId, currentUserId, originalAudioUrl }: MusicRemixManagerProps) {
   const [remixes, setRemixes] = useState<any[]>([]);
   const [remixPrompt, setRemixPrompt] = useState('');
+  const [style, setStyle] = useState('');
+  const [styleWeight, setStyleWeight] = useState(0.65);
+  const [weirdnessConstraint, setWeirdnessConstraint] = useState(0.65);
+  const [audioWeight, setAudioWeight] = useState(0.65);
+  const [vocalGender, setVocalGender] = useState<'m' | 'f' | ''>('');
+  const [negativeTags, setNegativeTags] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { generateMusic, generating, polling } = useMusicGeneration();
@@ -59,7 +70,17 @@ export default function MusicRemixManager({ postId, authorId, currentUserId }: M
 
     setLoading(true);
     try {
-      const remixUrl = await generateMusic(remixPrompt, false);
+      const remixOptions: RemixOptions = {
+        uploadUrl: originalAudioUrl,
+        style: style || undefined,
+        styleWeight,
+        weirdnessConstraint,
+        audioWeight,
+        vocalGender: vocalGender || undefined,
+        negativeTags: negativeTags || undefined
+      };
+
+      const remixUrl = await generateMusic(remixPrompt, false, remixOptions);
       
       if (remixUrl) {
         const { error } = await supabase
@@ -77,6 +98,8 @@ export default function MusicRemixManager({ postId, authorId, currentUserId }: M
         });
 
         setRemixPrompt('');
+        setStyle('');
+        setNegativeTags('');
         await loadRemixes();
       }
     } catch (error: any) {
@@ -120,23 +143,130 @@ export default function MusicRemixManager({ postId, authorId, currentUserId }: M
     <div className="space-y-4">
       {isOwner && remixes.length < 3 && (
         <Card className="glass-card">
-          <CardContent className="pt-6 space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <Label>Generate AI Remix</Label>
-              <Badge variant="secondary">{remixes.length}/3</Badge>
+          <CardContent className="pt-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <Label>Generate AI Remix</Label>
+                <Badge variant="secondary">{remixes.length}/3</Badge>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <Input
-                placeholder="e.g., reggae remix, acoustic version..."
-                value={remixPrompt}
-                onChange={(e) => setRemixPrompt(e.target.value)}
-              />
+
+            <div className="space-y-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1">Remix Description</Label>
+                <Input
+                  placeholder="e.g., reggae remix, acoustic version, EDM style..."
+                  value={remixPrompt}
+                  onChange={(e) => setRemixPrompt(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1">Style Tags (optional)</Label>
+                <Input
+                  placeholder="e.g., Jazz, Classical, Rock"
+                  value={style}
+                  onChange={(e) => setStyle(e.target.value)}
+                />
+              </div>
+
+              <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="w-full justify-start gap-2">
+                    <Settings2 className="h-3 w-3" />
+                    {showAdvanced ? 'Hide' : 'Show'} Advanced Options
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-4 pt-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs text-muted-foreground">Audio Similarity</Label>
+                      <span className="text-xs font-mono">{audioWeight.toFixed(2)}</span>
+                    </div>
+                    <Slider
+                      value={[audioWeight]}
+                      onValueChange={([v]) => setAudioWeight(v)}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Higher = more similar to original audio
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs text-muted-foreground">Style Strength</Label>
+                      <span className="text-xs font-mono">{styleWeight.toFixed(2)}</span>
+                    </div>
+                    <Slider
+                      value={[styleWeight]}
+                      onValueChange={([v]) => setStyleWeight(v)}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Higher = follow style tags more closely
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs text-muted-foreground">Creativity</Label>
+                      <span className="text-xs font-mono">{weirdnessConstraint.toFixed(2)}</span>
+                    </div>
+                    <Slider
+                      value={[weirdnessConstraint]}
+                      onValueChange={([v]) => setWeirdnessConstraint(v)}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Higher = more experimental/creative variations
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">Vocal Gender (optional)</Label>
+                    <Select value={vocalGender} onValueChange={(v) => setVocalGender(v as 'm' | 'f' | '')}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Auto" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Auto</SelectItem>
+                        <SelectItem value="m">Male</SelectItem>
+                        <SelectItem value="f">Female</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">Avoid Tags (optional)</Label>
+                    <Input
+                      placeholder="e.g., Heavy Metal, Dubstep"
+                      value={negativeTags}
+                      onChange={(e) => setNegativeTags(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Styles to avoid in the remix
+                    </p>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+
               <Button
                 onClick={handleGenerateRemix}
                 disabled={generating || polling || loading}
+                className="w-full"
               >
-                {generating || polling ? 'Generating...' : 'Generate'}
+                {generating || polling ? 'Generating Remix...' : 'Generate Remix'}
               </Button>
             </div>
           </CardContent>

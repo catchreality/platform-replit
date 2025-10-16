@@ -12,7 +12,19 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, instrumental = false, model = "chirp-v4" } = await req.json();
+    const { 
+      prompt, 
+      instrumental = false, 
+      model = "chirp-v4",
+      // Remix parameters
+      uploadUrl = null,
+      style = null,
+      styleWeight = 0.65,
+      weirdnessConstraint = 0.65,
+      audioWeight = 0.65,
+      vocalGender = null,
+      negativeTags = null
+    } = await req.json();
 
     if (!prompt?.trim()) {
       throw new Error('Prompt is required');
@@ -23,23 +35,49 @@ serve(async (req) => {
       throw new Error('Suno API key not configured');
     }
 
-    console.log('Generating music with prompt:', prompt);
+    // Determine if this is a remix (cover) or new generation
+    const isRemix = !!uploadUrl;
+    const endpoint = isRemix 
+      ? 'https://api.sunoapi.org/api/v1/generate/upload-cover'
+      : 'https://api.sunoapi.org/api/v1/generate';
 
-    // Create music generation request using sunoapi.org
-    // Note: callBackUrl is required by the API but we'll poll for status instead
-    const response = await fetch('https://api.sunoapi.org/api/v1/generate', {
+    console.log(`${isRemix ? 'Remixing' : 'Generating'} music with prompt:`, prompt);
+    if (isRemix) {
+      console.log('Using original track:', uploadUrl);
+      console.log('Remix parameters:', { styleWeight, weirdnessConstraint, audioWeight });
+    }
+
+    // Build request body based on whether it's a remix or new generation
+    const requestBody: any = {
+      prompt: prompt,
+      instrumental: instrumental,
+      model: model === "chirp-v4" ? "V4" : "V3_5",
+      callBackUrl: "https://example.com/callback"
+    };
+
+    if (isRemix) {
+      // Remix-specific parameters
+      requestBody.uploadUrl = uploadUrl;
+      requestBody.customMode = true;
+      requestBody.styleWeight = styleWeight;
+      requestBody.weirdnessConstraint = weirdnessConstraint;
+      requestBody.audioWeight = audioWeight;
+      
+      if (style) requestBody.style = style;
+      if (vocalGender) requestBody.vocalGender = vocalGender;
+      if (negativeTags) requestBody.negativeTags = negativeTags;
+    } else {
+      // Standard generation
+      requestBody.customMode = false;
+    }
+
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        customMode: false,
-        instrumental: instrumental,
-        model: model === "chirp-v4" ? "V4" : "V3_5",
-        prompt: prompt,
-        callBackUrl: "https://example.com/callback" // Placeholder since we're polling
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {

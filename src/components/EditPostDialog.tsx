@@ -518,6 +518,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                 postId={post.id}
                 authorId={post.author_id}
                 currentUserId={currentUserId}
+                originalAudioUrl={post.video_url}
               />
             </div>
           )}

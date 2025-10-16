@@ -8,18 +8,36 @@ interface MusicJob {
   audio_url?: string;
 }
 
+export interface RemixOptions {
+  uploadUrl?: string;
+  style?: string;
+  styleWeight?: number;
+  weirdnessConstraint?: number;
+  audioWeight?: number;
+  vocalGender?: 'm' | 'f';
+  negativeTags?: string;
+}
+
 export const useMusicGeneration = () => {
   const [generating, setGenerating] = useState(false);
   const [polling, setPolling] = useState(false);
 
-  const generateMusic = async (prompt: string, instrumental: boolean = false): Promise<string | null> => {
+  const generateMusic = async (
+    prompt: string, 
+    instrumental: boolean = false, 
+    remixOptions?: RemixOptions
+  ): Promise<string | null> => {
     try {
       setGenerating(true);
       console.log('Starting music generation with prompt:', prompt);
 
       // Call the generate-music edge function
       const { data, error } = await supabase.functions.invoke('generate-music', {
-        body: { prompt, instrumental }
+        body: { 
+          prompt, 
+          instrumental,
+          ...remixOptions
+        }
       });
 
       if (error) {
