@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Move, Minimize2, Maximize2, Users } from 'lucide-react';
+import { X, Move, Minimize2, Maximize2, Users, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import WatchPartyManager from './WatchPartyManager';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useWatchParty } from '@/contexts/WatchPartyContext';
 
 interface DraggableVideoChatProps {
   isOpen: boolean;
@@ -13,10 +15,10 @@ interface DraggableVideoChatProps {
 
 const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose, selectedPost }) => {
   const isMobile = useIsMobile();
+  const { isMinimized, setIsMinimized } = useWatchParty();
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [size, setSize] = useState({ width: 400, height: 300 });
   const [isDragging, setIsDragging] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -113,47 +115,71 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
   return (
     <div
       ref={chatRef}
-      className="fixed z-50 select-none"
+      className={`fixed select-none transition-all duration-300 ${
+        isMinimized 
+          ? 'z-40' 
+          : 'z-50'
+      }`}
       style={{
-        left: isMobile ? '0px' : `${position.x}px`,
-        top: isMobile ? 'auto' : `${position.y}px`,
-        bottom: isMobile && !isMinimized ? '0px' : 'auto',
-        width: isMinimized ? (isMobile ? '100%' : '200px') : (isMobile ? '100%' : `${size.width}px`),
-        height: isMinimized ? '50px' : (isMobile ? '60vh' : `${size.height}px`),
-        maxHeight: isMobile ? '80vh' : 'none',
+        left: isMobile ? '0px' : (!isMinimized ? `${position.x}px` : 'auto'),
+        top: isMobile ? 'auto' : (!isMinimized ? `${position.y}px` : 'auto'),
+        bottom: isMobile ? '0px' : (isMinimized ? '20px' : 'auto'),
+        right: !isMobile && isMinimized ? '20px' : 'auto',
+        width: isMinimized ? (isMobile ? '100%' : '280px') : (isMobile ? '100%' : `${size.width}px`),
+        height: isMinimized ? '56px' : (isMobile ? '60vh' : `${size.height}px`),
+        maxHeight: isMobile && !isMinimized ? '80vh' : 'none',
       }}
     >
-      <Card className="glass-card border-primary/20 shadow-2xl h-full flex flex-col">
+      <Card className={`glass-card border-primary/20 shadow-2xl h-full flex flex-col ${
+        isMinimized ? 'rounded-full' : ''
+      }`}>
         {/* Header */}
         <div
-          className="flex items-center justify-between p-3 border-b border-border/50 cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none"
-          onMouseDown={handleMouseDown}
-          onTouchStart={handleTouchStart}
+          className={`flex items-center justify-between cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none ${
+            isMinimized 
+              ? 'p-2 rounded-full' 
+              : 'p-3 border-b border-border/50'
+          }`}
+          onMouseDown={!isMinimized ? handleMouseDown : undefined}
+          onTouchStart={!isMinimized ? handleTouchStart : undefined}
         >
-          <div className="flex items-center space-x-2">
-            <Users className="h-4 w-4 text-primary" />
-            <span className="text-sm font-semibold">Watch Party</span>
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+          <div className="flex items-center space-x-2 flex-1 min-w-0">
+            <Users className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-sm font-semibold truncate">Watch Party</span>
+            <Badge variant="secondary" className="bg-green-500/90 text-white text-[10px] px-1.5 py-0 h-4 shrink-0">
+              Live
+            </Badge>
           </div>
           
-          <div className="flex items-center space-x-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 hover:bg-background/20"
-              onClick={() => setIsMinimized(!isMinimized)}
-            >
-              {isMinimized ? (
-                <Maximize2 className="h-3 w-3" />
-              ) : (
+          <div className="flex items-center space-x-1 shrink-0">
+            {isMinimized && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 hover:bg-primary/20"
+                onClick={() => setIsMinimized(false)}
+                title="Restore Watch Party"
+              >
+                <ChevronUp className="h-4 w-4" />
+              </Button>
+            )}
+            {!isMinimized && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 hover:bg-background/20"
+                onClick={() => setIsMinimized(true)}
+                title="Minimize"
+              >
                 <Minimize2 className="h-3 w-3" />
-              )}
-            </Button>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
               className="h-6 w-6 hover:bg-destructive/20 text-destructive"
               onClick={onClose}
+              title="Close Watch Party"
             >
               <X className="h-3 w-3" />
             </Button>
@@ -247,14 +273,6 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
           </div>
         )}
         
-        {isMinimized && (
-          <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-            <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <span>Chat minimized</span>
-            </div>
-          </div>
-        )}
       </Card>
     </div>
   );

@@ -14,7 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
-import DraggableVideoChat from '@/components/DraggableVideoChat';
+import { useWatchParty } from '@/contexts/WatchPartyContext';
 import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 import VideoCard from '@/components/VideoCard';
 import { ChannelsSection } from '@/components/ChannelsSection';
@@ -81,6 +81,7 @@ const musicCategories = ['All', 'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Co
 const contentTypes = ['All Content', 'Video', 'Music', 'Immersive'];
 
 export default function Watch() {
+  const { openWatchParty } = useWatchParty();
   const [selectedCategories, setSelectedCategories] = useState<string[]>(['All']);
   const [selectedContentType, setSelectedContentType] = useState('All Content');
   const [customCategory, setCustomCategory] = useState('');
@@ -94,8 +95,6 @@ export default function Watch() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [isWatchPartyOpen, setIsWatchPartyOpen] = useState(false);
-  const [selectedPostForWatchParty, setSelectedPostForWatchParty] = useState<any>(null);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const { isAdmin } = useIsAdmin();
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
@@ -412,7 +411,7 @@ export default function Watch() {
               <span className="hidden sm:inline">Preferences</span>
             </Button>
             <Button
-              onClick={() => setIsWatchPartyOpen(true)}
+              onClick={() => openWatchParty()}
               className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 flex-1 md:flex-none"
             >
               <Video className="h-4 w-4 mr-2" />
@@ -699,12 +698,6 @@ export default function Watch() {
         onPreferencesChange={setFeedPreferences}
         userId={user?.id || null}
         onGroupsChanged={() => user?.id && loadPreferenceGroups(user.id)}
-      />
-
-      <DraggableVideoChat 
-        isOpen={isWatchPartyOpen}
-        onClose={() => setIsWatchPartyOpen(false)}
-        selectedPost={selectedPostForWatchParty}
       />
     </div>
   );

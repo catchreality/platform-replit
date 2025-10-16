@@ -5,8 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ParallaxBackground } from "@/components/ParallaxBackground";
+import { WatchPartyProvider } from "@/contexts/WatchPartyContext";
 import PasswordProtection from "@/components/PasswordProtection";
 import Layout from "./components/Layout";
+import DraggableVideoChat from "./components/DraggableVideoChat";
+import { useWatchParty } from "@/contexts/WatchPartyContext";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
 import Watch from "./pages/Watch";
@@ -22,6 +25,42 @@ import Admin from "./pages/Admin";
 
 const queryClient = new QueryClient();
 
+const AppContent = () => {
+  const { isWatchPartyOpen, selectedPost, closeWatchParty } = useWatchParty();
+
+  return (
+    <>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:handle" element={<Profile />} />
+            <Route path="/watch" element={<Watch />} />
+            <Route path="/channel/:channelId" element={<Channel />} />
+            <Route path="/group/:groupName" element={<Group />} />
+            <Route path="/stream/:streamId" element={<Stream />} />
+            <Route path="/create" element={<Create />} />
+            <Route path="/spatial" element={<Spatial />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/admin" element={<Admin />} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+      
+      {/* Global Watch Party Window */}
+      <DraggableVideoChat
+        isOpen={isWatchPartyOpen}
+        onClose={closeWatchParty}
+        selectedPost={selectedPost}
+      />
+    </>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider defaultTheme="dark" storageKey="digitalself-ui-theme">
@@ -30,26 +69,9 @@ const App = () => (
           <ParallaxBackground />
           <Toaster />
           <Sonner />
-          <BrowserRouter>
-            <Layout>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/profile/:handle" element={<Profile />} />
-                <Route path="/watch" element={<Watch />} />
-                <Route path="/channel/:channelId" element={<Channel />} />
-                <Route path="/group/:groupName" element={<Group />} />
-                <Route path="/stream/:streamId" element={<Stream />} />
-                <Route path="/create" element={<Create />} />
-                <Route path="/spatial" element={<Spatial />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/admin" element={<Admin />} />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Layout>
-          </BrowserRouter>
+          <WatchPartyProvider>
+            <AppContent />
+          </WatchPartyProvider>
         </PasswordProtection>
       </TooltipProvider>
     </ThemeProvider>

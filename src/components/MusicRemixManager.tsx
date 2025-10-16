@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Trash2, Play, Settings2 } from 'lucide-react';
+import { Sparkles, Trash2, Play, Settings2, Music, ChevronDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -296,30 +296,47 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
       )}
 
       {remixes.length > 0 && (
-        <div className="space-y-2">
-          <Label className="text-sm text-muted-foreground">Remixes ({remixes.length})</Label>
-          {remixes.map((remix, index) => (
-            <Card key={remix.id} className="glass-card">
-              <CardContent className="pt-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <Play className="h-4 w-4 text-primary flex-shrink-0" />
-                  <audio src={remix.remix_url} controls className="flex-1 min-w-0" />
-                  <Badge variant="outline" className="flex-shrink-0">Remix {index + 1}</Badge>
-                </div>
-                {isOwner && (
-                  <Button
-                    size="icon"
-                    variant="destructive"
-                    onClick={() => handleDeleteRemix(remix.id)}
-                    className="flex-shrink-0"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <Collapsible>
+          <Card className="glass-card">
+            <CardContent className="pt-4">
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" className="w-full justify-between p-0 h-auto hover:bg-transparent mb-3">
+                  <div className="flex items-center gap-2">
+                    <Music className="h-4 w-4 text-primary" />
+                    <Label className="cursor-pointer">Remixes</Label>
+                    <Badge variant="secondary">{remixes.length}</Badge>
+                  </div>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </CollapsibleTrigger>
+              
+              <CollapsibleContent className="space-y-3">
+                {remixes.map((remix, index) => (
+                  <Card key={remix.id} className="glass-card border-primary/10">
+                    <CardContent className="p-3">
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="outline" className="text-xs">Remix {index + 1}</Badge>
+                          {isOwner && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteRemix(remix.id)}
+                              className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
+                        <audio src={remix.remix_url} controls className="w-full" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </CollapsibleContent>
+            </CardContent>
+          </Card>
+        </Collapsible>
       )}
     </div>
   );

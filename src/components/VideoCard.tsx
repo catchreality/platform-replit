@@ -397,8 +397,8 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
             )}
           </div>
 
-          {/* Music Remixes Section */}
-          {post.type === 'music' && (
+          {/* Music Remixes Section - show for music posts or videos with AI soundtrack */}
+          {(post.type === 'music' || (post.type === 'video' && post.soundtrack_url)) && (
             <div className="mt-4 pt-4 border-t border-border/50">
               <MusicRemixManager 
                 postId={post.id}
