@@ -3,6 +3,7 @@ import { X, Move, Minimize2, Maximize2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import WatchPartyManager from './WatchPartyManager';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface DraggableVideoChatProps {
   isOpen: boolean;
@@ -11,6 +12,7 @@ interface DraggableVideoChatProps {
 }
 
 const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose, selectedPost }) => {
+  const isMobile = useIsMobile();
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [size, setSize] = useState({ width: 400, height: 300 });
   const [isDragging, setIsDragging] = useState(false);
@@ -18,13 +20,45 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const chatRef = useRef<HTMLDivElement>(null);
 
+  // Initialize position based on device
+  useEffect(() => {
+    if (isMobile) {
+      setPosition({ x: 10, y: 10 });
+      setSize({ width: window.innerWidth - 20, height: window.innerHeight * 0.6 });
+    }
+  }, [isMobile]);
+
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isDragging) return;
       
+      const newX = e.clientX - dragOffset.x;
+      const newY = e.clientY - dragOffset.y;
+      
+      // Keep within viewport bounds
+      const maxX = window.innerWidth - size.width;
+      const maxY = window.innerHeight - size.height;
+      
       setPosition({
-        x: e.clientX - dragOffset.x,
-        y: e.clientY - dragOffset.y,
+        x: Math.max(0, Math.min(newX, maxX)),
+        y: Math.max(0, Math.min(newY, maxY)),
+      });
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isDragging || e.touches.length === 0) return;
+      
+      const touch = e.touches[0];
+      const newX = touch.clientX - dragOffset.x;
+      const newY = touch.clientY - dragOffset.y;
+      
+      // Keep within viewport bounds
+      const maxX = window.innerWidth - size.width;
+      const maxY = window.innerHeight - size.height;
+      
+      setPosition({
+        x: Math.max(0, Math.min(newX, maxX)),
+        y: Math.max(0, Math.min(newY, maxY)),
       });
     };
 
@@ -32,16 +66,24 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
       setIsDragging(false);
     };
 
+    const handleTouchEnd = () => {
+      setIsDragging(false);
+    };
+
     if (isDragging) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
+      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+      document.addEventListener('touchend', handleTouchEnd);
     }
 
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [isDragging, dragOffset]);
+  }, [isDragging, dragOffset, size]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!chatRef.current) return;
@@ -54,6 +96,18 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
     setIsDragging(true);
   };
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!chatRef.current || e.touches.length === 0) return;
+    
+    const touch = e.touches[0];
+    const rect = chatRef.current.getBoundingClientRect();
+    setDragOffset({
+      x: touch.clientX - rect.left,
+      y: touch.clientY - rect.top,
+    });
+    setIsDragging(true);
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -61,17 +115,20 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
       ref={chatRef}
       className="fixed z-50 select-none"
       style={{
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        width: isMinimized ? '200px' : `${size.width}px`,
-        height: isMinimized ? '50px' : `${size.height}px`,
+        left: isMobile ? '0px' : `${position.x}px`,
+        top: isMobile ? 'auto' : `${position.y}px`,
+        bottom: isMobile && !isMinimized ? '0px' : 'auto',
+        width: isMinimized ? (isMobile ? '100%' : '200px') : (isMobile ? '100%' : `${size.width}px`),
+        height: isMinimized ? '50px' : (isMobile ? '60vh' : `${size.height}px`),
+        maxHeight: isMobile ? '80vh' : 'none',
       }}
     >
       <Card className="glass-card border-primary/20 shadow-2xl h-full flex flex-col">
         {/* Header */}
         <div
-          className="flex items-center justify-between p-3 border-b border-border/50 cursor-move bg-gradient-to-r from-primary/10 to-secondary/10"
+          className="flex items-center justify-between p-3 border-b border-border/50 cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none"
           onMouseDown={handleMouseDown}
+          onTouchStart={handleTouchStart}
         >
           <div className="flex items-center space-x-2">
             <Users className="h-4 w-4 text-primary" />
@@ -130,35 +187,63 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
               </>
             )}
             
-            {/* Resize handle */}
-            <div
-              className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize opacity-50 hover:opacity-100 transition-opacity"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                const startX = e.clientX;
-                const startY = e.clientY;
-                const startWidth = size.width;
-                const startHeight = size.height;
-                
-                const handleResize = (e: MouseEvent) => {
-                  const newWidth = Math.max(300, startWidth + (e.clientX - startX));
-                  const newHeight = Math.max(200, startHeight + (e.clientY - startY));
-                  setSize({ width: newWidth, height: newHeight });
-                };
-                
-                const handleMouseUp = () => {
-                  document.removeEventListener('mousemove', handleResize);
-                  document.removeEventListener('mouseup', handleMouseUp);
-                };
-                
-                document.addEventListener('mousemove', handleResize);
-                document.addEventListener('mouseup', handleMouseUp);
-              }}
-            >
-              <div className="w-full h-full flex items-end justify-end">
-                <div className="w-2 h-2 border-r border-b border-border opacity-50" />
+            {/* Resize handle - hide on mobile */}
+            {!isMobile && (
+              <div
+                className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize opacity-50 hover:opacity-100 transition-opacity"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  const startX = e.clientX;
+                  const startY = e.clientY;
+                  const startWidth = size.width;
+                  const startHeight = size.height;
+                  
+                  const handleResize = (e: MouseEvent) => {
+                    const newWidth = Math.max(300, startWidth + (e.clientX - startX));
+                    const newHeight = Math.max(200, startHeight + (e.clientY - startY));
+                    setSize({ width: newWidth, height: newHeight });
+                  };
+                  
+                  const handleMouseUp = () => {
+                    document.removeEventListener('mousemove', handleResize);
+                    document.removeEventListener('mouseup', handleMouseUp);
+                  };
+                  
+                  document.addEventListener('mousemove', handleResize);
+                  document.addEventListener('mouseup', handleMouseUp);
+                }}
+                onTouchStart={(e) => {
+                  e.preventDefault();
+                  if (e.touches.length === 0) return;
+                  
+                  const touch = e.touches[0];
+                  const startX = touch.clientX;
+                  const startY = touch.clientY;
+                  const startWidth = size.width;
+                  const startHeight = size.height;
+                  
+                  const handleResize = (e: TouchEvent) => {
+                    if (e.touches.length === 0) return;
+                    const touch = e.touches[0];
+                    const newWidth = Math.max(300, startWidth + (touch.clientX - startX));
+                    const newHeight = Math.max(200, startHeight + (touch.clientY - startY));
+                    setSize({ width: newWidth, height: newHeight });
+                  };
+                  
+                  const handleTouchEnd = () => {
+                    document.removeEventListener('touchmove', handleResize);
+                    document.removeEventListener('touchend', handleTouchEnd);
+                  };
+                  
+                  document.addEventListener('touchmove', handleResize);
+                  document.addEventListener('touchend', handleTouchEnd);
+                }}
+              >
+                <div className="w-full h-full flex items-end justify-end">
+                  <div className="w-2 h-2 border-r border-b border-border opacity-50" />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
         

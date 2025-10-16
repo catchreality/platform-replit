@@ -392,31 +392,32 @@ export default function Watch() {
     <div className="max-w-7xl mx-auto">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gradient mb-2">
               Watch
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-sm md:text-base">
               Discover amazing content from creators around the world
             </p>
           </div>
           
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button
               onClick={() => setIsFilterDialogOpen(true)}
               variant="outline"
-              className="gap-2"
+              className="gap-2 flex-1 md:flex-none"
             >
               <Filter className="h-4 w-4" />
-              Preferences
+              <span className="hidden sm:inline">Preferences</span>
             </Button>
             <Button
               onClick={() => setIsWatchPartyOpen(true)}
-              className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80"
+              className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 flex-1 md:flex-none"
             >
               <Video className="h-4 w-4 mr-2" />
-              Start Watch Party
+              <span className="hidden sm:inline">Start Watch Party</span>
+              <span className="sm:hidden">Watch Party</span>
             </Button>
           </div>
         </div>
@@ -454,7 +455,7 @@ export default function Watch() {
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Filters Sidebar */}
-        <div className="lg:w-80 space-y-6">
+        <div className="lg:w-80 w-full space-y-6">
           {/* Channels Section */}
           <Card className="glass-card">
             <CardHeader>
@@ -469,7 +470,7 @@ export default function Watch() {
           </Card>
 
           {/* Filters Card */}
-          <Card className="glass-card sticky top-24">
+          <Card className="glass-card lg:sticky lg:top-24">
             <CardHeader>
               <div className="flex items-center space-x-2">
                 <Filter className="h-5 w-5 text-primary" />
