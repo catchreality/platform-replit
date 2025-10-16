@@ -588,6 +588,35 @@ export type Database = {
         }
         Relationships: []
       }
+      music_remixes: {
+        Row: {
+          created_at: string
+          id: string
+          original_post_id: string
+          remix_url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          original_post_id: string
+          remix_url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          original_post_id?: string
+          remix_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_remixes_original_post_id_fkey"
+            columns: ["original_post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string

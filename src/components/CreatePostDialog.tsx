@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Image, Video, Music, Type, Upload, X, ChevronDown } from 'lucide-react';
+import { Image, Video, Music, Type, Upload, X, ChevronDown, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -8,9 +8,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 interface CreatePostDialogProps {
@@ -38,7 +40,12 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isAIInfoOpen, setIsAIInfoOpen] = useState(false);
   const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [musicPrompt, setMusicPrompt] = useState('');
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
+  const [remixPrompt, setRemixPrompt] = useState('');
   const { toast } = useToast();
+  const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
 
   // Load user's channels
   const loadChannels = async () => {
@@ -513,6 +520,59 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                   onRemoveThumbnail={removeThumbnail}
                 />
               )}
+
+              {/* AI Music Generation for Videos */}
+              {mediaFile && mediaFile.type.startsWith('video/') && (
+                <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold">AI Soundtrack</Label>
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <Label htmlFor="music-prompt-video">Generate AI Music</Label>
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          id="music-prompt-video"
+                          placeholder="e.g., upbeat electronic, calm piano..."
+                          value={musicPrompt}
+                          onChange={(e) => setMusicPrompt(e.target.value)}
+                        />
+                        <Button
+                          type="button"
+                          onClick={async () => {
+                            const url = await generateMusic(musicPrompt, false);
+                            if (url) setMusicUrl(url);
+                          }}
+                          disabled={generatingMusic || pollingMusic}
+                        >
+                          {generatingMusic || pollingMusic ? 'Generating...' : 'Generate'}
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {musicUrl && (
+                      <>
+                        <div className="p-3 bg-muted rounded-lg">
+                          <audio src={musicUrl} controls className="w-full" />
+                        </div>
+                        
+                        <div className="flex items-center space-x-2">
+                          <Switch
+                            id="mute-video-audio"
+                            checked={muteOriginalAudio}
+                            onCheckedChange={setMuteOriginalAudio}
+                          />
+                          <Label htmlFor="mute-video-audio" className="cursor-pointer text-sm">
+                            Mute original video audio and replace with AI soundtrack
+                          </Label>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="music" className="space-y-4">
@@ -561,6 +621,19 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                   </div>
                 )}
               </div>
+
+              {/* AI Remix Generation Option for Music Uploads */}
+              {mediaFile && mediaFile.type.startsWith('audio/') && (
+                <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold">Create AI Remix</Label>
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Generate AI remixes after uploading (max 3 remixes per track)
+                  </p>
+                </div>
+              )}
               
               {/* Music Thumbnail Upload */}
               {mediaFile && mediaFile.type.startsWith('audio/') && (

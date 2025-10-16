@@ -11,6 +11,7 @@ import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import EditPostDialog from '@/components/EditPostDialog';
 import ContentViewer from '@/components/ContentViewer';
+import MusicRemixManager from '@/components/MusicRemixManager';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';

@@ -8,11 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
-import { X, Upload, Wand2, Film, ChevronsUpDown, Check } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { X, Upload, Wand2, Film, ChevronsUpDown, Check, Music } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useVideoThumbnail } from '@/hooks/useVideoThumbnail';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
+import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 import { cn } from '@/lib/utils';
 
@@ -63,9 +65,13 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
   const [channels, setChannels] = useState<any[]>([]);
   const [openChannelCombo, setOpenChannelCombo] = useState(false);
+  const [musicPrompt, setMusicPrompt] = useState('');
+  const [musicUrl, setMusicUrl] = useState<string | null>(null);
+  const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
+  const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
 
   useEffect(() => {
     if (post && open) {
@@ -80,6 +86,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
       setSelectedChannelId(post.channel_id || '');
       setNewThumbnail(null);
       setThumbnailPreview(null);
+      setMusicUrl(post.soundtrack_url || null);
+      setMuteOriginalAudio(post.mute_original_audio || false);
+      setMusicPrompt('');
       loadChannels();
     }
   }, [post, open]);
@@ -189,6 +198,22 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     }
   };
 
+  const handleGenerateMusic = async () => {
+    if (!musicPrompt.trim()) {
+      toast({
+        title: "Prompt required",
+        description: "Please enter a description for the AI to generate music",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const url = await generateMusic(musicPrompt, false);
+    if (url) {
+      setMusicUrl(url);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -223,7 +248,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         category: formData.categories.join(', '),
         tags: formData.tags,
         thumbnail_url: thumbnailUrl,
-        channel_id: selectedChannelId || null
+        channel_id: selectedChannelId || null,
+        soundtrack_url: musicUrl,
+        mute_original_audio: muteOriginalAudio
       };
 
       await onPostUpdated(post.id, updates);
@@ -421,6 +448,56 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
               className="h-24"
             />
           </div>
+
+          {/* AI Music Generation for Videos */}
+          {post.type === 'video' && (
+            <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-semibold">AI Soundtrack</Label>
+                <Music className="h-4 w-4 text-primary" />
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="music-prompt">Generate AI Music</Label>
+                  <div className="flex gap-2 mt-2">
+                    <Input
+                      id="music-prompt"
+                      placeholder="e.g., upbeat electronic, calm piano..."
+                      value={musicPrompt}
+                      onChange={(e) => setMusicPrompt(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleGenerateMusic}
+                      disabled={generatingMusic || pollingMusic}
+                    >
+                      {generatingMusic || pollingMusic ? 'Generating...' : 'Generate'}
+                    </Button>
+                  </div>
+                </div>
+                
+                {musicUrl && (
+                  <>
+                    <div className="p-3 bg-muted rounded-lg">
+                      <audio src={musicUrl} controls className="w-full" />
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="mute-audio"
+                        checked={muteOriginalAudio}
+                        onCheckedChange={setMuteOriginalAudio}
+                      />
+                      <Label htmlFor="mute-audio" className="cursor-pointer text-sm">
+                        Mute original video audio and replace with AI soundtrack
+                      </Label>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Categories */}
           <div>
