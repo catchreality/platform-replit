@@ -16,6 +16,7 @@ import { useVideoThumbnail } from '@/hooks/useVideoThumbnail';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import MusicRemixManager from '@/components/MusicRemixManager';
 import { cn } from '@/lib/utils';
 
 interface EditPostDialogProps {
@@ -68,10 +69,17 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [musicPrompt, setMusicPrompt] = useState('');
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | undefined>();
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
   const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setCurrentUserId(user?.id);
+    });
+  }, []);
 
   useEffect(() => {
     if (post && open) {
@@ -496,6 +504,21 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                   </>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* AI Music Remixes for Music Posts */}
+          {post.type === 'music' && (
+            <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-semibold">AI Remixes</Label>
+                <Music className="h-4 w-4 text-primary" />
+              </div>
+              <MusicRemixManager 
+                postId={post.id}
+                authorId={post.author_id}
+                currentUserId={currentUserId}
+              />
             </div>
           )}
 
