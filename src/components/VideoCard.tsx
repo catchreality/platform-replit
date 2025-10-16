@@ -396,6 +396,17 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
               </Button>
             )}
           </div>
+
+          {/* Music Remixes Section */}
+          {post.type === 'music' && (
+            <div className="mt-4 pt-4 border-t border-border/50">
+              <MusicRemixManager 
+                postId={post.id}
+                authorId={post.author_id}
+                currentUserId={user?.id}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 

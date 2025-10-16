@@ -197,7 +197,13 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
 
       // Determine content type based on media file or activeTab
       let contentType = 'text';
-      if (mediaFile) {
+      let finalMediaUrl = mediaUrl;
+      
+      // If AI music was generated and no file uploaded, use AI music
+      if (activeTab === 'music' && !mediaFile && musicUrl) {
+        finalMediaUrl = musicUrl;
+        contentType = 'music';
+      } else if (mediaFile) {
         if (mediaFile.type.startsWith('video/')) {
           contentType = 'video';
         } else if (mediaFile.type.startsWith('audio/')) {
@@ -216,7 +222,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           type: activeTab,
           title: formData.title,
           body: formData.body,
-          media_url: mediaUrl,
+          media_url: finalMediaUrl,
           thumbnail_url: thumbnailUrl,
           embed_url: formData.embedUrl || null,
           category: formData.categories.join(', '),
@@ -224,13 +230,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           visibility: formData.visibility,
           content_type: contentType,
           is_360: formData.is360,
-          ai_generated: formData.ai_generated,
+          ai_generated: musicUrl && !mediaFile ? true : formData.ai_generated,
           channel_id: formData.channel_id,
           uploaded_from: uploadedFrom,
           post_to_channel_feed: formData.post_to_channel_feed,
           post_to_platform_feed: formData.post_to_platform_feed,
           post_to_channel_content: formData.post_to_channel_content,
-          post_to_watch: formData.post_to_watch
+          post_to_watch: formData.post_to_watch,
+          soundtrack_url: activeTab === 'video' ? musicUrl : null,
+          mute_original_audio: activeTab === 'video' ? muteOriginalAudio : false
         });
 
       if (error) throw error;
@@ -259,6 +267,10 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
       setMediaFile(null);
       setMediaPreview(null);
       setThumbnailFile(null);
+      setMusicUrl(null);
+      setMusicPrompt('');
+      setMuteOriginalAudio(false);
+      setRemixPrompt('');
       setActiveTab('text');
       
       onPostCreated();
@@ -622,15 +634,56 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                 )}
               </div>
 
-              {/* AI Remix Generation Option for Music Uploads */}
+              {/* AI Music Generation for Music Tab */}
+              <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold">AI Music Generation</Label>
+                  <Sparkles className="h-4 w-4 text-primary" />
+                </div>
+                
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="music-prompt">Generate AI Music Track</Label>
+                    <div className="flex gap-2 mt-2">
+                      <Input
+                        id="music-prompt"
+                        placeholder="e.g., an acoustic blues song about shoreditch..."
+                        value={musicPrompt}
+                        onChange={(e) => setMusicPrompt(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        onClick={async () => {
+                          const url = await generateMusic(musicPrompt, false);
+                          if (url) setMusicUrl(url);
+                        }}
+                        disabled={generatingMusic || pollingMusic}
+                      >
+                        {generatingMusic || pollingMusic ? 'Generating...' : 'Generate'}
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  {musicUrl && (
+                    <div className="p-3 bg-muted rounded-lg">
+                      <audio src={musicUrl} controls className="w-full" />
+                      <p className="text-xs text-muted-foreground mt-2">
+                        This AI-generated track will be uploaded. You can create remixes after posting.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* AI Remix Info for Uploaded Music */}
               {mediaFile && mediaFile.type.startsWith('audio/') && (
                 <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-semibold">Create AI Remix</Label>
+                    <Label className="text-sm font-semibold">AI Remixes</Label>
                     <Sparkles className="h-4 w-4 text-primary" />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Generate AI remixes after uploading (max 3 remixes per track)
+                    After uploading, you can create up to 3 AI remixes of your track on the Watch page
                   </p>
                 </div>
               )}
