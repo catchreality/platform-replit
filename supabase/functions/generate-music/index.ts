@@ -56,16 +56,27 @@ serve(async (req) => {
     };
 
     if (isRemix) {
-      // Remix-specific parameters
+      // Remix-specific parameters - always use custom mode for remixes
       requestBody.uploadUrl = uploadUrl;
       requestBody.customMode = true;
-      requestBody.styleWeight = styleWeight;
-      requestBody.weirdnessConstraint = weirdnessConstraint;
-      requestBody.audioWeight = audioWeight;
+      
+      // These parameters control how the remix relates to the original
+      requestBody.styleWeight = Number(styleWeight);
+      requestBody.weirdnessConstraint = Number(weirdnessConstraint);
+      requestBody.audioWeight = Number(audioWeight);
       
       if (style) requestBody.style = style;
       if (vocalGender) requestBody.vocalGender = vocalGender;
       if (negativeTags) requestBody.negativeTags = negativeTags;
+      
+      console.log('Remix settings:', {
+        styleWeight: requestBody.styleWeight,
+        weirdnessConstraint: requestBody.weirdnessConstraint,
+        audioWeight: requestBody.audioWeight,
+        style: requestBody.style || 'none',
+        vocalGender: requestBody.vocalGender || 'auto',
+        negativeTags: requestBody.negativeTags || 'none'
+      });
     } else {
       // Standard generation
       requestBody.customMode = false;
