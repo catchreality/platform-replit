@@ -26,7 +26,7 @@ serve(async (req) => {
     console.log('Checking music generation status for jobs:', jobIds);
 
     // Check status for all jobs
-    const response = await fetch(`https://api.sunoapi.com/api/v1/suno/fetch?ids=${jobIds.join(',')}`, {
+    const response = await fetch(`https://api.sunoapi.com/v1/suno/fetch?ids=${jobIds.join(',')}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
