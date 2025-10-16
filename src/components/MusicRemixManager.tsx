@@ -26,7 +26,7 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
   const [styleWeight, setStyleWeight] = useState(0.65);
   const [weirdnessConstraint, setWeirdnessConstraint] = useState(0.65);
   const [audioWeight, setAudioWeight] = useState(0.65);
-  const [vocalGender, setVocalGender] = useState<'m' | 'f' | ''>('');
+  const [vocalGender, setVocalGender] = useState<'m' | 'f' | undefined>();
   const [negativeTags, setNegativeTags] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -235,12 +235,11 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
 
                   <div className="space-y-2">
                     <Label className="text-xs text-muted-foreground">Vocal Gender (optional)</Label>
-                    <Select value={vocalGender} onValueChange={(v) => setVocalGender(v as 'm' | 'f' | '')}>
+                    <Select value={vocalGender || undefined} onValueChange={(v) => setVocalGender(v as 'm' | 'f')}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Auto" />
+                        <SelectValue placeholder="Auto (no preference)" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">Auto</SelectItem>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="m">Male</SelectItem>
                         <SelectItem value="f">Female</SelectItem>
                       </SelectContent>
