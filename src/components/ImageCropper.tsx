@@ -124,15 +124,20 @@ export default function ImageCropper({
 
     // Calculate the source rectangle from the positioned/scaled image
     const containerRect = container.getBoundingClientRect();
-    const totalScale = scale * scaleX;
-    const totalScaleY = scale * scaleY;
-    const scaleRatioX = imageSize.width / (imageRef.current.width * totalScale);
-    const scaleRatioY = imageSize.height / (imageRef.current.height * totalScaleY);
     
-    const sourceX = -position.x * scaleRatioX;
-    const sourceY = -position.y * scaleRatioY;
-    const sourceWidth = containerRect.width * scaleRatioX;
-    const sourceHeight = containerRect.height * scaleRatioY;
+    // Get the displayed size of the image element
+    const displayedWidth = imageSize.width * scale * scaleX;
+    const displayedHeight = imageSize.height * scale * scaleY;
+    
+    // Calculate how much of the original image each displayed pixel represents
+    const pixelRatioX = imageSize.width / displayedWidth;
+    const pixelRatioY = imageSize.height / displayedHeight;
+    
+    // Calculate the source rectangle in the original image coordinates
+    const sourceX = Math.max(0, -position.x * pixelRatioX);
+    const sourceY = Math.max(0, -position.y * pixelRatioY);
+    const sourceWidth = Math.min(imageSize.width - sourceX, containerRect.width * pixelRatioX);
+    const sourceHeight = Math.min(imageSize.height - sourceY, containerRect.height * pixelRatioY);
 
     // Draw the cropped portion
     ctx.drawImage(
