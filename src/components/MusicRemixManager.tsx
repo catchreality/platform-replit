@@ -104,9 +104,24 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
         await loadRemixes();
       }
     } catch (error: any) {
+      console.error('Remix generation error:', error);
+      const errorMessage = error.message || 'Failed to generate remix';
+      
+      // Show specific error messages for common issues
+      let title = "Failed to create remix";
+      let description = errorMessage;
+      
+      if (errorMessage.includes('matches existing work of art') || errorMessage.includes('413')) {
+        title = "Copyright Detection";
+        description = "This audio was flagged as copyrighted content. Please use only original music you have rights to.";
+      } else if (errorMessage.includes('audio') && errorMessage.includes('long')) {
+        title = "Audio Too Long";
+        description = "The audio file exceeds the maximum length of 8 minutes.";
+      }
+      
       toast({
-        title: "Failed to create remix",
-        description: error.message,
+        title,
+        description,
         variant: "destructive"
       });
     } finally {
