@@ -26,7 +26,7 @@ serve(async (req) => {
     console.log('Generating music with prompt:', prompt);
 
     // Create music generation request
-    const response = await fetch('https://api.sunoapi.com/v1/suno/create', {
+    const response = await fetch('https://api.sunoapi.com/api/v1/suno/create', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${sunoApiKey}`,
