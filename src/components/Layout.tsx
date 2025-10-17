@@ -1,4 +1,4 @@
-import { Search, Bell, Home, Play, PlusCircle, Zap, X, User as UserIcon, Settings as SettingsIcon } from 'lucide-react';
+import { Search, Bell, Home, Play, PlusCircle, Zap, X, User as UserIcon, Settings as SettingsIcon, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -376,7 +376,7 @@ export default function Layout({ children }: LayoutProps) {
                 className="md:hidden"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               >
-                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </Button>
             </div>
           </div>
@@ -424,8 +424,32 @@ export default function Layout({ children }: LayoutProps) {
         {children}
       </main>
 
+      {/* Mobile Bottom Navigation */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[9990] glass-card border-t border-border/50 safe-area-inset-bottom">
+        <nav className="flex items-center justify-around px-2 py-3">
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            const isActive = isActiveRoute(item.href);
+            return (
+              <Link
+                key={item.name}
+                to={item.href}
+                className={`flex flex-col items-center space-y-1 px-3 py-2 rounded-xl transition-all duration-200 ${
+                  isActive
+                    ? 'text-primary'
+                    : 'text-muted-foreground'
+                }`}
+              >
+                <Icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5]' : ''}`} />
+                <span className="text-[10px] font-medium">{item.name}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
       {/* Footer */}
-      <footer className="glass-card rounded-none border-t border-border/50 mt-12">
+      <footer className="glass-card rounded-none border-t border-border/50 mt-12 mb-20 md:mb-0">
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">
             <div className="flex items-center justify-center space-x-3 mb-4">
