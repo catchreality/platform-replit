@@ -118,8 +118,8 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
       ref={chatRef}
       className={`fixed select-none transition-all duration-300 ${
         isMinimized 
-          ? 'z-40' 
-          : 'z-50'
+          ? 'z-[9998]' 
+          : 'z-[9999]'
       }`}
       style={{
         left: !isMinimized ? `${position.x}px` : (isMobile ? '0' : 'auto'),

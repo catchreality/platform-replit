@@ -70,6 +70,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
+  const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
@@ -244,7 +245,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                 if (post.is_360) {
                   setIs360ViewerOpen(true);
                 } else {
-                  setIsPlaying(true);
+                  setIsFullscreenOpen(true);
                 }
               }}
             >
@@ -286,7 +287,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                     if (post.is_360) {
                       setIs360ViewerOpen(true);
                     } else {
-                      setIsPlaying(true);
+                      setIsFullscreenOpen(true);
                     }
                   }}
                 >
@@ -455,8 +456,19 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
           contentUrl={post.media_url}
           contentType={post.type}
           title={post.title || post.body || 'Untitled'}
-          description={post.body}
           is360={true}
+        />
+      )}
+
+      {/* Fullscreen Content Viewer */}
+      {!post.is_360 && (
+        <ContentViewer
+          isOpen={isFullscreenOpen}
+          onClose={() => setIsFullscreenOpen(false)}
+          contentUrl={post.media_url}
+          contentType={post.type}
+          title={post.title || post.body || 'Untitled'}
+          is360={false}
         />
       )}
     </>

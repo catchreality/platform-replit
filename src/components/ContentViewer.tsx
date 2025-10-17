@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogPortal } from '@/components/ui/dialog';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import Image360Viewer from '@/components/Image360Viewer';
 import Video360Viewer from '@/components/Video360Viewer';
 
@@ -186,29 +187,32 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl w-full h-[80vh] p-0 bg-black">
-        <div className="relative w-full h-full flex flex-col">
-          <div className="absolute top-4 left-4 z-10">
-            <h3 className="text-white text-lg font-semibold">{title}</h3>
-            {description && (
-              <p className="text-white/70 text-sm mt-1">{description}</p>
-            )}
+      <DialogPortal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[9980] bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-[9990] grid w-full max-w-full h-screen translate-x-[-50%] translate-y-[-50%] gap-0 border-0 bg-black p-0 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:max-w-4xl sm:h-[80vh] sm:rounded-lg">
+          <div className="relative w-full h-full flex flex-col">
+            <div className="absolute top-4 left-4 z-10">
+              <h3 className="text-white text-lg font-semibold">{title}</h3>
+              {description && (
+                <p className="text-white/70 text-sm mt-1">{description}</p>
+              )}
+            </div>
+            
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+              onClick={onClose}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+            
+            <div className="flex-1 flex items-center justify-center p-4 sm:p-16">
+              {renderContent()}
+            </div>
           </div>
-          
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-          
-          <div className="flex-1 flex items-center justify-center p-16">
-            {renderContent()}
-          </div>
-        </div>
-      </DialogContent>
+        </DialogPrimitive.Content>
+      </DialogPortal>
     </Dialog>
   );
 };
