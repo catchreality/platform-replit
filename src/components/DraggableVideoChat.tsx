@@ -25,8 +25,9 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
   // Initialize position based on device
   useEffect(() => {
     if (isMobile) {
+      // Start smaller on mobile to allow viewing video content below
       setPosition({ x: 10, y: 10 });
-      setSize({ width: window.innerWidth - 20, height: window.innerHeight * 0.6 });
+      setSize({ width: window.innerWidth - 20, height: 250 });
     }
   }, [isMobile]);
 
@@ -121,12 +122,12 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
           : 'z-50'
       }`}
       style={{
-        left: isMobile ? '0px' : (!isMinimized ? `${position.x}px` : 'auto'),
-        top: isMobile ? 'auto' : (!isMinimized ? `${position.y}px` : 'auto'),
-        bottom: isMobile ? '0px' : (isMinimized ? '20px' : 'auto'),
+        left: !isMinimized ? `${position.x}px` : (isMobile ? '0' : 'auto'),
+        top: !isMinimized ? `${position.y}px` : 'auto',
+        bottom: isMinimized ? (isMobile ? '0px' : '20px') : 'auto',
         right: !isMobile && isMinimized ? '20px' : 'auto',
-        width: isMinimized ? (isMobile ? '100%' : '280px') : (isMobile ? '100%' : `${size.width}px`),
-        height: isMinimized ? '56px' : (isMobile ? '60vh' : `${size.height}px`),
+        width: isMinimized ? (isMobile ? '100%' : '280px') : `${size.width}px`,
+        height: isMinimized ? '56px' : `${size.height}px`,
         maxHeight: isMobile && !isMinimized ? '80vh' : 'none',
       }}
     >
@@ -213,9 +214,8 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
               </>
             )}
             
-            {/* Resize handle - hide on mobile */}
-            {!isMobile && (
-              <div
+            {/* Resize handle */}
+            <div
                 className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize opacity-50 hover:opacity-100 transition-opacity"
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -269,7 +269,6 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
                   <div className="w-2 h-2 border-r border-b border-border opacity-50" />
                 </div>
               </div>
-            )}
           </div>
         )}
         
