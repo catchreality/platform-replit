@@ -695,7 +695,7 @@ export default function Watch() {
       {/* Fixed Watch Party Button */}
       <Button
         onClick={() => openWatchParty()}
-        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[9999] bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 shadow-lg h-12 md:h-14 px-4 md:px-6"
+        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[10000] bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 shadow-lg h-12 md:h-14 px-4 md:px-6 pointer-events-auto"
       >
         <Video className="h-5 w-5 md:mr-2" />
         <span className="hidden md:inline">Start Watch Party</span>

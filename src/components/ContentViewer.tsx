@@ -189,9 +189,9 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogPortal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[9980] bg-black/80 pointer-events-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-[9990] grid w-full max-w-full h-screen translate-x-[-50%] translate-y-[-50%] gap-0 border-0 bg-black p-0 shadow-lg duration-200 pointer-events-auto data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:max-w-4xl sm:h-[80vh] sm:rounded-lg">
-          <div className="relative w-full h-full flex flex-col pointer-events-auto">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[9980] bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-[9985] grid w-full max-w-full h-screen translate-x-[-50%] translate-y-[-50%] gap-0 border-0 bg-black p-0 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:max-w-4xl sm:h-[80vh] sm:rounded-lg">
+          <div className="relative w-full h-full flex flex-col">
             <div className="absolute top-4 left-4 z-10">
               <h3 className="text-white text-lg font-semibold">{title}</h3>
               {description && (
