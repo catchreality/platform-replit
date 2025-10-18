@@ -24,16 +24,21 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
 
-  // Initialize position based on device
+  // Initialize position and control state based on device
   useEffect(() => {
     if (isMobile) {
       // Start smaller on mobile to allow viewing video content below
       setPosition({ x: 10, y: 10 });
       setSize({ width: window.innerWidth - 20, height: 250 });
-      // Collapse controls by default on mobile
-      setIsControlsCollapsed(true);
     }
   }, [isMobile]);
+
+  // Always start with controls collapsed on mobile
+  useEffect(() => {
+    if (isMobile && isOpen) {
+      setIsControlsCollapsed(true);
+    }
+  }, [isMobile, isOpen]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -184,13 +189,13 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute top-1 right-1 h-6 w-6 z-10 bg-background/80 hover:bg-background/90 backdrop-blur-sm"
+                  className="absolute top-1 right-1 h-7 w-7 z-10 bg-primary/20 hover:bg-primary/30 backdrop-blur-sm border border-primary/30 shadow-lg"
                   title={isControlsCollapsed ? "Show controls" : "Hide controls"}
                 >
                   {isControlsCollapsed ? (
-                    <ChevronDown className="h-3 w-3" />
+                    <ChevronDown className="h-4 w-4 text-primary" />
                   ) : (
-                    <ChevronUp className="h-3 w-3" />
+                    <ChevronUp className="h-4 w-4 text-primary" />
                   )}
                 </Button>
               </CollapsibleTrigger>
