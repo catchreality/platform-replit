@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Move, Minimize2, Maximize2, Users, ChevronUp } from 'lucide-react';
+import { X, Move, Minimize2, Maximize2, Users, ChevronUp, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import WatchPartyManager from './WatchPartyManager';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useWatchParty } from '@/contexts/WatchPartyContext';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface DraggableVideoChatProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
   const [size, setSize] = useState({ width: 400, height: 300 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
 
   // Initialize position based on device
@@ -28,6 +30,8 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
       // Start smaller on mobile to allow viewing video content below
       setPosition({ x: 10, y: 10 });
       setSize({ width: window.innerWidth - 20, height: 250 });
+      // Collapse controls by default on mobile
+      setIsControlsCollapsed(true);
     }
   }, [isMobile]);
 
@@ -134,58 +138,120 @@ const DraggableVideoChat: React.FC<DraggableVideoChatProps> = ({ isOpen, onClose
       <Card className={`glass-card border-primary/20 shadow-2xl h-full flex flex-col ${
         isMinimized ? 'rounded-full' : ''
       }`}>
-        {/* Header */}
-        <div
-          className={`flex items-center justify-between cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none ${
-            isMinimized 
-              ? 'p-2 rounded-full' 
-              : 'p-3 border-b border-border/50'
-          }`}
-          onMouseDown={!isMinimized ? handleMouseDown : undefined}
-          onTouchStart={!isMinimized ? handleTouchStart : undefined}
-        >
-          <div className="flex items-center space-x-2 flex-1 min-w-0">
-            <Users className="h-4 w-4 text-primary shrink-0" />
-            <span className="text-sm font-semibold truncate">Watch Party</span>
-            <Badge variant="secondary" className="bg-green-500/90 text-white text-[10px] px-1.5 py-0 h-4 shrink-0">
-              Live
-            </Badge>
-          </div>
-          
-          <div className="flex items-center space-x-1 shrink-0">
-            {isMinimized && (
+        {/* Header - Collapsible on Mobile */}
+        {!isMinimized && isMobile && (
+          <Collapsible open={!isControlsCollapsed} onOpenChange={(open) => setIsControlsCollapsed(!open)}>
+            <div className="relative">
+              <CollapsibleContent>
+                <div
+                  className="flex items-center justify-between cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none p-3 border-b border-border/50"
+                  onMouseDown={handleMouseDown}
+                  onTouchStart={handleTouchStart}
+                >
+                  <div className="flex items-center space-x-2 flex-1 min-w-0">
+                    <Users className="h-4 w-4 text-primary shrink-0" />
+                    <span className="text-sm font-semibold truncate">Watch Party</span>
+                    <Badge variant="secondary" className="bg-green-500/90 text-white text-[10px] px-1.5 py-0 h-4 shrink-0">
+                      Live
+                    </Badge>
+                  </div>
+                  
+                  <div className="flex items-center space-x-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 hover:bg-background/20"
+                      onClick={() => setIsMinimized(true)}
+                      title="Minimize"
+                    >
+                      <Minimize2 className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 hover:bg-destructive/20 text-destructive"
+                      onClick={onClose}
+                      title="Close Watch Party"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              </CollapsibleContent>
+              
+              {/* Collapse/Expand Toggle Button */}
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-1 right-1 h-6 w-6 z-10 bg-background/80 hover:bg-background/90 backdrop-blur-sm"
+                  title={isControlsCollapsed ? "Show controls" : "Hide controls"}
+                >
+                  {isControlsCollapsed ? (
+                    <ChevronDown className="h-3 w-3" />
+                  ) : (
+                    <ChevronUp className="h-3 w-3" />
+                  )}
+                </Button>
+              </CollapsibleTrigger>
+            </div>
+          </Collapsible>
+        )}
+        
+        {/* Header - Non-collapsible on Desktop or when Minimized */}
+        {(!isMobile || isMinimized) && (
+          <div
+            className={`flex items-center justify-between cursor-move bg-gradient-to-r from-primary/10 to-secondary/10 touch-none ${
+              isMinimized 
+                ? 'p-2 rounded-full' 
+                : 'p-3 border-b border-border/50'
+            }`}
+            onMouseDown={!isMinimized ? handleMouseDown : undefined}
+            onTouchStart={!isMinimized ? handleTouchStart : undefined}
+          >
+            <div className="flex items-center space-x-2 flex-1 min-w-0">
+              <Users className="h-4 w-4 text-primary shrink-0" />
+              <span className="text-sm font-semibold truncate">Watch Party</span>
+              <Badge variant="secondary" className="bg-green-500/90 text-white text-[10px] px-1.5 py-0 h-4 shrink-0">
+                Live
+              </Badge>
+            </div>
+            
+            <div className="flex items-center space-x-1 shrink-0">
+              {isMinimized && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 hover:bg-primary/20"
+                  onClick={() => setIsMinimized(false)}
+                  title="Restore Watch Party"
+                >
+                  <ChevronUp className="h-4 w-4" />
+                </Button>
+              )}
+              {!isMinimized && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 hover:bg-background/20"
+                  onClick={() => setIsMinimized(true)}
+                  title="Minimize"
+                >
+                  <Minimize2 className="h-3 w-3" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 hover:bg-primary/20"
-                onClick={() => setIsMinimized(false)}
-                title="Restore Watch Party"
+                className="h-6 w-6 hover:bg-destructive/20 text-destructive"
+                onClick={onClose}
+                title="Close Watch Party"
               >
-                <ChevronUp className="h-4 w-4" />
+                <X className="h-3 w-3" />
               </Button>
-            )}
-            {!isMinimized && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 hover:bg-background/20"
-                onClick={() => setIsMinimized(true)}
-                title="Minimize"
-              >
-                <Minimize2 className="h-3 w-3" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 hover:bg-destructive/20 text-destructive"
-              onClick={onClose}
-              title="Close Watch Party"
-            >
-              <X className="h-3 w-3" />
-            </Button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Content */}
         {!isMinimized && (
