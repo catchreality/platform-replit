@@ -410,14 +410,6 @@ export default function Watch() {
               <Filter className="h-4 w-4" />
               <span className="hidden sm:inline">Preferences</span>
             </Button>
-            <Button
-              onClick={() => openWatchParty()}
-              className="bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 flex-1 md:flex-none"
-            >
-              <Video className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Start Watch Party</span>
-              <span className="sm:hidden">Watch Party</span>
-            </Button>
           </div>
         </div>
 
@@ -699,6 +691,15 @@ export default function Watch() {
         userId={user?.id || null}
         onGroupsChanged={() => user?.id && loadPreferenceGroups(user.id)}
       />
+
+      {/* Fixed Watch Party Button */}
+      <Button
+        onClick={() => openWatchParty()}
+        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[9999] bg-gradient-to-r from-primary to-secondary hover:from-primary/80 hover:to-secondary/80 shadow-lg h-12 md:h-14 px-4 md:px-6"
+      >
+        <Video className="h-5 w-5 md:mr-2" />
+        <span className="hidden md:inline">Start Watch Party</span>
+      </Button>
     </div>
   );
 }
