@@ -102,6 +102,25 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
             className="max-w-full max-h-full object-contain"
           />
         );
+      case 'music':
+      case 'audio':
+        return (
+          <div className="flex flex-col items-center justify-center h-full w-full text-white px-4">
+            <div className="mb-6">
+              <div className="w-32 h-32 bg-gradient-to-br from-purple-500/30 via-blue-500/30 to-teal-500/30 rounded-full flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-primary rounded-full animate-pulse"></div>
+              </div>
+            </div>
+            <audio 
+              src={contentUrl} 
+              controls 
+              className="w-full max-w-2xl"
+              autoPlay
+            >
+              Your browser does not support the audio tag.
+            </audio>
+          </div>
+        );
       case 'video':
         // Check if it's a YouTube or embed URL
         const embedUrl = getYouTubeEmbedUrl(contentUrl);
@@ -128,24 +147,6 @@ const ContentViewer: React.FC<ContentViewerProps> = ({
           >
             Your browser does not support the video tag.
           </video>
-        );
-      case 'audio':
-        return (
-          <div className="flex flex-col items-center justify-center h-full text-white">
-            <div className="mb-4">
-              <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center mb-4">
-                <div className="w-8 h-8 bg-primary rounded-full animate-pulse"></div>
-              </div>
-            </div>
-            <audio 
-              src={contentUrl} 
-              controls 
-              className="w-full max-w-md"
-              autoPlay
-            >
-              Your browser does not support the audio tag.
-            </audio>
-          </div>
         );
       case 'text':
         return (
