@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, MessageCircle, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, Play, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
@@ -58,6 +58,7 @@ export const FeaturedContent = ({
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [commentsCollapsed, setCommentsCollapsed] = useState(false);
   const { openWatchParty } = useWatchParty();
 
   useEffect(() => {
@@ -121,49 +122,57 @@ export const FeaturedContent = ({
 
   const loadComments = async (postId: string) => {
     try {
-      // Fetch comments
+      // Fetch comments with profiles in a single query
       const { data: commentsData, error: commentsError } = await supabase
         .from('comments')
-        .select('id, content, user_id, created_at')
+        .select(`
+          id,
+          content,
+          user_id,
+          created_at,
+          profiles:user_id (
+            user_id,
+            display_name,
+            handle,
+            avatar_url
+          )
+        `)
         .eq('post_id', postId)
         .order('created_at', { ascending: false });
 
-      if (commentsError) throw commentsError;
+      if (commentsError) {
+        console.error('Comments error:', commentsError);
+        throw commentsError;
+      }
 
       if (!commentsData || commentsData.length === 0) {
         setComments([]);
         return;
       }
 
-      // Get unique user IDs
-      const userIds = [...new Set(commentsData.map(c => c.user_id))];
-
-      // Fetch profiles for all users
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, handle, avatar_url')
-        .in('user_id', userIds);
-
-      if (profilesError) throw profilesError;
-
-      // Create a map of user_id to profile
-      const profilesMap = new Map(
-        (profilesData || []).map(p => [p.user_id, p])
-      );
-
-      // Merge comments with profiles
-      const commentsWithProfiles = commentsData.map(comment => ({
-        ...comment,
-        profiles: profilesMap.get(comment.user_id) || {
-          display_name: 'Unknown User',
-          handle: 'unknown',
-          avatar_url: null
-        }
+      // Transform the data to match the Comment interface
+      const transformedComments = commentsData.map(comment => ({
+        id: comment.id,
+        content: comment.content,
+        user_id: comment.user_id,
+        created_at: comment.created_at,
+        profiles: Array.isArray(comment.profiles) 
+          ? comment.profiles[0] || {
+              display_name: 'Unknown User',
+              handle: 'unknown',
+              avatar_url: null
+            }
+          : comment.profiles || {
+              display_name: 'Unknown User',
+              handle: 'unknown',
+              avatar_url: null
+            }
       }));
 
-      setComments(commentsWithProfiles);
+      setComments(transformedComments);
     } catch (error: any) {
       console.error('Error loading comments:', error);
+      setComments([]);
     }
   };
 
@@ -266,9 +275,9 @@ export const FeaturedContent = ({
       </div>
 
       {/* Main Content Grid - Video/Audio and Comments Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${commentsCollapsed ? '' : 'lg:grid-cols-3'}`}>
         {/* Left Column - Video/Audio Player (2/3 width on desktop) */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className={`space-y-4 ${commentsCollapsed ? '' : 'lg:col-span-2'}`}>
           <Card className="glass-card overflow-hidden">
             {featuredPost.content_type === 'video' && featuredPost.media_url && (
               <video
@@ -308,12 +317,32 @@ export const FeaturedContent = ({
         </div>
 
         {/* Right Column - Comments Section (1/3 width on desktop) */}
-        <div className="lg:col-span-1">
+        <div className={commentsCollapsed ? '' : 'lg:col-span-1'}>
           <Card className="glass-card p-4 space-y-4 h-full flex flex-col">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
-              Comments
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <MessageCircle className="h-5 w-5" />
+                Comments
+              </h3>
+              <Button
+                onClick={() => setCommentsCollapsed(!commentsCollapsed)}
+                variant="ghost"
+                size="sm"
+                className="hidden lg:flex"
+              >
+                {commentsCollapsed ? (
+                  <>
+                    <ChevronUp className="h-4 w-4 mr-1" />
+                    Show Side Panel
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                    Show Below
+                  </>
+                )}
+              </Button>
+            </div>
 
             {/* Comment Input */}
             {currentUser && (
