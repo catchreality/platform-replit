@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,6 +29,7 @@ const categories = [
 ];
 
 export default function Create() {
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState('video');
   
   // Load user's channels
@@ -46,9 +48,19 @@ export default function Create() {
     }
   };
   
-  // Load channels on mount
+  // Load channels on mount and check for featured state
   useEffect(() => {
     loadChannels();
+    
+    // Check if navigated from Featured tab
+    const state = location.state as { featured?: boolean; channelId?: string } | null;
+    if (state?.featured && state?.channelId) {
+      setFormData(prev => ({
+        ...prev,
+        featured: true,
+        channel_id: state.channelId
+      }));
+    }
   }, []);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);

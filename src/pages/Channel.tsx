@@ -733,7 +733,7 @@ const Channel = () => {
             {canEditChannel && (
               <div className="flex gap-2 mb-4">
                 <Button 
-                  onClick={() => navigate('/create')}
+                  onClick={() => navigate('/create', { state: { featured: true, channelId: channel.id } })}
                   className="flex-1"
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
