@@ -128,7 +128,7 @@ export const FeaturedContent = ({
           content,
           user_id,
           created_at,
-          profiles (
+          profiles!comments_user_id_fkey (
             display_name,
             handle,
             avatar_url

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus, ArrowLeft } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus, ArrowLeft, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -58,15 +58,18 @@ export default function Create() {
     // Check if navigated from Featured tab
     const state = location.state as { featured?: boolean; channelId?: string } | null;
     if (state?.featured && state?.channelId) {
-      setFormData(prev => ({
-        ...prev,
-        featured: true,
-        featured_only: true,
-        channel_id: state.channelId
-      }));
-      setUploadedChannelId(state.channelId);
+      // Set form data for featured upload - use setTimeout to ensure channels are loaded first
+      setTimeout(() => {
+        setFormData(prev => ({
+          ...prev,
+          featured: true,
+          featured_only: true,
+          channel_id: state.channelId!
+        }));
+        setUploadedChannelId(state.channelId!);
+      }, 100);
     }
-  }, []);
+  }, [location]);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
   const [isLiveStreamDialogOpen, setIsLiveStreamDialogOpen] = useState(false);
   const [isCreateChannelDialogOpen, setIsCreateChannelDialogOpen] = useState(false);
@@ -1068,6 +1071,18 @@ export default function Create() {
 
                   {formData.channel_id && (
                     <div className="border-t border-border/30 pt-4 space-y-3">
+                      {location.state && (location.state as any).featured && (
+                        <div className="mb-4 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                          <div className="flex items-center gap-2 text-primary">
+                            <Star className="h-4 w-4" />
+                            <p className="text-sm font-semibold">Uploading to Featured Section</p>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            This content will appear in your channel's Featured tab
+                          </p>
+                        </div>
+                      )}
+                      
                       <div className="flex items-center space-x-2">
                         <Checkbox
                           id="featured"
