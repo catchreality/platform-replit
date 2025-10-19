@@ -1,10 +1,21 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, MessageCircle, Play } from "lucide-react";
+import { ArrowLeft, MessageCircle, Play, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface FeaturedContentProps {
   channelId: string;
@@ -52,22 +63,24 @@ export const FeaturedContent = ({
   useEffect(() => {
     loadFeaturedContent();
     loadCurrentUser();
+  }, [channelId]);
+
+  useEffect(() => {
+    if (!featuredPost?.id) return;
     
-    // Subscribe to real-time comments
+    // Subscribe to real-time comments only when we have a featured post
     const commentsChannel = supabase
-      .channel(`featured-comments-${channelId}`)
+      .channel(`featured-comments-${featuredPost.id}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'comments',
-          filter: `post_id=eq.${featuredPost?.id}`
+          filter: `post_id=eq.${featuredPost.id}`
         },
         () => {
-          if (featuredPost) {
-            loadComments(featuredPost.id);
-          }
+          loadComments(featuredPost.id);
         }
       )
       .subscribe();
@@ -75,7 +88,7 @@ export const FeaturedContent = ({
     return () => {
       supabase.removeChannel(commentsChannel);
     };
-  }, [channelId, featuredPost?.id]);
+  }, [featuredPost?.id]);
 
   const loadCurrentUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -158,6 +171,27 @@ export const FeaturedContent = ({
     }
   };
 
+  const handleDeleteFeatured = async () => {
+    if (!featuredPost) return;
+
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .update({ 
+          featured: false,
+          featured_only: false 
+        })
+        .eq('id', featuredPost.id);
+
+      if (error) throw error;
+
+      toast.success("Content removed from featured");
+      loadFeaturedContent(); // Reload to show updated state
+    } catch (error: any) {
+      toast.error("Failed to remove content: " + error.message);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -179,10 +213,34 @@ export const FeaturedContent = ({
       {/* Header with Return to Channel button */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">{featuredPost.title || 'Featured Content'}</h2>
-        <Button onClick={onMinimize} variant="secondary" size="sm">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Return to Channel
-        </Button>
+        <div className="flex gap-2">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Remove from Featured
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove Featured Content</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will remove this content from the featured section. The content will still exist in your channel.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteFeatured}>
+                  Remove
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <Button onClick={onMinimize} variant="secondary" size="sm">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Return to Channel
+          </Button>
+        </div>
       </div>
 
       {/* Content Player */}
