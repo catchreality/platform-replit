@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -128,6 +128,7 @@ interface DisplayCollaborator {
 const Channel = () => {
   const { channelId } = useParams<{ channelId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAdmin } = useIsAdmin();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -163,6 +164,7 @@ const Channel = () => {
   const [isFeaturedMinimized, setIsFeaturedMinimized] = useState(false);
   const [addingExistingContent, setAddingExistingContent] = useState(false);
   const [channelPosts, setChannelPosts] = useState<Post[]>([]);
+  const [activeTab, setActiveTab] = useState("feed");
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -170,7 +172,12 @@ const Channel = () => {
       setCurrentUser(user || null);
     };
     getCurrentUser();
-  }, []);
+    
+    // Check if navigated from Create page with tab state
+    if (location.state && (location.state as any).tab) {
+      setActiveTab((location.state as any).tab);
+    }
+  }, [location]);
 
   useEffect(() => {
     if (channelId) {
@@ -637,7 +644,7 @@ const Channel = () => {
         </div>
 
         {/* Content Tabs */}
-        <Tabs defaultValue="feed" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="feed">Feed</TabsTrigger>
             <TabsTrigger value="featured">Featured</TabsTrigger>

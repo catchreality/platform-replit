@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,10 @@ const categories = [
 
 export default function Create() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('video');
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [uploadedChannelId, setUploadedChannelId] = useState<string | null>(null);
   
   // Load user's channels
   const loadChannels = async () => {
@@ -58,8 +61,10 @@ export default function Create() {
       setFormData(prev => ({
         ...prev,
         featured: true,
+        featured_only: true,
         channel_id: state.channelId
       }));
+      setUploadedChannelId(state.channelId);
     }
   }, []);
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
@@ -338,6 +343,12 @@ export default function Create() {
         }
       }
 
+      // Track successful upload
+      setUploadSuccess(true);
+      if (formData.channel_id) {
+        setUploadedChannelId(formData.channel_id);
+      }
+
       toast({
         title: "Upload successful!",
         description: `Your ${type} has been uploaded and posted.`
@@ -375,6 +386,11 @@ export default function Create() {
       setMuteOriginalAudio(false);
       setIsBankDetailsOpen(false);
       removeFile(type);
+      
+      // Scroll to bottom to show return button
+      setTimeout(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }, 100);
 
     } catch (error: any) {
       console.error('Upload error:', error);
@@ -1725,6 +1741,35 @@ export default function Create() {
           </Dialog>
         </TabsContent>
       </Tabs>
+
+      {/* Return to Channel Button */}
+      {uploadSuccess && uploadedChannelId && (
+        <Card className="glass-card mt-6">
+          <CardContent className="pt-6">
+            <div className="text-center space-y-4">
+              <div className="flex items-center justify-center space-x-2 text-primary">
+                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
+                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Upload Complete!</h3>
+                <p className="text-muted-foreground mb-4">Your content has been successfully uploaded to the featured page.</p>
+              </div>
+              <Button 
+                onClick={() => navigate(`/channel/${uploadedChannelId}`, { state: { tab: 'featured' } })}
+                className="bg-gradient-orb"
+                size="lg"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Return to Channel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
