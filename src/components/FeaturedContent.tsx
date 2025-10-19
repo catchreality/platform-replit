@@ -122,54 +122,50 @@ export const FeaturedContent = ({
 
   const loadComments = async (postId: string) => {
     try {
-      // Fetch comments with profiles in a single query
+      // Fetch comments
       const { data: commentsData, error: commentsError } = await supabase
         .from('comments')
-        .select(`
-          id,
-          content,
-          user_id,
-          created_at,
-          profiles:user_id (
-            user_id,
-            display_name,
-            handle,
-            avatar_url
-          )
-        `)
+        .select('id, content, user_id, created_at')
         .eq('post_id', postId)
         .order('created_at', { ascending: false });
 
-      if (commentsError) {
-        console.error('Comments error:', commentsError);
-        throw commentsError;
-      }
+      if (commentsError) throw commentsError;
 
       if (!commentsData || commentsData.length === 0) {
         setComments([]);
         return;
       }
 
-      // Transform the data to match the Comment interface
-      const transformedComments = commentsData.map(comment => ({
+      // Get unique user IDs
+      const userIds = [...new Set(commentsData.map(c => c.user_id))];
+
+      // Fetch profiles for those users
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, handle, avatar_url')
+        .in('user_id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create a map of user_id to profile
+      const profilesMap = new Map(
+        profilesData?.map(p => [p.user_id, p]) || []
+      );
+
+      // Merge comments with profiles
+      const mergedComments = commentsData.map(comment => ({
         id: comment.id,
         content: comment.content,
         user_id: comment.user_id,
         created_at: comment.created_at,
-        profiles: Array.isArray(comment.profiles) 
-          ? comment.profiles[0] || {
-              display_name: 'Unknown User',
-              handle: 'unknown',
-              avatar_url: null
-            }
-          : comment.profiles || {
-              display_name: 'Unknown User',
-              handle: 'unknown',
-              avatar_url: null
-            }
+        profiles: profilesMap.get(comment.user_id) || {
+          display_name: 'Unknown User',
+          handle: 'unknown',
+          avatar_url: null
+        }
       }));
 
-      setComments(transformedComments);
+      setComments(mergedComments);
     } catch (error: any) {
       console.error('Error loading comments:', error);
       setComments([]);
