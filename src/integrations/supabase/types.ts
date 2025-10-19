@@ -714,6 +714,8 @@ export type Database = {
           display_order: number | null
           duration_seconds: number | null
           embed_url: string | null
+          featured: boolean | null
+          featured_only: boolean | null
           id: string
           is_360: boolean | null
           like_count: number | null
@@ -749,6 +751,8 @@ export type Database = {
           display_order?: number | null
           duration_seconds?: number | null
           embed_url?: string | null
+          featured?: boolean | null
+          featured_only?: boolean | null
           id?: string
           is_360?: boolean | null
           like_count?: number | null
@@ -784,6 +788,8 @@ export type Database = {
           display_order?: number | null
           duration_seconds?: number | null
           embed_url?: string | null
+          featured?: boolean | null
+          featured_only?: boolean | null
           id?: string
           is_360?: boolean | null
           like_count?: number | null

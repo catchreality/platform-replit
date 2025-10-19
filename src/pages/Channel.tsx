@@ -19,6 +19,8 @@ import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import ChannelAnalytics from "@/components/ChannelAnalytics";
 import ChannelMessagesDialog from "@/components/ChannelMessagesDialog";
+import { FeaturedContent } from "@/components/FeaturedContent";
+import { MinimizedFeaturedWindow } from "@/components/MinimizedFeaturedWindow";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -157,6 +159,7 @@ const Channel = () => {
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const [spatialDialogOpen, setSpatialDialogOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFeaturedMinimized, setIsFeaturedMinimized] = useState(false);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -634,6 +637,7 @@ const Channel = () => {
         <Tabs defaultValue="feed" className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="feed">Feed</TabsTrigger>
+            <TabsTrigger value="featured">Featured</TabsTrigger>
             <TabsTrigger value="content">Content</TabsTrigger>
             <TabsTrigger value="followers">
               <Users className="h-4 w-4 mr-2" />
@@ -720,6 +724,14 @@ const Channel = () => {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="featured" className="mt-6">
+            <FeaturedContent 
+              channelId={channelId!}
+              channelName={channel?.name || ""}
+              onMinimize={() => setIsFeaturedMinimized(true)}
+            />
           </TabsContent>
 
           <TabsContent value="content" className="space-y-6 mt-6">
@@ -1635,6 +1647,15 @@ const Channel = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Minimized Featured Window */}
+      {isFeaturedMinimized && channel && (
+        <MinimizedFeaturedWindow
+          channelName={channel.name}
+          onExpand={() => setIsFeaturedMinimized(false)}
+          onClose={() => setIsFeaturedMinimized(false)}
+        />
+      )}
     </div>
   );
 };

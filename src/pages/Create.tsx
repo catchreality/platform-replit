@@ -76,6 +76,8 @@ export default function Create() {
     allow_advertising: false,
     channel_id: null as string | null,
     videoUrl: '',
+    featured: false,
+    featured_only: false,
     bankDetails: {
       account_holder_name: '',
       account_number: '',
@@ -292,7 +294,12 @@ export default function Create() {
           channel_id: formData.channel_id,
           uploaded_from: 'create_page',
           soundtrack_url: musicUrl,
-          mute_original_audio: muteOriginalAudio
+          mute_original_audio: muteOriginalAudio,
+          featured: formData.featured,
+          featured_only: formData.featured_only,
+          post_to_channel_feed: formData.featured_only ? false : true,
+          post_to_platform_feed: formData.featured_only ? false : true,
+          post_to_channel_content: formData.featured_only ? false : true
         });
 
       if (error) throw error;
@@ -339,6 +346,8 @@ export default function Create() {
         allow_advertising: false,
         channel_id: null,
         videoUrl: '',
+        featured: false,
+        featured_only: false,
         bankDetails: {
           account_holder_name: '',
           account_number: '',
@@ -1005,6 +1014,62 @@ export default function Create() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div>
+                    <Label>Channel (Optional)</Label>
+                    <Select 
+                      value={formData.channel_id || 'none'} 
+                      onValueChange={(value) => setFormData({...formData, channel_id: value === 'none' ? null : value})}
+                    >
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue placeholder="Select a channel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No Channel</SelectItem>
+                        {channels.map((channel) => (
+                          <SelectItem key={channel.id} value={channel.id}>
+                            {channel.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Post this content to a specific channel
+                    </p>
+                  </div>
+
+                  {formData.channel_id && (
+                    <div className="border-t border-border/30 pt-4 space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="featured"
+                          checked={formData.featured}
+                          onCheckedChange={(checked) => setFormData({...formData, featured: checked as boolean})}
+                        />
+                        <Label htmlFor="featured" className="cursor-pointer">
+                          Feature this content on channel
+                        </Label>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="featured-only"
+                          checked={formData.featured_only}
+                          onCheckedChange={(checked) => setFormData({
+                            ...formData, 
+                            featured_only: checked as boolean,
+                            featured: checked ? true : formData.featured
+                          })}
+                        />
+                        <Label htmlFor="featured-only" className="cursor-pointer">
+                          Featured only (won't appear in feeds or content tabs)
+                        </Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground ml-6">
+                        Featured content appears in the channel's Featured tab, perfect for highlighting special events or launches
+                      </p>
+                    </div>
+                  )}
 
                   <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
                     <DialogTrigger asChild>
