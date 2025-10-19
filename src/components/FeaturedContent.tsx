@@ -128,7 +128,7 @@ export const FeaturedContent = ({
           content,
           user_id,
           created_at,
-          profiles!comments_user_id_fkey (
+          profiles:user_id (
             display_name,
             handle,
             avatar_url
@@ -166,9 +166,8 @@ export const FeaturedContent = ({
   };
 
   const handleStartWatchParty = () => {
-    if (featuredPost) {
-      openWatchParty(featuredPost);
-    }
+    // Open video chat without the post to just show the video chat window
+    openWatchParty();
   };
 
   const handleDeleteFeatured = async () => {
