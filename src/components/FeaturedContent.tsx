@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, MessageCircle, Play, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, MessageCircle, Play, Trash2, ChevronDown, ChevronUp, Edit2, X, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
@@ -59,11 +59,15 @@ export const FeaturedContent = ({
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [commentsCollapsed, setCommentsCollapsed] = useState(false);
+  const [isChannelAdmin, setIsChannelAdmin] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
   const { openWatchParty } = useWatchParty();
 
   useEffect(() => {
     loadFeaturedContent();
     loadCurrentUser();
+    checkChannelAdmin();
   }, [channelId]);
 
   useEffect(() => {
@@ -94,6 +98,20 @@ export const FeaturedContent = ({
   const loadCurrentUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setCurrentUser(user);
+  };
+
+  const checkChannelAdmin = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data, error } = await supabase.rpc('is_channel_admin', {
+      _channel_id: channelId,
+      _user_id: user.id
+    });
+
+    if (!error) {
+      setIsChannelAdmin(data);
+    }
   };
 
   const loadFeaturedContent = async () => {
@@ -198,6 +216,56 @@ export const FeaturedContent = ({
   const handleStartWatchParty = () => {
     // Open video chat without the post to just show the video chat window
     openWatchParty();
+  };
+
+  const handleEditComment = (commentId: string, currentContent: string) => {
+    setEditingCommentId(commentId);
+    setEditingContent(currentContent);
+  };
+
+  const handleSaveEdit = async (commentId: string) => {
+    if (!editingContent.trim()) return;
+
+    try {
+      const { error } = await supabase
+        .from('comments')
+        .update({ content: editingContent.trim() })
+        .eq('id', commentId);
+
+      if (error) throw error;
+
+      setEditingCommentId(null);
+      setEditingContent("");
+      if (featuredPost) {
+        await loadComments(featuredPost.id);
+      }
+      toast.success("Comment updated");
+    } catch (error: any) {
+      toast.error("Failed to update comment: " + error.message);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingCommentId(null);
+    setEditingContent("");
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      const { error } = await supabase
+        .from('comments')
+        .delete()
+        .eq('id', commentId);
+
+      if (error) throw error;
+
+      if (featuredPost) {
+        await loadComments(featuredPost.id);
+      }
+      toast.success("Comment deleted");
+    } catch (error: any) {
+      toast.error("Failed to delete comment: " + error.message);
+    }
   };
 
   const handleDeleteFeatured = async () => {
@@ -361,19 +429,65 @@ export const FeaturedContent = ({
 
             {/* Comments List */}
             <div className="space-y-3 flex-1 overflow-y-auto max-h-[600px]">
-              {comments.map((comment) => (
-                <div key={comment.id} className="p-3 rounded-lg bg-background/30">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-semibold text-sm">
-                      {comment.profiles?.display_name || comment.profiles?.handle}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(comment.created_at).toLocaleDateString()}
-                    </span>
+              {comments.map((comment) => {
+                const canModerate = isChannelAdmin || currentUser?.id === comment.user_id;
+                const isEditing = editingCommentId === comment.id;
+
+                return (
+                  <div key={comment.id} className="p-3 rounded-lg bg-background/30">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm">
+                          {comment.profiles?.display_name || comment.profiles?.handle}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(comment.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {canModerate && !isEditing && (
+                        <div className="flex gap-1">
+                          <Button
+                            onClick={() => handleEditComment(comment.id, comment.content)}
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            onClick={() => handleDeleteComment(comment.id)}
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    {isEditing ? (
+                      <div className="flex gap-2 mt-2">
+                        <input
+                          type="text"
+                          value={editingContent}
+                          onChange={(e) => setEditingContent(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit(comment.id)}
+                          className="flex-1 px-2 py-1 text-sm rounded bg-background/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary"
+                          autoFocus
+                        />
+                        <Button onClick={() => handleSaveEdit(comment.id)} size="sm" className="h-7 w-7 p-0">
+                          <Check className="h-3 w-3" />
+                        </Button>
+                        <Button onClick={handleCancelEdit} variant="ghost" size="sm" className="h-7 w-7 p-0">
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm">{comment.content}</p>
+                    )}
                   </div>
-                  <p className="text-sm">{comment.content}</p>
-                </div>
-              ))}
+                );
+              })}
               {comments.length === 0 && (
                 <p className="text-center text-muted-foreground text-sm py-4">
                   No comments yet. Be the first to comment!
