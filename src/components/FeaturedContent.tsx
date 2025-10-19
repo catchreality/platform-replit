@@ -121,24 +121,47 @@ export const FeaturedContent = ({
 
   const loadComments = async (postId: string) => {
     try {
-      const { data, error } = await supabase
+      // Fetch comments
+      const { data: commentsData, error: commentsError } = await supabase
         .from('comments')
-        .select(`
-          id,
-          content,
-          user_id,
-          created_at,
-          profiles:user_id (
-            display_name,
-            handle,
-            avatar_url
-          )
-        `)
+        .select('id, content, user_id, created_at')
         .eq('post_id', postId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setComments(data as any || []);
+      if (commentsError) throw commentsError;
+
+      if (!commentsData || commentsData.length === 0) {
+        setComments([]);
+        return;
+      }
+
+      // Get unique user IDs
+      const userIds = [...new Set(commentsData.map(c => c.user_id))];
+
+      // Fetch profiles for all users
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, handle, avatar_url')
+        .in('user_id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create a map of user_id to profile
+      const profilesMap = new Map(
+        (profilesData || []).map(p => [p.user_id, p])
+      );
+
+      // Merge comments with profiles
+      const commentsWithProfiles = commentsData.map(comment => ({
+        ...comment,
+        profiles: profilesMap.get(comment.user_id) || {
+          display_name: 'Unknown User',
+          handle: 'unknown',
+          avatar_url: null
+        }
+      }));
+
+      setComments(commentsWithProfiles);
     } catch (error: any) {
       console.error('Error loading comments:', error);
     }
@@ -242,90 +265,97 @@ export const FeaturedContent = ({
         </div>
       </div>
 
-      {/* Content Player */}
-      <Card className="glass-card overflow-hidden">
-        {featuredPost.content_type === 'video' && featuredPost.media_url && (
-          <video
-            src={featuredPost.media_url}
-            controls
-            className="w-full aspect-video"
-          />
-        )}
-        {featuredPost.content_type === 'music' && featuredPost.media_url && (
-          <div className="p-8">
-            <audio
-              src={featuredPost.media_url}
-              controls
-              className="w-full"
-            />
-          </div>
-        )}
-      </Card>
+      {/* Main Content Grid - Video/Audio and Comments Side by Side */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Left Column - Video/Audio Player (2/3 width on desktop) */}
+        <div className="lg:col-span-2 space-y-4">
+          <Card className="glass-card overflow-hidden">
+            {featuredPost.content_type === 'video' && featuredPost.media_url && (
+              <video
+                src={featuredPost.media_url}
+                controls
+                className="w-full aspect-video"
+              />
+            )}
+            {featuredPost.content_type === 'music' && featuredPost.media_url && (
+              <div className="p-8">
+                <audio
+                  src={featuredPost.media_url}
+                  controls
+                  className="w-full"
+                />
+              </div>
+            )}
+          </Card>
 
-      {/* Description */}
-      {featuredPost.body && (
-        <Card className="glass-card p-4">
-          <p className="text-muted-foreground">{featuredPost.body}</p>
-        </Card>
-      )}
+          {/* Description */}
+          {featuredPost.body && (
+            <Card className="glass-card p-4">
+              <p className="text-muted-foreground">{featuredPost.body}</p>
+            </Card>
+          )}
 
-      {/* Action Buttons */}
-      <div className="flex gap-2">
-        <Button 
-          onClick={handleStartWatchParty}
-          className="bg-gradient-orb flex-1"
-        >
-          <Play className="h-4 w-4 mr-2" />
-          Start Watch Party
-        </Button>
-      </div>
-
-      {/* Comments Section */}
-      <Card className="glass-card p-4 space-y-4">
-        <h3 className="text-lg font-semibold flex items-center gap-2">
-          <MessageCircle className="h-5 w-5" />
-          Comments
-        </h3>
-
-        {/* Comment Input */}
-        {currentUser && (
+          {/* Action Buttons */}
           <div className="flex gap-2">
-            <input
-              type="text"
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
-              placeholder="Add a comment..."
-              className="flex-1 px-3 py-2 rounded-lg bg-background/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            <Button onClick={handleAddComment} size="sm">
-              Post
+            <Button 
+              onClick={handleStartWatchParty}
+              className="bg-gradient-orb flex-1"
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Start Watch Party
             </Button>
           </div>
-        )}
-
-        {/* Comments List */}
-        <div className="space-y-3 max-h-96 overflow-y-auto">
-          {comments.map((comment) => (
-            <div key={comment.id} className="p-3 rounded-lg bg-background/30">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-semibold text-sm">
-                  {comment.profiles?.display_name || comment.profiles?.handle}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {new Date(comment.created_at).toLocaleDateString()}
-                </span>
-              </div>
-              <p className="text-sm">{comment.content}</p>
-            </div>
-          ))}
-          {comments.length === 0 && (
-            <p className="text-center text-muted-foreground text-sm py-4">
-              No comments yet. Be the first to comment!
-            </p>
-          )}
         </div>
-      </Card>
+
+        {/* Right Column - Comments Section (1/3 width on desktop) */}
+        <div className="lg:col-span-1">
+          <Card className="glass-card p-4 space-y-4 h-full flex flex-col">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <MessageCircle className="h-5 w-5" />
+              Comments
+            </h3>
+
+            {/* Comment Input */}
+            {currentUser && (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
+                  placeholder="Add a comment..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-background/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <Button onClick={handleAddComment} size="sm">
+                  Post
+                </Button>
+              </div>
+            )}
+
+            {/* Comments List */}
+            <div className="space-y-3 flex-1 overflow-y-auto max-h-[600px]">
+              {comments.map((comment) => (
+                <div key={comment.id} className="p-3 rounded-lg bg-background/30">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-semibold text-sm">
+                      {comment.profiles?.display_name || comment.profiles?.handle}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(comment.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-sm">{comment.content}</p>
+                </div>
+              ))}
+              {comments.length === 0 && (
+                <p className="text-center text-muted-foreground text-sm py-4">
+                  No comments yet. Be the first to comment!
+                </p>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 };
