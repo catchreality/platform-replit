@@ -187,6 +187,8 @@ export const FeaturedContent = ({
       if (error) throw error;
 
       setNewComment("");
+      // Manually reload comments to show the new one immediately
+      await loadComments(featuredPost.id);
       toast.success("Comment added");
     } catch (error: any) {
       toast.error("Failed to add comment: " + error.message);
