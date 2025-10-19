@@ -21,6 +21,7 @@ import ChannelAnalytics from "@/components/ChannelAnalytics";
 import ChannelMessagesDialog from "@/components/ChannelMessagesDialog";
 import { FeaturedContent } from "@/components/FeaturedContent";
 import { MinimizedFeaturedWindow } from "@/components/MinimizedFeaturedWindow";
+import { AddExistingContentDialog } from "@/components/AddExistingContentDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -160,6 +161,8 @@ const Channel = () => {
   const [spatialDialogOpen, setSpatialDialogOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFeaturedMinimized, setIsFeaturedMinimized] = useState(false);
+  const [addingExistingContent, setAddingExistingContent] = useState(false);
+  const [channelPosts, setChannelPosts] = useState<Post[]>([]);
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -727,12 +730,39 @@ const Channel = () => {
           </TabsContent>
 
           <TabsContent value="featured" className="mt-6">
+            {canEditChannel && (
+              <div className="flex gap-2 mb-4">
+                <Button 
+                  onClick={() => navigate('/create')}
+                  className="flex-1"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Upload New Content
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setAddingExistingContent(true)}
+                  className="flex-1"
+                >
+                  <FolderOpen className="h-4 w-4 mr-2" />
+                  Add Existing Content
+                </Button>
+              </div>
+            )}
             <FeaturedContent 
               channelId={channelId!}
               channelName={channel?.name || ""}
               onMinimize={() => setIsFeaturedMinimized(true)}
             />
           </TabsContent>
+
+          {/* Add Existing Content Dialog */}
+          <AddExistingContentDialog
+            open={addingExistingContent}
+            onOpenChange={setAddingExistingContent}
+            channelId={channelId!}
+            onSuccess={loadPosts}
+          />
 
           <TabsContent value="content" className="space-y-6 mt-6">
             <Tabs defaultValue="videos" className="w-full">
