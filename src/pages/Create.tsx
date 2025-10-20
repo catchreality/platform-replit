@@ -293,6 +293,24 @@ export default function Create() {
         contentType = 'video';
       }
 
+      // If this is featured content, get the next display_order
+      let displayOrder = null;
+      if (formData.featured && formData.channel_id) {
+        const { data: featuredPosts, error: queryError } = await supabase
+          .from("posts")
+          .select("display_order")
+          .eq("channel_id", formData.channel_id)
+          .eq("featured", true)
+          .order("display_order", { ascending: false, nullsFirst: false })
+          .limit(1);
+
+        if (!queryError && featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order) {
+          displayOrder = featuredPosts[0].display_order + 1;
+        } else if (!queryError) {
+          displayOrder = 1;
+        }
+      }
+
       const { error } = await supabase
         .from('posts')
         .insert({
@@ -319,7 +337,8 @@ export default function Create() {
           featured_only: formData.featured_only,
           post_to_channel_feed: formData.featured_only ? false : true,
           post_to_platform_feed: formData.featured_only ? false : true,
-          post_to_channel_content: formData.featured_only ? false : true
+          post_to_channel_content: formData.featured_only ? false : true,
+          display_order: displayOrder
         });
 
       if (error) throw error;

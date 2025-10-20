@@ -91,6 +91,22 @@ export function AddExistingContentDialog({
     setUpdating(true);
     
     try {
+      // Get the maximum display_order of currently featured posts
+      const { data: featuredPosts, error: queryError } = await supabase
+        .from("posts")
+        .select("display_order")
+        .eq("channel_id", channelId)
+        .eq("featured", true)
+        .order("display_order", { ascending: false, nullsFirst: false })
+        .limit(1);
+
+      if (queryError) throw queryError;
+
+      // Start from the max display_order + 1, or 1 if no featured posts exist
+      let nextDisplayOrder = (featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order) 
+        ? featuredPosts[0].display_order + 1 
+        : 1;
+
       // Update each selected post
       for (const postId of selectedPosts) {
         const isFeaturedOnly = featuredOnlyMode[postId] || false;
@@ -102,11 +118,14 @@ export function AddExistingContentDialog({
             featured_only: isFeaturedOnly,
             post_to_channel_feed: !isFeaturedOnly,
             post_to_platform_feed: !isFeaturedOnly,
-            post_to_channel_content: !isFeaturedOnly
+            post_to_channel_content: !isFeaturedOnly,
+            display_order: nextDisplayOrder
           })
           .eq("id", postId);
 
         if (error) throw error;
+        
+        nextDisplayOrder++; // Increment for next post
       }
 
       toast.success(`Added ${selectedPosts.length} item(s) to featured`);
