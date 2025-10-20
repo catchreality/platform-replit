@@ -182,7 +182,7 @@ export default function LiveStreamsGrid() {
                   <Button
                     size="sm"
                     variant="destructive"
-                    className="absolute bottom-3 right-3"
+                    className="absolute bottom-3 right-3 z-10"
                     onClick={(e) => handleDeleteStream(stream.id, e)}
                   >
                     <Trash2 className="h-3 w-3" />
