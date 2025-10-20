@@ -71,6 +71,7 @@ export const FeaturedContent = ({
   const [streamToken, setStreamToken] = useState<string | null>(null);
   const [streamWsUrl, setStreamWsUrl] = useState<string | null>(null);
   const [isBroadcaster, setIsBroadcaster] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const { openWatchParty } = useWatchParty();
 
   useEffect(() => {
@@ -452,11 +453,39 @@ export const FeaturedContent = ({
               )
             ) : featuredPost.content_type === 'video' && featuredPost.media_url ? (
               // This is a regular video
-              <video
-                src={featuredPost.media_url}
-                controls
-                className="w-full aspect-video"
-              />
+              <div className="relative">
+                {!isVideoPlaying && featuredPost.thumbnail_url && (
+                  <div 
+                    className="absolute inset-0 z-10 cursor-pointer group"
+                    onClick={() => {
+                      const video = document.getElementById('featured-video') as HTMLVideoElement;
+                      if (video) {
+                        video.play();
+                        setIsVideoPlaying(true);
+                      }
+                    }}
+                  >
+                    <img 
+                      src={featuredPost.thumbnail_url} 
+                      alt="Video thumbnail"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/40 transition-colors">
+                      <div className="w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Play className="h-10 w-10 text-primary-foreground ml-1" fill="currentColor" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <video
+                  id="featured-video"
+                  src={featuredPost.media_url}
+                  controls
+                  className="w-full aspect-video"
+                  onPlay={() => setIsVideoPlaying(true)}
+                  onPause={() => setIsVideoPlaying(false)}
+                />
+              </div>
             ) : featuredPost.content_type === 'music' && featuredPost.media_url ? (
               <div className="p-8">
                 <audio

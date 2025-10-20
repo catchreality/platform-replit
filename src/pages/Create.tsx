@@ -97,7 +97,7 @@ export default function Create() {
     channel_id: null as string | null,
     videoUrl: '',
     featured: false,
-    featured_only: false,
+    featured_only: true,
     bankDetails: {
       account_holder_name: '',
       account_number: '',
@@ -1104,32 +1104,29 @@ export default function Create() {
                       
                       <div className="flex items-center space-x-2">
                         <Checkbox
-                          id="featured"
-                          checked={formData.featured}
-                          disabled={formData.featured_only}
+                          id="featured-only"
+                          checked={formData.featured_only}
                           onCheckedChange={(checked) => setFormData({
                             ...formData, 
-                            featured: checked as boolean,
-                            featured_only: checked ? formData.featured_only : false
+                            featured_only: checked as boolean
                           })}
                         />
-                        <Label htmlFor="featured" className={formData.featured_only ? "cursor-not-allowed opacity-50" : "cursor-pointer"}>
-                          Feature this content on channel
+                        <Label htmlFor="featured-only" className="cursor-pointer">
+                          Featured only (content only appears on featured page)
                         </Label>
                       </div>
                       
                       <div className="flex items-center space-x-2">
                         <Checkbox
-                          id="featured-only"
-                          checked={formData.featured_only}
+                          id="featured"
+                          checked={formData.featured}
                           onCheckedChange={(checked) => setFormData({
                             ...formData, 
-                            featured_only: checked as boolean,
-                            featured: checked ? true : formData.featured
+                            featured: checked as boolean
                           })}
                         />
-                        <Label htmlFor="featured-only" className="cursor-pointer">
-                          Featured only (won't appear in feeds or content tabs)
+                        <Label htmlFor="featured" className="cursor-pointer">
+                          Feature this content on channel (also show on channel content & watch page)
                         </Label>
                       </div>
                       <p className="text-xs text-muted-foreground ml-6">
