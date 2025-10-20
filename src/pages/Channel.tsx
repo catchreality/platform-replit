@@ -231,6 +231,7 @@ const Channel = () => {
       .from("posts")
       .select("*")
       .eq("channel_id", channelId)
+      .eq("post_to_channel_content", true)
       .order("created_at", { ascending: false });
 
     if (error) {
