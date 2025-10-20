@@ -29,44 +29,15 @@ export default function LiveStreamBroadcaster({
   const { toast } = useToast();
 
   useEffect(() => {
+    let mounted = true;
+    let localRoom: Room | null = null;
+
     const startBroadcast = async () => {
       try {
         const newRoom = new Room();
+        localRoom = newRoom;
         
-        // Set up event listeners
-        newRoom.on('connected', () => {
-          console.log('Connected to room as broadcaster');
-          setIsConnected(true);
-          setIsStreaming(true);
-          
-          toast({
-            title: "Live stream started",
-            description: `Broadcasting to room: ${roomName}`,
-          });
-        });
-
-        newRoom.on('participantConnected', (participant) => {
-          console.log('Viewer joined:', participant.identity);
-          setViewerCount(prev => prev + 1);
-        });
-
-        newRoom.on('participantDisconnected', (participant) => {
-          console.log('Viewer left:', participant.identity);
-          setViewerCount(prev => Math.max(0, prev - 1));
-        });
-
-        newRoom.on('disconnected', () => {
-          console.log('Disconnected from room');
-          setIsConnected(false);
-          setIsStreaming(false);
-          onStreamEnd?.();
-        });
-
-        // Connect to the room
-        await newRoom.connect(wsUrl, token);
-        setRoom(newRoom);
-
-        // Get user media and publish tracks
+        // Get user media first
         const videoTrack = await createLocalVideoTrack({
           resolution: { width: 1280, height: 720 },
           facingMode: 'user',
@@ -77,33 +48,91 @@ export default function LiveStreamBroadcaster({
           noiseSuppression: true,
         });
 
-        // Attach video to local preview
-        if (videoRef.current) {
+        // Attach video to local preview immediately
+        if (videoRef.current && mounted) {
           videoTrack.attach(videoRef.current);
         }
 
-        // Publish tracks
-        await newRoom.localParticipant.publishTrack(videoTrack);
-        await newRoom.localParticipant.publishTrack(audioTrack);
+        // Set up event listeners
+        newRoom.on('connected', async () => {
+          console.log('Connected to room as broadcaster');
+          if (!mounted) return;
+          
+          setIsConnected(true);
+          setIsStreaming(true);
+          
+          try {
+            // Publish tracks after connection is established
+            await newRoom.localParticipant.publishTrack(videoTrack);
+            await newRoom.localParticipant.publishTrack(audioTrack);
+            
+            console.log('Tracks published successfully');
+            
+            toast({
+              title: "Live stream started",
+              description: `Broadcasting to room: ${roomName}`,
+            });
+          } catch (publishError) {
+            console.error('Failed to publish tracks:', publishError);
+            toast({
+              title: "Failed to publish stream",
+              description: "Could not start broadcasting",
+              variant: "destructive"
+            });
+          }
+        });
 
-        // Set initial viewer count
-        setViewerCount(newRoom.remoteParticipants.size);
+        newRoom.on('participantConnected', (participant) => {
+          console.log('Viewer joined:', participant.identity);
+          if (mounted) {
+            setViewerCount(prev => prev + 1);
+          }
+        });
+
+        newRoom.on('participantDisconnected', (participant) => {
+          console.log('Viewer left:', participant.identity);
+          if (mounted) {
+            setViewerCount(prev => Math.max(0, prev - 1));
+          }
+        });
+
+        newRoom.on('disconnected', () => {
+          console.log('Disconnected from room');
+          if (mounted) {
+            setIsConnected(false);
+            setIsStreaming(false);
+            onStreamEnd?.();
+          }
+        });
+
+        // Connect to the room
+        await newRoom.connect(wsUrl, token);
+        
+        if (mounted) {
+          setRoom(newRoom);
+          // Set initial viewer count
+          setViewerCount(newRoom.remoteParticipants.size);
+        }
 
       } catch (error) {
         console.error('Failed to start broadcast:', error);
-        toast({
-          title: "Broadcast failed",
-          description: "Failed to start the live stream",
-          variant: "destructive"
-        });
+        if (mounted) {
+          toast({
+            title: "Broadcast failed",
+            description: "Failed to start the live stream",
+            variant: "destructive"
+          });
+        }
       }
     };
 
     startBroadcast();
 
     return () => {
-      if (room) {
-        room.disconnect();
+      mounted = false;
+      if (localRoom) {
+        console.log('Cleaning up room connection');
+        localRoom.disconnect();
       }
     };
   }, [roomName, token, wsUrl]);
