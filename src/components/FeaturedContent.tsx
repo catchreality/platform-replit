@@ -78,8 +78,9 @@ export const FeaturedContent = ({
   }, [channelId]);
 
   useEffect(() => {
-    // Load stream token if featured content is a livestream
-    if (featuredPost?.content_type === 'livestream' && featuredPost.embed_url) {
+    // Load stream token if featured content is a video with embed_url (livestream)
+    if (featuredPost?.content_type === 'video' && featuredPost.embed_url && featuredPost.embed_url.includes('-')) {
+      // embed_url containing a UUID indicates it's a livestream ID
       loadStreamToken(featuredPost.embed_url);
     }
   }, [featuredPost]);
@@ -387,7 +388,8 @@ export const FeaturedContent = ({
         {/* Left Column - Video/Audio Player (2/3 width on desktop) */}
         <div className={`space-y-4 ${commentsCollapsed ? '' : 'lg:col-span-2'}`}>
           <Card className="glass-card overflow-hidden">
-            {featuredPost.content_type === 'livestream' && featuredPost.embed_url && streamToken && streamWsUrl ? (
+            {featuredPost.content_type === 'video' && featuredPost.embed_url && featuredPost.embed_url.includes('-') && streamToken && streamWsUrl ? (
+              // This is a livestream (embed_url contains stream ID)
               <LiveStreamPlayer
                 roomName={`stream_${featuredPost.embed_url}`}
                 token={streamToken}
@@ -398,6 +400,7 @@ export const FeaturedContent = ({
                 }}
               />
             ) : featuredPost.content_type === 'video' && featuredPost.media_url ? (
+              // This is a regular video
               <video
                 src={featuredPost.media_url}
                 controls

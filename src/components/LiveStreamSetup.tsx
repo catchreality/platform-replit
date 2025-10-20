@@ -133,11 +133,11 @@ export default function LiveStreamSetup({
             channel_id: channelId,
             title: title.trim(),
             body: description.trim(),
-            content_type: 'livestream',
+            content_type: 'video',
             type: 'video',
             featured: true,
             display_order: 0,
-            embed_url: stream.id, // Store stream ID in embed_url
+            embed_url: stream.id, // Store stream ID in embed_url for livestream identification
             visibility: visibility,
             thumbnail_url: currentBannerUrl
           });
@@ -195,7 +195,8 @@ export default function LiveStreamSetup({
             .delete()
             .eq('embed_url', streamId)
             .eq('channel_id', channelId)
-            .eq('content_type', 'livestream');
+            .eq('content_type', 'video')
+            .not('embed_url', 'is', null);
         }
       }
 
