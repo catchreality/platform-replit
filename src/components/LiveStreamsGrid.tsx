@@ -4,8 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Play, Users, Radio, Lock, DollarSign } from 'lucide-react';
+import { Play, Users, Radio, Lock, DollarSign, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { toast } from 'sonner';
 
 interface LiveStream {
   id: string;
@@ -28,10 +30,18 @@ interface LiveStream {
 export default function LiveStreamsGrid() {
   const [liveStreams, setLiveStreams] = useState<LiveStream[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const { isAdmin } = useIsAdmin();
 
   useEffect(() => {
     loadLiveStreams();
+    loadCurrentUser();
   }, []);
+
+  const loadCurrentUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    setCurrentUserId(user?.id || null);
+  };
 
   const loadLiveStreams = async () => {
     try {
@@ -115,6 +125,38 @@ export default function LiveStreamsGrid() {
     return `$${(cents / 100).toFixed(2)}`;
   };
 
+  const handleDeleteStream = async (streamId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!confirm('Are you sure you want to delete this live stream?')) {
+      return;
+    }
+
+    try {
+      // Delete any featured posts associated with this stream
+      await supabase
+        .from('posts')
+        .delete()
+        .eq('embed_url', streamId)
+        .eq('content_type', 'video');
+
+      // Delete the stream
+      const { error } = await supabase
+        .from('live_streams')
+        .delete()
+        .eq('id', streamId);
+
+      if (error) throw error;
+
+      toast.success('Live stream deleted');
+      loadLiveStreams();
+    } catch (error) {
+      console.error('Error deleting stream:', error);
+      toast.error('Failed to delete stream');
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {liveStreams.map((stream) => (
@@ -134,6 +176,18 @@ export default function LiveStreamsGrid() {
                   <Users className="h-3 w-3 mr-1" />
                   {stream.viewer_count || 0}
                 </Badge>
+
+                {/* Delete button for owners and admins */}
+                {(isAdmin || currentUserId === stream.author_id) && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="absolute bottom-3 right-3"
+                    onClick={(e) => handleDeleteStream(stream.id, e)}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                )}
 
                 {/* Play button overlay */}
                 <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
