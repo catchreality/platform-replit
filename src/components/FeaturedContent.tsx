@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
 import LiveStreamPlayer from "./LiveStreamPlayer";
+import LiveStreamBroadcaster from "./LiveStreamBroadcaster";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,6 +70,7 @@ export const FeaturedContent = ({
   const [editingContent, setEditingContent] = useState("");
   const [streamToken, setStreamToken] = useState<string | null>(null);
   const [streamWsUrl, setStreamWsUrl] = useState<string | null>(null);
+  const [isBroadcaster, setIsBroadcaster] = useState(false);
   const { openWatchParty } = useWatchParty();
 
   useEffect(() => {
@@ -81,6 +83,14 @@ export const FeaturedContent = ({
     // Load stream token if featured content is a video with embed_url (livestream)
     if (featuredPost?.content_type === 'video' && featuredPost.embed_url && featuredPost.embed_url.includes('-')) {
       // embed_url containing a UUID indicates it's a livestream ID
+      
+      // Check if current user is the broadcaster
+      const checkBroadcaster = async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        setIsBroadcaster(user?.id === featuredPost.author_id);
+      };
+      checkBroadcaster();
+      
       loadStreamToken(featuredPost.embed_url);
     }
   }, [featuredPost]);
@@ -390,15 +400,29 @@ export const FeaturedContent = ({
           <Card className="glass-card overflow-hidden">
             {featuredPost.content_type === 'video' && featuredPost.embed_url && featuredPost.embed_url.includes('-') && streamToken && streamWsUrl ? (
               // This is a livestream (embed_url contains stream ID)
-              <LiveStreamPlayer
-                roomName={`stream_${featuredPost.embed_url}`}
-                token={streamToken}
-                wsUrl={streamWsUrl}
-                onDisconnect={() => {
-                  toast.info("Disconnected from live stream");
-                  loadFeaturedContent();
-                }}
-              />
+              isBroadcaster ? (
+                <LiveStreamBroadcaster
+                  roomName={`stream_${featuredPost.embed_url}`}
+                  token={streamToken}
+                  wsUrl={streamWsUrl}
+                  onStreamEnd={() => {
+                    toast.info("Stream ended");
+                    setStreamToken(null);
+                    setStreamWsUrl(null);
+                    loadFeaturedContent();
+                  }}
+                />
+              ) : (
+                <LiveStreamPlayer
+                  roomName={`stream_${featuredPost.embed_url}`}
+                  token={streamToken}
+                  wsUrl={streamWsUrl}
+                  onDisconnect={() => {
+                    toast.info("Disconnected from live stream");
+                    loadFeaturedContent();
+                  }}
+                />
+              )
             ) : featuredPost.content_type === 'video' && featuredPost.media_url ? (
               // This is a regular video
               <video
