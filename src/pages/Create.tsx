@@ -335,9 +335,10 @@ export default function Create() {
           mute_original_audio: muteOriginalAudio,
           featured: formData.featured || formData.featured_only,
           featured_only: formData.featured_only,
-          post_to_channel_feed: formData.featured_only ? false : true,
-          post_to_platform_feed: formData.featured_only ? false : true,
-          post_to_channel_content: formData.featured_only ? false : true,
+          post_to_channel_feed: formData.featured,
+          post_to_platform_feed: formData.featured,
+          post_to_channel_content: formData.featured,
+          post_to_watch: formData.featured,
           display_order: displayOrder
         });
 
