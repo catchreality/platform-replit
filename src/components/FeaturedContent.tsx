@@ -6,6 +6,7 @@ import { FeaturedThumbnail } from "./FeaturedThumbnail";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
+import LiveStreamPlayer from "./LiveStreamPlayer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +36,7 @@ interface Post {
   author_id: string;
   created_at: string;
   thumbnail_url: string | null;
+  embed_url: string | null;
 }
 
 interface Comment {
@@ -65,6 +67,8 @@ export const FeaturedContent = ({
   const [isChannelAdmin, setIsChannelAdmin] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
+  const [streamToken, setStreamToken] = useState<string | null>(null);
+  const [streamWsUrl, setStreamWsUrl] = useState<string | null>(null);
   const { openWatchParty } = useWatchParty();
 
   useEffect(() => {
@@ -72,6 +76,13 @@ export const FeaturedContent = ({
     loadCurrentUser();
     checkChannelAdmin();
   }, [channelId]);
+
+  useEffect(() => {
+    // Load stream token if featured content is a livestream
+    if (featuredPost?.content_type === 'livestream' && featuredPost.embed_url) {
+      loadStreamToken(featuredPost.embed_url);
+    }
+  }, [featuredPost]);
 
   useEffect(() => {
     if (!featuredPost?.id) return;
@@ -114,6 +125,31 @@ export const FeaturedContent = ({
 
     if (!error) {
       setIsChannelAdmin(data);
+    }
+  };
+
+  const loadStreamToken = async (streamId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const roomName = `stream_${streamId}`;
+      const participantName = user.user_metadata?.full_name || user.email || 'Viewer';
+
+      const { data: tokenData, error } = await supabase.functions.invoke('livekit-token', {
+        body: {
+          roomName,
+          participantName
+        }
+      });
+
+      if (error) throw error;
+
+      setStreamToken(tokenData.token);
+      setStreamWsUrl(tokenData.wsUrl);
+    } catch (error) {
+      console.error('Error loading stream token:', error);
+      toast.error("Failed to connect to live stream");
     }
   };
 
@@ -351,14 +387,23 @@ export const FeaturedContent = ({
         {/* Left Column - Video/Audio Player (2/3 width on desktop) */}
         <div className={`space-y-4 ${commentsCollapsed ? '' : 'lg:col-span-2'}`}>
           <Card className="glass-card overflow-hidden">
-            {featuredPost.content_type === 'video' && featuredPost.media_url && (
+            {featuredPost.content_type === 'livestream' && featuredPost.embed_url && streamToken && streamWsUrl ? (
+              <LiveStreamPlayer
+                roomName={`stream_${featuredPost.embed_url}`}
+                token={streamToken}
+                wsUrl={streamWsUrl}
+                onDisconnect={() => {
+                  toast.info("Disconnected from live stream");
+                  loadFeaturedContent();
+                }}
+              />
+            ) : featuredPost.content_type === 'video' && featuredPost.media_url ? (
               <video
                 src={featuredPost.media_url}
                 controls
                 className="w-full aspect-video"
               />
-            )}
-            {featuredPost.content_type === 'music' && featuredPost.media_url && (
+            ) : featuredPost.content_type === 'music' && featuredPost.media_url ? (
               <div className="p-8">
                 <audio
                   src={featuredPost.media_url}
@@ -366,7 +411,7 @@ export const FeaturedContent = ({
                   className="w-full"
                 />
               </div>
-            )}
+            ) : null}
           </Card>
 
           {/* Description */}

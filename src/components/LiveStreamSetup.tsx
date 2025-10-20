@@ -18,7 +18,9 @@ interface LiveStreamSetupProps {
   payPerView: boolean;
   price: number;
   bannerUrl?: string;
+  channelId?: string;
   onClose: () => void;
+  onStreamStarted?: (streamId: string) => void;
 }
 
 export default function LiveStreamSetup({
@@ -31,7 +33,9 @@ export default function LiveStreamSetup({
   payPerView,
   price,
   bannerUrl,
-  onClose
+  channelId,
+  onClose,
+  onStreamStarted
 }: LiveStreamSetupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [streamData, setStreamData] = useState<{
@@ -120,6 +124,34 @@ export default function LiveStreamSetup({
 
       if (tokenError) throw tokenError;
 
+      // If this is for a channel's featured content, create a featured post
+      if (channelId) {
+        const { error: postError } = await supabase
+          .from('posts')
+          .insert({
+            author_id: authorId,
+            channel_id: channelId,
+            title: title.trim(),
+            body: description.trim(),
+            content_type: 'livestream',
+            type: 'video',
+            featured: true,
+            display_order: 0,
+            embed_url: stream.id, // Store stream ID in embed_url
+            visibility: visibility,
+            thumbnail_url: currentBannerUrl
+          });
+
+        if (postError) {
+          console.error('Error creating featured post:', postError);
+        }
+
+        // Notify parent that stream has started
+        if (onStreamStarted) {
+          onStreamStarted(stream.id);
+        }
+      }
+
       setStreamData({
         roomName,
         token: tokenData.token,
@@ -155,6 +187,16 @@ export default function LiveStreamSetup({
             ended_at: new Date().toISOString()
           })
           .eq('id', streamId);
+
+        // If this was a featured stream, remove the featured post
+        if (channelId) {
+          await supabase
+            .from('posts')
+            .delete()
+            .eq('embed_url', streamId)
+            .eq('channel_id', channelId)
+            .eq('content_type', 'livestream');
+        }
       }
 
       toast({

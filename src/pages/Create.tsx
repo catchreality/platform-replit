@@ -1769,7 +1769,14 @@ export default function Create() {
                 payPerView={formData.monetization === 'payperstream'}
                 price={parseFloat(formData.price || '0')}
                 bannerUrl={thumbnailPreview}
+                channelId={formData.channel_id || undefined}
                 onClose={() => setIsLiveStreamDialogOpen(false)}
+                onStreamStarted={(streamId) => {
+                  setIsLiveStreamDialogOpen(false);
+                  if (formData.channel_id) {
+                    navigate(`/channel/${formData.channel_id}`, { state: { tab: 'featured' } });
+                  }
+                }}
               />
             </DialogContent>
           </Dialog>
