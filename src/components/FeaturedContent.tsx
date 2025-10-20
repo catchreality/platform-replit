@@ -139,6 +139,38 @@ export const FeaturedContent = ({
     }
   };
 
+  const handleStreamEnd = async (streamId: string) => {
+    try {
+      // Update stream status to ended
+      await supabase
+        .from('live_streams')
+        .update({ 
+          status: 'inactive',
+          ended_at: new Date().toISOString()
+        })
+        .eq('id', streamId);
+
+      // Delete the featured post for this livestream
+      await supabase
+        .from('posts')
+        .delete()
+        .eq('embed_url', streamId)
+        .eq('channel_id', channelId)
+        .eq('content_type', 'video')
+        .not('embed_url', 'is', null);
+
+      toast.success("Stream ended successfully");
+      
+      // Reset stream state and reload content
+      setStreamToken(null);
+      setStreamWsUrl(null);
+      loadFeaturedContent();
+    } catch (error) {
+      console.error('Error ending stream:', error);
+      toast.error("Failed to end stream properly");
+    }
+  };
+
   const loadStreamToken = async (streamId: string) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -405,12 +437,7 @@ export const FeaturedContent = ({
                   roomName={`stream_${featuredPost.embed_url}`}
                   token={streamToken}
                   wsUrl={streamWsUrl}
-                  onStreamEnd={() => {
-                    toast.info("Stream ended");
-                    setStreamToken(null);
-                    setStreamWsUrl(null);
-                    loadFeaturedContent();
-                  }}
+                  onStreamEnd={() => handleStreamEnd(featuredPost.embed_url!)}
                 />
               ) : (
                 <LiveStreamPlayer
