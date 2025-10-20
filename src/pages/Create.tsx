@@ -333,7 +333,7 @@ export default function Create() {
           uploaded_from: 'create_page',
           soundtrack_url: musicUrl,
           mute_original_audio: muteOriginalAudio,
-          featured: formData.featured,
+          featured: formData.featured || formData.featured_only,
           featured_only: formData.featured_only,
           post_to_channel_feed: formData.featured_only ? false : true,
           post_to_platform_feed: formData.featured_only ? false : true,
