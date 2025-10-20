@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, MessageCircle, Play, Trash2, ChevronDown, ChevronUp, Edit2, X, Check } from "lucide-react";
+import { FeaturedThumbnail } from "./FeaturedThumbnail";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
@@ -33,6 +34,7 @@ interface Post {
   is_360: boolean | null;
   author_id: string;
   created_at: string;
+  thumbnail_url: string | null;
 }
 
 interface Comment {
@@ -54,6 +56,7 @@ export const FeaturedContent = ({
   isMinimized = false,
 }: FeaturedContentProps) => {
   const [featuredPost, setFeaturedPost] = useState<Post | null>(null);
+  const [additionalFeatured, setAdditionalFeatured] = useState<Post[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
@@ -121,15 +124,18 @@ export const FeaturedContent = ({
         .select('*')
         .eq('channel_id', channelId)
         .eq('featured', true)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       
-      setFeaturedPost(data);
-      if (data) {
-        loadComments(data.id);
+      if (data && data.length > 0) {
+        setFeaturedPost(data[0]);
+        setAdditionalFeatured(data.slice(1));
+        loadComments(data[0].id);
+      } else {
+        setFeaturedPost(null);
+        setAdditionalFeatured([]);
       }
     } catch (error: any) {
       console.error('Error loading featured content:', error);
@@ -380,6 +386,18 @@ export const FeaturedContent = ({
               Start Watch Party
             </Button>
           </div>
+
+          {/* Additional Featured Thumbnails */}
+          {additionalFeatured.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold">More Featured Content</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {additionalFeatured.map((post) => (
+                  <FeaturedThumbnail key={post.id} post={post} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column - Comments Section (1/3 width on desktop) */}
