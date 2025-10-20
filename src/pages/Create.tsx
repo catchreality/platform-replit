@@ -1106,9 +1106,14 @@ export default function Create() {
                         <Checkbox
                           id="featured"
                           checked={formData.featured}
-                          onCheckedChange={(checked) => setFormData({...formData, featured: checked as boolean})}
+                          disabled={formData.featured_only}
+                          onCheckedChange={(checked) => setFormData({
+                            ...formData, 
+                            featured: checked as boolean,
+                            featured_only: checked ? formData.featured_only : false
+                          })}
                         />
-                        <Label htmlFor="featured" className="cursor-pointer">
+                        <Label htmlFor="featured" className={formData.featured_only ? "cursor-not-allowed opacity-50" : "cursor-pointer"}>
                           Feature this content on channel
                         </Label>
                       </div>
