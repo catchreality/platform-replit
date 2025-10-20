@@ -161,7 +161,6 @@ export default function Watch() {
         .select('*')
         .in('type', ['video', 'music'])
         .eq('uploaded_from', 'create_page')
-        .eq('post_to_watch', true)
         .not('media_url', 'is', null)
         .order('display_order', { ascending: false })
         .order('created_at', { ascending: false });
