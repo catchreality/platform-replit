@@ -222,7 +222,7 @@ export default function Home() {
         const followingIds = followingData?.map(f => f.following_id) || [];
         
         if (followingIds.length > 0) {
-          query = query.in('author_id', followingIds);
+          query = query.in('author_id', followingIds).eq('post_to_platform_feed', true);
         } else {
           setPosts([]);
           setProfiles({});
@@ -242,7 +242,7 @@ export default function Home() {
         ) || [];
         
         if (connectionIds.length > 0) {
-          query = query.in('author_id', connectionIds);
+          query = query.in('author_id', connectionIds).eq('post_to_platform_feed', true);
         } else {
           setPosts([]);
           setProfiles({});
@@ -260,7 +260,7 @@ export default function Home() {
         
         if (followingIds.length > 0) {
           // Get posts from channels (where post has channel_id matching followed users)
-          query = query.in('author_id', followingIds).not('channel_id', 'is', null);
+          query = query.in('author_id', followingIds).not('channel_id', 'is', null).eq('post_to_platform_feed', true);
         } else {
           setPosts([]);
           setProfiles({});
