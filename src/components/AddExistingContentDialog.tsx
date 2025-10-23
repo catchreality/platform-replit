@@ -103,7 +103,8 @@ export function AddExistingContentDialog({
       if (queryError) throw queryError;
 
       // Start from the max display_order + 1, or 1 if no featured posts exist
-      let nextDisplayOrder = (featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order) 
+      // Use != null to properly check for null/undefined
+      let nextDisplayOrder = (featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order != null) 
         ? featuredPosts[0].display_order + 1 
         : 1;
 
