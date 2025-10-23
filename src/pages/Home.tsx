@@ -206,7 +206,7 @@ export default function Home() {
 
       // Apply tab-specific filtering
       if (activeTab === 'for-you') {
-        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true);
+        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true).eq('featured_only', false);
         
         // Apply feed preferences for "For You" tab
         if (feedPreferences.categories.length > 0) {
@@ -222,7 +222,7 @@ export default function Home() {
         const followingIds = followingData?.map(f => f.following_id) || [];
         
         if (followingIds.length > 0) {
-          query = query.in('author_id', followingIds).eq('post_to_platform_feed', true);
+          query = query.in('author_id', followingIds).eq('post_to_platform_feed', true).eq('featured_only', false);
         } else {
           setPosts([]);
           setProfiles({});
@@ -242,7 +242,7 @@ export default function Home() {
         ) || [];
         
         if (connectionIds.length > 0) {
-          query = query.in('author_id', connectionIds).eq('post_to_platform_feed', true);
+          query = query.in('author_id', connectionIds).eq('post_to_platform_feed', true).eq('featured_only', false);
         } else {
           setPosts([]);
           setProfiles({});
@@ -260,7 +260,7 @@ export default function Home() {
         
         if (followingIds.length > 0) {
           // Get posts from channels (where post has channel_id matching followed users)
-          query = query.in('author_id', followingIds).not('channel_id', 'is', null).eq('post_to_platform_feed', true);
+          query = query.in('author_id', followingIds).not('channel_id', 'is', null).eq('post_to_platform_feed', true).eq('featured_only', false);
         } else {
           setPosts([]);
           setProfiles({});
@@ -268,7 +268,7 @@ export default function Home() {
           return;
         }
       } else {
-        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true);
+        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true).eq('featured_only', false);
       }
 
       // Apply sorting based on preferences
