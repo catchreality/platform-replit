@@ -206,7 +206,7 @@ export default function Home() {
 
       // Apply tab-specific filtering
       if (activeTab === 'for-you') {
-        query = query.eq('visibility', 'public');
+        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true);
         
         // Apply feed preferences for "For You" tab
         if (feedPreferences.categories.length > 0) {
@@ -268,7 +268,7 @@ export default function Home() {
           return;
         }
       } else {
-        query = query.eq('visibility', 'public');
+        query = query.eq('visibility', 'public').eq('post_to_platform_feed', true);
       }
 
       // Apply sorting based on preferences
