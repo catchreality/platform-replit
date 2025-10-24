@@ -22,6 +22,8 @@ import ChannelMessagesDialog from "@/components/ChannelMessagesDialog";
 import { FeaturedContent } from "@/components/FeaturedContent";
 import { MinimizedFeaturedWindow } from "@/components/MinimizedFeaturedWindow";
 import { AddExistingContentDialog } from "@/components/AddExistingContentDialog";
+import BannerUploadSection from "@/components/BannerUploadSection";
+import AvatarUploadSection from "@/components/AvatarUploadSection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -554,28 +556,167 @@ const Channel = () => {
     }
   };
 
+  const uploadChannelAvatar = async (file: File) => {
+    if (!channel || !currentUser) return;
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${currentUser.id}/channel-avatar-${channel.id}-${Date.now()}.${fileExt}`;
+      const { data, error } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: urlData } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase
+        .from('channels')
+        .update({ avatar_url: urlData.publicUrl })
+        .eq('id', channel.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("Channel avatar updated!");
+      loadChannel();
+    } catch (error: any) {
+      console.error('Avatar upload error:', error);
+      toast.error(error.message || "Failed to upload avatar");
+    }
+  };
+
+  const uploadGeneratedChannelAvatar = async (blob: Blob) => {
+    if (!channel || !currentUser) return;
+    
+    try {
+      const fileName = `${currentUser.id}/channel-avatar-${channel.id}-ai-${Date.now()}.png`;
+      const { data, error } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, blob, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: urlData } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase
+        .from('channels')
+        .update({ avatar_url: urlData.publicUrl })
+        .eq('id', channel.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("AI-generated avatar uploaded!");
+      loadChannel();
+    } catch (error: any) {
+      console.error('Avatar upload error:', error);
+      toast.error(error.message || "Failed to upload avatar");
+    }
+  };
+
+  const uploadChannelBanner = async (file: File) => {
+    if (!channel || !currentUser) return;
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${currentUser.id}/channel-banner-${channel.id}-${Date.now()}.${fileExt}`;
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase
+        .from('channels')
+        .update({ banner_url: urlData.publicUrl })
+        .eq('id', channel.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("Channel banner updated!");
+      loadChannel();
+    } catch (error: any) {
+      console.error('Banner upload error:', error);
+      toast.error(error.message || "Failed to upload banner");
+    }
+  };
+
+  const uploadGeneratedChannelBanner = async (blob: Blob) => {
+    if (!channel || !currentUser) return;
+    
+    try {
+      const fileName = `${currentUser.id}/channel-banner-${channel.id}-ai-${Date.now()}.png`;
+      const { data, error } = await supabase.storage
+        .from('banners')
+        .upload(fileName, blob, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: urlData } = supabase.storage
+        .from('banners')
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase
+        .from('channels')
+        .update({ banner_url: urlData.publicUrl })
+        .eq('id', channel.id);
+
+      if (updateError) throw updateError;
+
+      toast.success("AI-generated banner uploaded!");
+      loadChannel();
+    } catch (error: any) {
+      console.error('Banner upload error:', error);
+      toast.error(error.message || "Failed to upload banner");
+    }
+  };
+
   return (
     <div className="min-h-screen pb-20">
       {/* Banner */}
-      {channel.banner_url && (
-        <div className="w-full h-48 sm:h-64 relative">
-          <img
-            src={channel.banner_url}
-            alt="Channel banner"
-            className="w-full h-full object-cover"
-          />
-        </div>
+      {canEditChannel ? (
+        <BannerUploadSection
+          currentBannerUrl={channel.banner_url || undefined}
+          onBannerUpload={uploadChannelBanner}
+          onBannerGenerated={uploadGeneratedChannelBanner}
+        />
+      ) : (
+        channel.banner_url && (
+          <div className="w-full h-48 sm:h-64 relative">
+            <img
+              src={channel.banner_url}
+              alt="Channel banner"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )
       )}
 
       {/* Channel Info */}
       <div className="container mx-auto px-4 -mt-16 relative z-10">
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 mb-6">
-          <Avatar className="h-32 w-32 border-4 border-background">
-            <AvatarImage src={channel.avatar_url || undefined} />
-            <AvatarFallback className="text-3xl">
-              {channel.name.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          {canEditChannel ? (
+            <AvatarUploadSection
+              currentAvatarUrl={channel.avatar_url || undefined}
+              onAvatarUpload={uploadChannelAvatar}
+              onAvatarGenerated={uploadGeneratedChannelAvatar}
+              size="lg"
+            />
+          ) : (
+            <Avatar className="h-32 w-32 border-4 border-background">
+              <AvatarImage src={channel.avatar_url || undefined} />
+              <AvatarFallback className="text-3xl">
+                {channel.name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
           <div className="text-center sm:text-left flex-1 mt-16">
             <h1 className="text-3xl font-bold">{channel.name}</h1>
             <div className="flex items-center justify-center sm:justify-start gap-2">
