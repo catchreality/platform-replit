@@ -1286,6 +1286,7 @@ export default function Profile() {
                 <MusicAlbumGroup 
                   posts={userPosts.filter(post => post.type === 'music')}
                   albums={[]}
+                  profileHandle={profile?.handle}
                 />
               </TabsContent>
 

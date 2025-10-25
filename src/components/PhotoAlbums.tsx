@@ -6,6 +6,7 @@ import { Plus, Image as ImageIcon, Trash2, Edit } from "lucide-react";
 import { toast } from "sonner";
 import CreateAlbumDialog from "./CreateAlbumDialog";
 import AlbumViewDialog from "./AlbumViewDialog";
+import EditAlbumDialog from "./EditAlbumDialog";
 
 interface Album {
   id: string;
@@ -26,6 +27,7 @@ export default function PhotoAlbums({ userId, channelId, canEdit }: PhotoAlbumsP
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedAlbum, setSelectedAlbum] = useState<Album | null>(null);
+  const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
 
   useEffect(() => {
     loadAlbums();
@@ -121,6 +123,16 @@ export default function PhotoAlbums({ userId, channelId, canEdit }: PhotoAlbumsP
                     <div className="flex gap-2 mt-2">
                       <Button
                         size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingAlbum(album);
+                        }}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
                         variant="destructive"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -153,6 +165,17 @@ export default function PhotoAlbums({ userId, channelId, canEdit }: PhotoAlbumsP
           onOpenChange={(open) => !open && setSelectedAlbum(null)}
           canEdit={canEdit}
           onPhotosUpdated={loadAlbums}
+        />
+      )}
+
+      {editingAlbum && (
+        <EditAlbumDialog
+          open={!!editingAlbum}
+          onOpenChange={(open) => !open && setEditingAlbum(null)}
+          albumId={editingAlbum.id}
+          albumTitle={editingAlbum.title}
+          albumDescription={editingAlbum.description}
+          onAlbumUpdated={loadAlbums}
         />
       )}
     </div>

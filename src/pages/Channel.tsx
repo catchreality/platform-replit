@@ -1014,6 +1014,7 @@ const Channel = () => {
                 <MusicAlbumGroup
                   posts={musicPosts}
                   albums={[]}
+                  channelId={channel?.id}
                 />
               </TabsContent>
 

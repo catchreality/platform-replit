@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles, ChevronDown } from 'lucide-react';
+import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles, ChevronDown, Disc3 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -75,9 +76,11 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   const [isRemixesExpanded, setIsRemixesExpanded] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [albumInfo, setAlbumInfo] = useState<{ id: string; title: string; channelId: string | null } | null>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
   const { playTrack } = useMusicPlayer();
+  const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -85,7 +88,33 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
     });
-  }, []);
+
+    // Load album info if post has album_id
+    if (post.album_id) {
+      loadAlbumInfo();
+    }
+  }, [post.album_id]);
+
+  const loadAlbumInfo = async () => {
+    if (!post.album_id) return;
+
+    const { data, error } = await supabase
+      .from('albums')
+      .select('id, title, channel_id')
+      .eq('id', post.album_id)
+      .single();
+
+    if (error) {
+      console.error('Error loading album info:', error);
+      return;
+    }
+
+    setAlbumInfo({
+      id: data.id,
+      title: data.title,
+      channelId: data.channel_id
+    });
+  };
 
   // Sync video and audio when playing with soundtrack
   useEffect(() => {
@@ -382,17 +411,37 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                 </div>
               </div>
               
-              {post.body && post.body !== post.title && (
-                <Button 
-                  onClick={() => setIsDescriptionOpen(true)}
-                  size="sm" 
-                  variant="outline"
-                  className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2 mt-2"
-                >
-                  <MessageSquare className="h-3 w-3 mr-1" />
-                  Description
-                </Button>
-              )}
+              <div className="flex gap-2 flex-wrap">
+                {post.body && post.body !== post.title && (
+                  <Button 
+                    onClick={() => setIsDescriptionOpen(true)}
+                    size="sm" 
+                    variant="outline"
+                    className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2 mt-2"
+                  >
+                    <MessageSquare className="h-3 w-3 mr-1" />
+                    Description
+                  </Button>
+                )}
+                
+                {albumInfo && (
+                  <Button 
+                    onClick={() => {
+                      if (albumInfo.channelId) {
+                        navigate(`/channel/${albumInfo.channelId}?tab=content`);
+                      } else {
+                        navigate(`/profile/${profile.handle}?tab=content`);
+                      }
+                    }}
+                    size="sm" 
+                    variant="outline"
+                    className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2 mt-2"
+                  >
+                    <Disc3 className="h-3 w-3 mr-1" />
+                    Album: {albumInfo.title}
+                  </Button>
+                )}
+              </div>
             </div>
             
             {canEditPost && (

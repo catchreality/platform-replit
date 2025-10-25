@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Music, ChevronDown, ChevronUp } from 'lucide-react';
+import { Music, ChevronDown, ChevronUp, Disc3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useNavigate } from 'react-router-dom';
 
 interface MusicPost {
   id: string;
@@ -22,10 +23,13 @@ interface Album {
 interface MusicAlbumGroupProps {
   posts: MusicPost[];
   albums?: Album[];
+  profileHandle?: string;
+  channelId?: string;
 }
 
-export default function MusicAlbumGroup({ posts, albums = [] }: MusicAlbumGroupProps) {
+export default function MusicAlbumGroup({ posts, albums = [], profileHandle, channelId }: MusicAlbumGroupProps) {
   const [expandedAlbums, setExpandedAlbums] = useState<Record<string, boolean>>({});
+  const navigate = useNavigate();
 
   // Group posts by album_id
   const postsByAlbum: Record<string, MusicPost[]> = {};
@@ -49,7 +53,7 @@ export default function MusicAlbumGroup({ posts, albums = [] }: MusicAlbumGroupP
     }));
   };
 
-  const renderMusicCard = (post: MusicPost) => (
+  const renderMusicCard = (post: MusicPost, showAlbumButton: boolean = false, albumData?: Album) => (
     <Card key={post.id} className="glass-card">
       <CardContent className="p-4">
         <div className="relative w-full aspect-square mb-2">
@@ -66,6 +70,23 @@ export default function MusicAlbumGroup({ posts, albums = [] }: MusicAlbumGroupP
           )}
         </div>
         <h3 className="font-semibold mb-2 line-clamp-1">{post.title || "Untitled"}</h3>
+        {showAlbumButton && albumData && (profileHandle || channelId) && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (channelId) {
+                navigate(`/channel/${channelId}?tab=content`);
+              } else if (profileHandle) {
+                navigate(`/profile/${profileHandle}?tab=content`);
+              }
+            }}
+            className="w-full glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs mb-2"
+          >
+            <Disc3 className="h-3 w-3 mr-1" />
+            Album: {albumData.title}
+          </Button>
+        )}
         {post.media_url && (
           <audio controls className="w-full">
             <source src={post.media_url} />
@@ -109,7 +130,7 @@ export default function MusicAlbumGroup({ posts, albums = [] }: MusicAlbumGroupP
             </div>
             {isExpanded && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {albumPosts.map(renderMusicCard)}
+                {albumPosts.map(post => renderMusicCard(post, true, album))}
               </div>
             )}
           </div>
@@ -121,7 +142,7 @@ export default function MusicAlbumGroup({ posts, albums = [] }: MusicAlbumGroupP
         <div className="space-y-4">
           <h3 className="text-xl font-semibold">Individual Tracks</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {postsWithoutAlbum.map(renderMusicCard)}
+            {postsWithoutAlbum.map(post => renderMusicCard(post, false))}
           </div>
         </div>
       )}
