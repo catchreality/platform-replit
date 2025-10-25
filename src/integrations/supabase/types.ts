@@ -594,18 +594,21 @@ export type Database = {
           id: string
           original_post_id: string
           remix_url: string
+          title: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           original_post_id: string
           remix_url: string
+          title?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           original_post_id?: string
           remix_url?: string
+          title?: string | null
         }
         Relationships: [
           {
@@ -1095,10 +1098,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_delete_user: {
-        Args: { target_user_id: string }
-        Returns: boolean
-      }
+      admin_delete_user: { Args: { target_user_id: string }; Returns: boolean }
       admin_update_user_email: {
         Args: { new_email: string; target_user_id: string }
         Returns: boolean

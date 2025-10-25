@@ -34,6 +34,7 @@ export default function MusicRemixManager({
 }: MusicRemixManagerProps) {
   const [remixes, setRemixes] = useState<any[]>([]);
   const [remixPrompt, setRemixPrompt] = useState('');
+  const [remixTitle, setRemixTitle] = useState('');
   const [style, setStyle] = useState('');
   const [styleWeight, setStyleWeight] = useState(0.65);
   const [weirdnessConstraint, setWeirdnessConstraint] = useState(0.65);
@@ -47,6 +48,8 @@ export default function MusicRemixManager({
   const [loading, setLoading] = useState(false);
   const [uploadingRemix, setUploadingRemix] = useState(false);
   const [remixFile, setRemixFile] = useState<File | null>(null);
+  const [editingRemixId, setEditingRemixId] = useState<string | null>(null);
+  const [editingRemixTitle, setEditingRemixTitle] = useState('');
   const { toast } = useToast();
   const { generateMusic, generating, polling } = useMusicGeneration();
   const { playTrack } = useMusicPlayer();
@@ -105,7 +108,8 @@ export default function MusicRemixManager({
           .from('music_remixes')
           .insert({
             original_post_id: postId,
-            remix_url: remixUrl
+            remix_url: remixUrl,
+            title: remixTitle.trim() || null
           });
 
         if (error) throw error;
@@ -116,6 +120,7 @@ export default function MusicRemixManager({
         });
 
         setRemixPrompt('');
+        setRemixTitle('');
         setStyle('');
         setNegativeTags('');
         await loadRemixes();
@@ -187,7 +192,8 @@ export default function MusicRemixManager({
         .from('music_remixes')
         .insert({
           original_post_id: postId,
-          remix_url: publicUrl
+          remix_url: publicUrl,
+          title: remixTitle.trim() || null
         });
 
       if (insertError) throw insertError;
@@ -198,6 +204,7 @@ export default function MusicRemixManager({
       });
 
       setRemixFile(null);
+      setRemixTitle('');
       await loadRemixes();
     } catch (error: any) {
       toast({
@@ -207,6 +214,32 @@ export default function MusicRemixManager({
       });
     } finally {
       setUploadingRemix(false);
+    }
+  };
+
+  const handleUpdateRemixTitle = async (remixId: string) => {
+    try {
+      const { error } = await supabase
+        .from('music_remixes')
+        .update({ title: editingRemixTitle.trim() || null })
+        .eq('id', remixId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Remix updated",
+        description: "The remix title has been updated"
+      });
+
+      setEditingRemixId(null);
+      setEditingRemixTitle('');
+      await loadRemixes();
+    } catch (error: any) {
+      toast({
+        title: "Failed to update remix",
+        description: error.message,
+        variant: "destructive"
+      });
     }
   };
 
@@ -256,6 +289,15 @@ export default function MusicRemixManager({
               </CollapsibleTrigger>
 
               <CollapsibleContent className="space-y-3 pt-2">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1">Remix Name (optional)</Label>
+                  <Input
+                    placeholder="e.g., Acoustic Version, Club Mix..."
+                    value={remixTitle}
+                    onChange={(e) => setRemixTitle(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1">Remix Description</Label>
                   <Input
@@ -395,6 +437,15 @@ export default function MusicRemixManager({
 
               <CollapsibleContent className="space-y-3 pt-2">
                 <div>
+                  <Label className="text-xs text-muted-foreground mb-1">Remix Name (optional)</Label>
+                  <Input
+                    placeholder="e.g., Live Version, Radio Edit..."
+                    value={remixTitle}
+                    onChange={(e) => setRemixTitle(e.target.value)}
+                  />
+                </div>
+
+                <div>
                   <Label className="text-xs text-muted-foreground mb-1">Select Audio File</Label>
                   <Input
                     type="file"
@@ -437,43 +488,93 @@ export default function MusicRemixManager({
               </CollapsibleTrigger>
               
               <CollapsibleContent className="space-y-3">
-                {remixes.map((remix, index) => (
-                  <Card key={remix.id} className="glass-card border-primary/10">
-                    <CardContent className="p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            onClick={() => playTrack({
-                              id: remix.id,
-                              title: `${postTitle} - Remix ${index + 1}`,
-                              artist: artistName,
-                              avatarUrl: artistAvatar,
-                              audioUrl: remix.remix_url,
-                            })}
-                            className="h-8 w-8 shrink-0"
-                          >
-                            <Play className="h-4 w-4" />
-                          </Button>
-                          <div className="flex-1 min-w-0">
-                            <Badge variant="outline" className="text-xs">Remix {index + 1}</Badge>
+                {remixes.map((remix, index) => {
+                  const remixDisplayTitle = remix.title || `Remix ${index + 1}`;
+                  const isEditing = editingRemixId === remix.id;
+
+                  return (
+                    <Card key={remix.id} className="glass-card border-primary/10">
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => playTrack({
+                                id: remix.id,
+                                title: `${postTitle} - ${remixDisplayTitle}`,
+                                artist: artistName,
+                                avatarUrl: artistAvatar,
+                                audioUrl: remix.remix_url,
+                              })}
+                              className="h-8 w-8 shrink-0"
+                            >
+                              <Play className="h-4 w-4" />
+                            </Button>
+                            {isEditing ? (
+                              <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <Input
+                                  value={editingRemixTitle}
+                                  onChange={(e) => setEditingRemixTitle(e.target.value)}
+                                  placeholder="Remix name..."
+                                  className="h-7 text-xs"
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleUpdateRemixTitle(remix.id)}
+                                  className="h-7 px-2"
+                                >
+                                  Save
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setEditingRemixId(null);
+                                    setEditingRemixTitle('');
+                                  }}
+                                  className="h-7 px-2"
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex-1 min-w-0 flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs truncate">
+                                  {remixDisplayTitle}
+                                </Badge>
+                                {isOwner && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      setEditingRemixId(remix.id);
+                                      setEditingRemixTitle(remix.title || '');
+                                    }}
+                                    className="h-6 px-2 text-xs"
+                                  >
+                                    Edit
+                                  </Button>
+                                )}
+                              </div>
+                            )}
                           </div>
+                          {isOwner && !isEditing && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteRemix(remix.id)}
+                              className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
                         </div>
-                        {isOwner && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleDeleteRemix(remix.id)}
-                            className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </CollapsibleContent>
             </CardContent>
           </Card>
