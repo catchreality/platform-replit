@@ -41,16 +41,20 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isAIInfoOpen, setIsAIInfoOpen] = useState(false);
   const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [albums, setAlbums] = useState<Array<{ id: string; title: string }>>([]);
   const [musicPrompt, setMusicPrompt] = useState('');
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
   const [remixPrompt, setRemixPrompt] = useState('');
   const [aiThumbnailPrompt, setAiThumbnailPrompt] = useState('');
+  const [newAlbumName, setNewAlbumName] = useState('');
+  const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const { toast } = useToast();
   const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
   const { generateImage, generating: generatingThumbnail } = useImageGeneration();
 
-  // Load user's channels
+  // Load user's channels and albums
   const loadChannels = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
@@ -66,10 +70,72 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     }
   };
 
-  // Load channels when dialog opens
+  const loadAlbums = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from('albums')
+        .select('id, title')
+        .eq('user_id', user.id)
+        .order('title');
+      
+      if (data) {
+        setAlbums(data);
+      }
+    }
+  };
+
+  const handleCreateAlbum = async () => {
+    if (!newAlbumName.trim()) {
+      toast({
+        title: "Album name required",
+        description: "Please enter a name for the album",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setCreatingAlbum(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('albums')
+        .insert({
+          title: newAlbumName.trim(),
+          user_id: user.id,
+          channel_id: formData.channel_id
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Album created",
+        description: "Your new album has been created"
+      });
+
+      setSelectedAlbumId(data.id);
+      setNewAlbumName('');
+      await loadAlbums();
+    } catch (error: any) {
+      toast({
+        title: "Failed to create album",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setCreatingAlbum(false);
+    }
+  };
+
+  // Load channels and albums when dialog opens
   useEffect(() => {
     if (open) {
       loadChannels();
+      loadAlbums();
     }
   }, [open]);
 
@@ -262,7 +328,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           post_to_channel_content: formData.post_to_channel_content,
           post_to_watch: formData.post_to_watch,
           soundtrack_url: activeTab === 'video' ? musicUrl : null,
-          mute_original_audio: activeTab === 'video' ? muteOriginalAudio : false
+          mute_original_audio: activeTab === 'video' ? muteOriginalAudio : false,
+          album_id: activeTab === 'music' ? selectedAlbumId : null
         });
 
       if (error) throw error;
@@ -296,6 +363,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
       setMuteOriginalAudio(false);
       setRemixPrompt('');
       setActiveTab('text');
+      setSelectedAlbumId(null);
+      setNewAlbumName('');
       
       onPostCreated();
       onOpenChange(false);
@@ -781,7 +850,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                     </div>
                   </div>
                   
-                  {/* AI Album Art Generation */}
+              {/* AI Album Art Generation */}
                   <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
                     <div className="flex items-center justify-between">
                       <Label className="text-sm font-semibold">AI Album Art</Label>
@@ -804,6 +873,41 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                   </div>
                 </div>
               )}
+
+              {/* Album Selection for Music */}
+              <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+                <Label className="text-sm font-semibold">Album</Label>
+                <Select value={selectedAlbumId || undefined} onValueChange={setSelectedAlbumId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select album (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {albums.map((album) => (
+                      <SelectItem key={album.id} value={album.id}>
+                        {album.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <div className="space-y-2">
+                  <Label>Or create new album</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="New album name"
+                      value={newAlbumName}
+                      onChange={(e) => setNewAlbumName(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleCreateAlbum}
+                      disabled={creatingAlbum || !newAlbumName.trim()}
+                    >
+                      {creatingAlbum ? 'Creating...' : 'Create'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
 

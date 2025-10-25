@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PhotoAlbums from '@/components/PhotoAlbums';
+import MusicAlbumGroup from '@/components/MusicAlbumGroup';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1282,24 +1283,10 @@ export default function Profile() {
               </TabsContent>
 
               <TabsContent value="music">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.type === 'music').map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden">
-                      <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="Music cover" className="w-full h-full object-cover" /> : <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20">
-                            <Music className="h-12 w-12 text-primary" />
-                          </div>}
-                        {post.media_url && <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
-                            <audio src={post.media_url} className="w-full" controls />
-                          </div>}
-                      </div>
-                      <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(post.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>)}
-                </div>
+                <MusicAlbumGroup 
+                  posts={userPosts.filter(post => post.type === 'music')}
+                  albums={[]}
+                />
               </TabsContent>
 
               <TabsContent value="immersive">

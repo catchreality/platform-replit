@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PhotoAlbums from "@/components/PhotoAlbums";
+import MusicAlbumGroup from "@/components/MusicAlbumGroup";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,7 @@ interface Post {
   is_360: boolean | null;
   created_at: string;
   author_id: string;
+  album_id: string | null;
 }
 
 interface Profile {
@@ -1009,87 +1011,10 @@ const Channel = () => {
               </TabsContent>
 
               <TabsContent value="music" className="mt-6">
-                {musicPosts.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center text-muted-foreground">
-                      No music uploaded yet
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {musicPosts.map((post, index) => (
-                      <div key={post.id} className="relative">
-                        {(isChannelAdmin || isAdmin) && (
-                          <>
-                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'up', musicPosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronUp className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'down', musicPosts)}
-                                disabled={index === musicPosts.length - 1}
-                              >
-                                <ChevronDown className="h-4 w-4" />
-                              </Button>
-                            </div>
-                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'left', musicPosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'right', musicPosts)}
-                                disabled={index === musicPosts.length - 1}
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </>
-                        )}
-                        <Card>
-                        <CardContent className="p-4">
-                          <div className="relative w-full aspect-square mb-2">
-                            {post.thumbnail_url ? (
-                              <img
-                                src={post.thumbnail_url}
-                                alt={post.title || "Music"}
-                                className="w-full h-full object-cover rounded-lg"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg flex items-center justify-center">
-                                <Music className="h-16 w-16 text-primary" />
-                              </div>
-                            )}
-                          </div>
-                          <h3 className="font-semibold mb-2">{post.title || "Untitled"}</h3>
-                          {post.media_url && (
-                            <audio controls className="w-full">
-                              <source src={post.media_url} />
-                            </audio>
-                          )}
-                        </CardContent>
-                      </Card>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <MusicAlbumGroup
+                  posts={musicPosts}
+                  albums={[]}
+                />
               </TabsContent>
 
               <TabsContent value="immersive" className="mt-6">

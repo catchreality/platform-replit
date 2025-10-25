@@ -70,6 +70,10 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | undefined>();
+  const [albums, setAlbums] = useState<Array<{ id: string; title: string }>>([]);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
+  const [newAlbumName, setNewAlbumName] = useState('');
+  const [creatingAlbum, setCreatingAlbum] = useState(false);
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
@@ -92,12 +96,15 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         newTag: ''
       });
       setSelectedChannelId(post.channel_id || '');
+      setSelectedAlbumId(post.album_id || null);
       setNewThumbnail(null);
       setThumbnailPreview(null);
       setMusicUrl(post.soundtrack_url || null);
       setMuteOriginalAudio(post.mute_original_audio || false);
       setMusicPrompt('');
+      setNewAlbumName('');
       loadChannels();
+      loadAlbums();
     }
   }, [post, open]);
 
@@ -109,6 +116,67 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     
     if (!error && data) {
       setChannels(data);
+    }
+  };
+
+  const loadAlbums = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data, error } = await supabase
+        .from('albums')
+        .select('id, title')
+        .eq('user_id', user.id)
+        .order('title');
+      
+      if (!error && data) {
+        setAlbums(data);
+      }
+    }
+  };
+
+  const handleCreateAlbum = async () => {
+    if (!newAlbumName.trim()) {
+      toast({
+        title: "Album name required",
+        description: "Please enter a name for the album",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setCreatingAlbum(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('albums')
+        .insert({
+          title: newAlbumName.trim(),
+          user_id: user.id,
+          channel_id: selectedChannelId || null
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Album created",
+        description: "Your new album has been created"
+      });
+
+      setSelectedAlbumId(data.id);
+      setNewAlbumName('');
+      await loadAlbums();
+    } catch (error: any) {
+      toast({
+        title: "Failed to create album",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setCreatingAlbum(false);
     }
   };
 
@@ -258,7 +326,8 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         thumbnail_url: thumbnailUrl,
         channel_id: selectedChannelId || null,
         soundtrack_url: musicUrl,
-        mute_original_audio: muteOriginalAudio
+        mute_original_audio: muteOriginalAudio,
+        album_id: post.type === 'music' ? selectedAlbumId : null
       };
 
       await onPostUpdated(post.id, updates);
@@ -607,6 +676,43 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
               </PopoverContent>
             </Popover>
           </div>
+
+          {/* Album Selection for Music Posts */}
+          {post.type === 'music' && (
+            <div className="space-y-4 p-4 glass-card border border-border/50 rounded-lg">
+              <Label className="text-sm font-semibold">Album</Label>
+              <Select value={selectedAlbumId || undefined} onValueChange={setSelectedAlbumId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select album (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {albums.map((album) => (
+                    <SelectItem key={album.id} value={album.id}>
+                      {album.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <div className="space-y-2">
+                <Label>Or create new album</Label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="New album name"
+                    value={newAlbumName}
+                    onChange={(e) => setNewAlbumName(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleCreateAlbum}
+                    disabled={creatingAlbum || !newAlbumName.trim()}
+                  >
+                    {creatingAlbum ? 'Creating...' : 'Create'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Tags */}
           <div>

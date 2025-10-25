@@ -706,6 +706,7 @@ export type Database = {
       posts: {
         Row: {
           ai_generated: boolean | null
+          album_id: string | null
           allow_advertising: boolean | null
           author_id: string
           body: string | null
@@ -743,6 +744,7 @@ export type Database = {
         }
         Insert: {
           ai_generated?: boolean | null
+          album_id?: string | null
           allow_advertising?: boolean | null
           author_id: string
           body?: string | null
@@ -780,6 +782,7 @@ export type Database = {
         }
         Update: {
           ai_generated?: boolean | null
+          album_id?: string | null
           allow_advertising?: boolean | null
           author_id?: string
           body?: string | null
@@ -816,6 +819,13 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "posts_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "albums"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "posts_author_id_fkey"
             columns: ["author_id"]
