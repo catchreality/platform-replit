@@ -1219,7 +1219,7 @@ export default function Profile() {
             <div className="flex items-center justify-center space-x-4 mb-6">
               <Button variant="default" size="lg" className="bg-gradient-orb px-8">
                 <Heart className="h-4 w-4 mr-2" />
-                Like Channel
+                Like Page
               </Button>
               <Button variant="outline" size="lg" className="border-primary/20 hover:bg-primary/10">
                 <UserPlus className="h-4 w-4 mr-2" />
