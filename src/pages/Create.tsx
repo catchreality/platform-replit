@@ -24,28 +24,25 @@ import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 import { CreateChannelDialog } from '@/components/CreateChannelDialog';
 import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
-
-const categories = [
-  'Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
-];
-
+const categories = ['Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 export default function Create() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('video');
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [uploadedChannelId, setUploadedChannelId] = useState<string | null>(null);
-  
+
   // Load user's channels
   const loadChannels = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: {
+        user
+      }
+    } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase
-        .from('channels')
-        .select('id, name')
-        .eq('user_id', user.id)
-        .order('name');
-      
+      const {
+        data
+      } = await supabase.from('channels').select('id, name').eq('user_id', user.id).order('name');
       if (data) {
         setChannels(data);
       }
@@ -54,14 +51,15 @@ export default function Create() {
 
   // Load user's albums
   const loadAlbums = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: {
+        user
+      }
+    } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase
-        .from('albums')
-        .select('id, title')
-        .eq('user_id', user.id)
-        .order('title');
-      
+      const {
+        data
+      } = await supabase.from('albums').select('id, title').eq('user_id', user.id).order('title');
       if (data) {
         setAlbums(data);
       }
@@ -78,35 +76,36 @@ export default function Create() {
       });
       return;
     }
-
     setCreatingAlbum(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
-
-      const { data, error } = await supabase
-        .from('albums')
-        .insert({
-          title: newAlbumName.trim(),
-          user_id: user.id,
-          channel_id: formData.channel_id
-        })
-        .select()
-        .single();
-
+      const {
+        data,
+        error
+      } = await supabase.from('albums').insert({
+        title: newAlbumName.trim(),
+        user_id: user.id,
+        channel_id: formData.channel_id
+      }).select().single();
       if (error) throw error;
-
       toast({
         title: "Album created",
         description: "Your new album has been created"
       });
-
       setSelectedAlbumId(data.id);
       setNewAlbumName('');
       await loadAlbums();
-      
+
       // Open thumbnail dialog
-      setCurrentAlbumForThumbnail({ id: data.id, title: data.title });
+      setCurrentAlbumForThumbnail({
+        id: data.id,
+        title: data.title
+      });
       setAlbumThumbnailDialogOpen(true);
     } catch (error: any) {
       toast({
@@ -118,14 +117,17 @@ export default function Create() {
       setCreatingAlbum(false);
     }
   };
-  
+
   // Load channels and albums on mount and check for featured state
   useEffect(() => {
     loadChannels();
     loadAlbums();
-    
+
     // Check if navigated from Featured tab
-    const state = location.state as { featured?: boolean; channelId?: string } | null;
+    const state = location.state as {
+      featured?: boolean;
+      channelId?: string;
+    } | null;
     if (state?.featured && state?.channelId) {
       // Set form data for featured upload - use setTimeout to ensure channels are loaded first
       setTimeout(() => {
@@ -174,62 +176,88 @@ export default function Create() {
       bank_name: ''
     }
   });
-  const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
-  const [albums, setAlbums] = useState<Array<{ id: string; title: string }>>([]);
+  const [channels, setChannels] = useState<Array<{
+    id: string;
+    name: string;
+  }>>([]);
+  const [albums, setAlbums] = useState<Array<{
+    id: string;
+    title: string;
+  }>>([]);
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [newAlbumName, setNewAlbumName] = useState('');
   const [creatingAlbum, setCreatingAlbum] = useState(false);
   const [albumThumbnailDialogOpen, setAlbumThumbnailDialogOpen] = useState(false);
-  const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{ id: string; title: string } | null>(null);
+  const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
-  
-  const { uploadFile, uploading } = useFileUpload();
-  const { generateThumbnail, generating } = useImageGeneration();
-  const { createThumbnailFromBlob } = useImageProcessor();
-  const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
-  const { toast } = useToast();
-
+  const {
+    uploadFile,
+    uploading
+  } = useFileUpload();
+  const {
+    generateThumbnail,
+    generating
+  } = useImageGeneration();
+  const {
+    createThumbnailFromBlob
+  } = useImageProcessor();
+  const {
+    generateMusic,
+    generating: generatingMusic,
+    polling: pollingMusic
+  } = useMusicGeneration();
+  const {
+    toast
+  } = useToast();
   const handleFileSelect = (type: string, file: File) => {
-    setSelectedFiles(prev => ({ ...prev, [type]: file }));
-    
+    setSelectedFiles(prev => ({
+      ...prev,
+      [type]: file
+    }));
     if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setFilePreviews(prev => ({ ...prev, [type]: e.target?.result as string }));
+      reader.onload = e => {
+        setFilePreviews(prev => ({
+          ...prev,
+          [type]: e.target?.result as string
+        }));
       };
       reader.readAsDataURL(file);
     }
   };
-
   const removeFile = (type: string) => {
     setSelectedFiles(prev => {
-      const newFiles = { ...prev };
+      const newFiles = {
+        ...prev
+      };
       delete newFiles[type];
       return newFiles;
     });
     setFilePreviews(prev => {
-      const newPreviews = { ...prev };
+      const newPreviews = {
+        ...prev
+      };
       delete newPreviews[type];
       return newPreviews;
     });
   };
-
   const handleThumbnailSelect = (file: File) => {
     setThumbnailFile(file);
-    
+
     // Create preview
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = e => {
       setThumbnailPreview(e.target?.result as string);
     };
     reader.readAsDataURL(file);
   };
-
   const removeThumbnail = () => {
     setThumbnailFile(null);
     setThumbnailPreview('');
   };
-
   const handleGenerateThumbnail = async () => {
     if (!thumbnailPrompt.trim()) {
       toast({
@@ -239,7 +267,6 @@ export default function Create() {
       });
       return;
     }
-
     try {
       const blob = await generateThumbnail(thumbnailPrompt);
       const file = await createThumbnailFromBlob(blob);
@@ -248,7 +275,6 @@ export default function Create() {
       // Error is already handled in the hook
     }
   };
-
   const handleGenerateMusic = async () => {
     if (!musicPrompt.trim()) {
       toast({
@@ -258,7 +284,6 @@ export default function Create() {
       });
       return;
     }
-
     try {
       const audioUrl = await generateMusic(musicPrompt, musicInstrumental);
       if (audioUrl) {
@@ -268,16 +293,13 @@ export default function Create() {
       // Error is already handled in the hook
     }
   };
-
   const removeGeneratedMusic = () => {
     setMusicUrl(null);
     setMusicPrompt('');
   };
-
   const handleUpload = async (type: 'video' | 'music') => {
     const file = selectedFiles[type];
     const videoUrl = type === 'video' ? formData.videoUrl : '';
-    
     if (!file && !videoUrl) {
       toast({
         title: "No file or URL provided",
@@ -286,16 +308,15 @@ export default function Create() {
       });
       return;
     }
-
     try {
       let mediaUrl = '';
-      
+
       // Upload file if provided
       if (file) {
         const bucket = type === 'video' ? 'videos' : 'posts-media';
         const allowedTypes = type === 'video' ? ['video/'] : ['audio/'];
         const maxSize = type === 'video' ? 2000 : 200; // MB
-        
+
         const result = await uploadFile(file, {
           bucket,
           folder: type,
@@ -330,30 +351,30 @@ export default function Create() {
       }
 
       // Try to get authenticated user first
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       let authorId = user?.id;
-      
+
       // If no authenticated user, try to get demo profile
       if (!authorId) {
-        const { data: demoProfile } = await supabase
-          .from('profiles')
-          .select('user_id')
-          .limit(1)
-          .maybeSingle();
-        
+        const {
+          data: demoProfile
+        } = await supabase.from('profiles').select('user_id').limit(1).maybeSingle();
         if (demoProfile) {
           authorId = demoProfile.user_id;
         } else {
           throw new Error('No profile found. Please create a profile first.');
         }
       }
-
       const tagsArray = formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag);
 
       // Determine media type and content type
       let mediaType = 'other';
       let contentType = 'video'; // default for Create page uploads
-      
+
       if (file) {
         if (file.type.startsWith('video/')) {
           mediaType = 'video';
@@ -371,71 +392,66 @@ export default function Create() {
       // If this is featured content, get the next display_order
       let displayOrder = null;
       if (formData.featured && formData.channel_id) {
-        const { data: featuredPosts, error: queryError } = await supabase
-          .from("posts")
-          .select("display_order")
-          .eq("channel_id", formData.channel_id)
-          .eq("featured", true)
-          .order("display_order", { ascending: false, nullsFirst: false })
-          .limit(1);
-
+        const {
+          data: featuredPosts,
+          error: queryError
+        } = await supabase.from("posts").select("display_order").eq("channel_id", formData.channel_id).eq("featured", true).order("display_order", {
+          ascending: false,
+          nullsFirst: false
+        }).limit(1);
         if (!queryError && featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order) {
           displayOrder = featuredPosts[0].display_order + 1;
         } else if (!queryError) {
           displayOrder = 1;
         }
       }
-
-      const { error } = await supabase
-        .from('posts')
-        .insert({
-          author_id: authorId,
-          type: mediaType,
-          title: formData.title,
-          body: formData.description,
-          media_url: mediaUrl,
-          thumbnail_url: thumbnailUrl,
-          category: formData.categories.join(', '),
-          tags: tagsArray,
-          visibility: formData.visibility,
-          price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
-          subscription_required: formData.monetization === 'subscription',
-          content_type: contentType,
-          is_360: formData.is360,
-          ai_generated: formData.ai_generated,
-          allow_advertising: formData.allow_advertising,
-          channel_id: formData.channel_id,
-          uploaded_from: 'create_page',
-          soundtrack_url: musicUrl,
-          mute_original_audio: muteOriginalAudio,
-          featured: formData.featured || formData.featured_only,
-          featured_only: formData.featured_only,
-          post_to_channel_feed: formData.featured,
-          post_to_platform_feed: formData.featured,
-          post_to_channel_content: formData.featured,
-          post_to_watch: formData.featured,
-          display_order: displayOrder,
-          album_id: type === 'music' ? selectedAlbumId : null
-        });
-
+      const {
+        error
+      } = await supabase.from('posts').insert({
+        author_id: authorId,
+        type: mediaType,
+        title: formData.title,
+        body: formData.description,
+        media_url: mediaUrl,
+        thumbnail_url: thumbnailUrl,
+        category: formData.categories.join(', '),
+        tags: tagsArray,
+        visibility: formData.visibility,
+        price_cents: formData.monetization === 'payperstream' ? Math.round(parseFloat(formData.price || '0') * 100) : 0,
+        subscription_required: formData.monetization === 'subscription',
+        content_type: contentType,
+        is_360: formData.is360,
+        ai_generated: formData.ai_generated,
+        allow_advertising: formData.allow_advertising,
+        channel_id: formData.channel_id,
+        uploaded_from: 'create_page',
+        soundtrack_url: musicUrl,
+        mute_original_audio: muteOriginalAudio,
+        featured: formData.featured || formData.featured_only,
+        featured_only: formData.featured_only,
+        post_to_channel_feed: formData.featured,
+        post_to_platform_feed: formData.featured,
+        post_to_channel_content: formData.featured,
+        post_to_watch: formData.featured,
+        display_order: displayOrder,
+        album_id: type === 'music' ? selectedAlbumId : null
+      });
       if (error) throw error;
 
       // Upload bank details if provided and monetization is enabled
-      if (formData.monetization !== 'free' && 
-          (formData.bankDetails.account_holder_name || formData.bankDetails.account_number)) {
+      if (formData.monetization !== 'free' && (formData.bankDetails.account_holder_name || formData.bankDetails.account_number)) {
         try {
-          const { error: bankError } = await supabase
-            .from('user_bank_details' as any)
-            .upsert({
-              user_id: authorId,
-              account_holder_name: formData.bankDetails.account_holder_name,
-              account_number: formData.bankDetails.account_number,
-              sort_code: formData.bankDetails.sort_code,
-              bank_name: formData.bankDetails.bank_name
-            }, {
-              onConflict: 'user_id'
-            });
-          
+          const {
+            error: bankError
+          } = await supabase.from('user_bank_details' as any).upsert({
+            user_id: authorId,
+            account_holder_name: formData.bankDetails.account_holder_name,
+            account_number: formData.bankDetails.account_number,
+            sort_code: formData.bankDetails.sort_code,
+            bank_name: formData.bankDetails.bank_name
+          }, {
+            onConflict: 'user_id'
+          });
           if (bankError) console.warn('Bank details save failed:', bankError);
         } catch (bankError) {
           console.warn('Bank details save error:', bankError);
@@ -447,7 +463,6 @@ export default function Create() {
       if (formData.channel_id) {
         setUploadedChannelId(formData.channel_id);
       }
-
       toast({
         title: "Upload successful!",
         description: `Your ${type} has been uploaded and posted.`
@@ -487,12 +502,14 @@ export default function Create() {
       setSelectedAlbumId(null);
       setNewAlbumName('');
       removeFile(type);
-      
+
       // Scroll to bottom to show return button
       setTimeout(() => {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        window.scrollTo({
+          top: document.body.scrollHeight,
+          behavior: 'smooth'
+        });
       }, 100);
-
     } catch (error: any) {
       console.error('Upload error:', error);
       toast({
@@ -502,9 +519,7 @@ export default function Create() {
       });
     }
   };
-
-  return (
-    <div className="max-w-4xl mx-auto">
+  return <div className="max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
@@ -516,20 +531,14 @@ export default function Create() {
               Share your creativity with the world
             </p>
           </div>
-          <Button
-            onClick={() => setIsCreateChannelDialogOpen(true)}
-            className="bg-gradient-orb"
-          >
+          <Button onClick={() => setIsCreateChannelDialogOpen(true)} className="bg-gradient-orb">
             <Plus className="h-4 w-4 mr-2" />
             Create Channel
           </Button>
         </div>
       </div>
 
-      <CreateChannelDialog
-        open={isCreateChannelDialogOpen}
-        onOpenChange={setIsCreateChannelDialogOpen}
-      />
+      <CreateChannelDialog open={isCreateChannelDialogOpen} onOpenChange={setIsCreateChannelDialogOpen} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="glass-card w-full">
@@ -566,55 +575,31 @@ export default function Create() {
                 
                 <TabsContent value="file">
                   <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
-                    {selectedFiles.video ? (
-                      <div className="relative">
-                        {filePreviews.video && (
-                          <video 
-                            src={filePreviews.video} 
-                            className="max-h-48 mx-auto rounded-lg mb-4" 
-                            controls
-                          />
-                        )}
+                    {selectedFiles.video ? <div className="relative">
+                        {filePreviews.video && <video src={filePreviews.video} className="max-h-48 mx-auto rounded-lg mb-4" controls />}
                         <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                           <span className="text-sm font-medium">{selectedFiles.video.name}</span>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => removeFile('video')}
-                          >
+                          <Button type="button" size="icon" variant="ghost" onClick={() => removeFile('video')}>
                             <X className="h-4 w-4" />
                           </Button>
                         </div>
-                      </div>
-                    ) : (
-                      <div 
-                        className="cursor-pointer group"
-                        onClick={() => document.getElementById('video-file-input')?.click()}
-                      >
+                      </div> : <div className="cursor-pointer group" onClick={() => document.getElementById('video-file-input')?.click()}>
                         <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         <h3 className="text-lg font-semibold mb-2">Drop your video here</h3>
                         <p className="text-muted-foreground mb-4">or click to browse files</p>
                         <Button className="bg-gradient-orb" type="button">
                           Choose File
                         </Button>
-                        <input
-                          id="video-file-input"
-                          type="file"
-                          accept="video/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleFileSelect('video', file);
-                            }
-                          }}
-                        />
+                        <input id="video-file-input" type="file" accept="video/*" className="hidden" onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleFileSelect('video', file);
+                      }
+                    }} />
                         <p className="text-xs text-muted-foreground mt-2">
                           Supported formats: MP4, MOV, AVI • Max size: 2GB
                         </p>
-                      </div>
-                    )}
+                      </div>}
                   </div>
                 </TabsContent>
                 
@@ -622,12 +607,10 @@ export default function Create() {
                   <div className="border-2 border-dashed border-border rounded-2xl p-8">
                     <div className="space-y-4">
                       <Label htmlFor="video-url">Video URL</Label>
-                      <Input
-                        id="video-url"
-                        placeholder="https://example.com/video.mp4"
-                        value={formData.videoUrl || ''}
-                        onChange={(e) => setFormData(prev => ({ ...prev, videoUrl: e.target.value }))}
-                      />
+                      <Input id="video-url" placeholder="https://example.com/video.mp4" value={formData.videoUrl || ''} onChange={e => setFormData(prev => ({
+                      ...prev,
+                      videoUrl: e.target.value
+                    }))} />
                       <p className="text-xs text-muted-foreground">
                         Enter a direct URL to a video file
                       </p>
@@ -637,14 +620,7 @@ export default function Create() {
               </Tabs>
 
               {/* Video Thumbnail Options */}
-              {selectedFiles.video && (
-                <VideoThumbnailExtractor
-                  videoFile={selectedFiles.video}
-                  onThumbnailSelect={handleThumbnailSelect}
-                  selectedThumbnail={thumbnailFile || undefined}
-                  onRemoveThumbnail={removeThumbnail}
-                />
-              )}
+              {selectedFiles.video && <VideoThumbnailExtractor videoFile={selectedFiles.video} onThumbnailSelect={handleThumbnailSelect} selectedThumbnail={thumbnailFile || undefined} onRemoveThumbnail={removeThumbnail} />}
 
               {/* Thumbnail Upload */}
               <Card className="glass-card">
@@ -655,52 +631,31 @@ export default function Create() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {thumbnailFile ? (
-                    <div className="relative">
+                  {thumbnailFile ? <div className="relative">
                       <AspectRatio ratio={16 / 9} className="mb-4">
-                        <img 
-                          src={thumbnailPreview} 
-                          alt="Thumbnail preview"
-                          className="w-full h-full object-contain rounded-lg bg-muted" 
-                        />
+                        <img src={thumbnailPreview} alt="Thumbnail preview" className="w-full h-full object-contain rounded-lg bg-muted" />
                       </AspectRatio>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                         <span className="text-sm font-medium">{thumbnailFile.name}</span>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={removeThumbnail}
-                        >
+                        <Button type="button" size="icon" variant="ghost" onClick={removeThumbnail}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
+                    </div> : <div className="space-y-4">
                       {/* Upload thumbnail */}
-                      <div 
-                        className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group"
-                        onClick={() => document.getElementById('thumbnail-file-input')?.click()}
-                      >
+                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group" onClick={() => document.getElementById('thumbnail-file-input')?.click()}>
                         <ImageIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground group-hover:text-primary transition-colors" />
                         <h4 className="text-lg font-medium mb-2">Upload Custom Thumbnail</h4>
                         <p className="text-muted-foreground mb-3">Choose an existing image</p>
                         <Button variant="outline" type="button" className="glass-card">
                           Browse Files
                         </Button>
-                        <input
-                          id="thumbnail-file-input"
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleThumbnailSelect(file);
-                            }
-                          }}
-                        />
+                        <input id="thumbnail-file-input" type="file" accept="image/*" className="hidden" onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleThumbnailSelect(file);
+                      }
+                    }} />
                         <p className="text-xs text-muted-foreground mt-2">
                           Any image format • Auto-converted to optimal thumbnail
                         </p>
@@ -725,28 +680,17 @@ export default function Create() {
                           Describe your content and AI will create a custom thumbnail
                         </p>
                         <div className="flex space-x-2">
-                          <Input
-                            placeholder="Describe your thumbnail (e.g., 'energetic gaming content with neon colors')"
-                            value={thumbnailPrompt}
-                            onChange={(e) => setThumbnailPrompt(e.target.value)}
-                            className="flex-1"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && !generating) {
-                                handleGenerateThumbnail();
-                              }
-                            }}
-                          />
-                          <Button 
-                            onClick={handleGenerateThumbnail}
-                            disabled={generating || !thumbnailPrompt.trim()}
-                            className="bg-gradient-orb"
-                          >
+                          <Input placeholder="Describe your thumbnail (e.g., 'energetic gaming content with neon colors')" value={thumbnailPrompt} onChange={e => setThumbnailPrompt(e.target.value)} className="flex-1" onKeyDown={e => {
+                        if (e.key === 'Enter' && !generating) {
+                          handleGenerateThumbnail();
+                        }
+                      }} />
+                          <Button onClick={handleGenerateThumbnail} disabled={generating || !thumbnailPrompt.trim()} className="bg-gradient-orb">
                             {generating ? 'Generating...' : 'Generate'}
                           </Button>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    </div>}
                 </CardContent>
               </Card>
 
@@ -759,35 +703,23 @@ export default function Create() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {musicUrl ? (
-                    <div className="space-y-4">
+                  {musicUrl ? <div className="space-y-4">
                       <div className="bg-muted rounded-lg p-4">
                         <audio src={musicUrl} controls className="w-full" />
                       </div>
                       <div className="flex items-center space-x-2 mb-3">
-                        <Switch
-                          id="mute-original"
-                          checked={muteOriginalAudio}
-                          onCheckedChange={setMuteOriginalAudio}
-                        />
+                        <Switch id="mute-original" checked={muteOriginalAudio} onCheckedChange={setMuteOriginalAudio} />
                         <Label htmlFor="mute-original" className="text-sm cursor-pointer">
                           Mute original video audio and replace with AI soundtrack
                         </Label>
                       </div>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3">
                         <span className="text-sm font-medium">AI Generated Soundtrack</span>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={removeGeneratedMusic}
-                        >
+                        <Button type="button" size="icon" variant="ghost" onClick={removeGeneratedMusic}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
+                    </div> : <div className="space-y-4">
                       <div className="flex items-center space-x-2">
                         <Wand2 className="h-5 w-5 text-secondary" />
                         <h4 className="text-lg font-medium">Generate Music with AI</h4>
@@ -796,50 +728,31 @@ export default function Create() {
                         Describe the mood and style of music for your video
                       </p>
                       <div className="space-y-3">
-                        <Input
-                          placeholder="e.g., 'upbeat electronic music with energetic drums'"
-                          value={musicPrompt}
-                          onChange={(e) => setMusicPrompt(e.target.value)}
-                          className="flex-1"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !generatingMusic && !pollingMusic) {
-                              handleGenerateMusic();
-                            }
-                          }}
-                        />
+                        <Input placeholder="e.g., 'upbeat electronic music with energetic drums'" value={musicPrompt} onChange={e => setMusicPrompt(e.target.value)} className="flex-1" onKeyDown={e => {
+                      if (e.key === 'Enter' && !generatingMusic && !pollingMusic) {
+                        handleGenerateMusic();
+                      }
+                    }} />
                         <div className="flex items-center space-x-2">
-                          <Switch
-                            id="instrumental"
-                            checked={musicInstrumental}
-                            onCheckedChange={setMusicInstrumental}
-                          />
+                          <Switch id="instrumental" checked={musicInstrumental} onCheckedChange={setMusicInstrumental} />
                           <Label htmlFor="instrumental" className="text-sm cursor-pointer">
                             Instrumental (no vocals)
                           </Label>
                         </div>
-                        <Button 
-                          onClick={handleGenerateMusic}
-                          disabled={generatingMusic || pollingMusic || !musicPrompt.trim()}
-                          className="bg-gradient-orb w-full"
-                        >
-                          {generatingMusic || pollingMusic ? (
-                            <>
+                        <Button onClick={handleGenerateMusic} disabled={generatingMusic || pollingMusic || !musicPrompt.trim()} className="bg-gradient-orb w-full">
+                          {generatingMusic || pollingMusic ? <>
                               <Zap className="h-4 w-4 mr-2 animate-pulse" />
                               {generatingMusic ? 'Starting...' : 'Generating music...'}
-                            </>
-                          ) : (
-                            <>
+                            </> : <>
                               <Music className="h-4 w-4 mr-2" />
                               Generate Music
-                            </>
-                          )}
+                            </>}
                         </Button>
                         <p className="text-xs text-muted-foreground">
                           Note: Music generation may take 1-3 minutes
                         </p>
                       </div>
-                    </div>
-                  )}
+                    </div>}
                 </CardContent>
               </Card>
 
@@ -848,26 +761,25 @@ export default function Create() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="video-title">Title</Label>
-                    <Input 
-                      id="video-title" 
-                      placeholder="Give your video a catchy title"
-                      value={formData.title}
-                      onChange={(e) => setFormData({...formData, title: e.target.value})}
-                    />
+                    <Input id="video-title" placeholder="Give your video a catchy title" value={formData.title} onChange={e => setFormData({
+                    ...formData,
+                    title: e.target.value
+                  })} />
                   </div>
                   
                   <div>
                     <Label>Channel (Optional)</Label>
-                    <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
+                    <Select value={formData.channel_id || undefined} onValueChange={value => setFormData({
+                    ...formData,
+                    channel_id: value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {channels.map((channel) => (
-                          <SelectItem key={channel.id} value={channel.id}>
+                        {channels.map(channel => <SelectItem key={channel.id} value={channel.id}>
                             {channel.name}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -875,47 +787,41 @@ export default function Create() {
                   <div>
                     <Label htmlFor="video-category">Categories (select multiple)</Label>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-                      {categories.map((category) => (
-                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
-                          <input
-                            type="checkbox"
-                            checked={formData.categories.includes(category)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setFormData({...formData, categories: [...formData.categories, category]});
-                              } else {
-                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
-                              }
-                            }}
-                            className="rounded"
-                          />
+                      {categories.map(category => <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input type="checkbox" checked={formData.categories.includes(category)} onChange={e => {
+                        if (e.target.checked) {
+                          setFormData({
+                            ...formData,
+                            categories: [...formData.categories, category]
+                          });
+                        } else {
+                          setFormData({
+                            ...formData,
+                            categories: formData.categories.filter(c => c !== category)
+                          });
+                        }
+                      }} className="rounded" />
                           <span className="text-sm">{category}</span>
-                        </label>
-                      ))}
+                        </label>)}
                     </div>
                   </div>
 
                   <div>
                     <Label htmlFor="video-tags">Tags</Label>
-                    <Input 
-                      id="video-tags" 
-                      placeholder="Add tags separated by commas"
-                      value={formData.tags}
-                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
-                    />
+                    <Input id="video-tags" placeholder="Add tags separated by commas" value={formData.tags} onChange={e => setFormData({
+                    ...formData,
+                    tags: e.target.value
+                  })} />
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="video-description">Description</Label>
-                    <Textarea 
-                      id="video-description" 
-                      placeholder="Describe your video..."
-                      className="h-32"
-                      value={formData.description}
-                      onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    />
+                    <Textarea id="video-description" placeholder="Describe your video..." className="h-32" value={formData.description} onChange={e => setFormData({
+                    ...formData,
+                    description: e.target.value
+                  })} />
                   </div>
                 </div>
               </div>
@@ -923,11 +829,10 @@ export default function Create() {
               {/* Video Options */}
               <div className="space-y-3">
                 <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="video-is360"
-                    checked={formData.is360}
-                    onCheckedChange={(checked) => setFormData({...formData, is360: checked as boolean})}
-                  />
+                  <Checkbox id="video-is360" checked={formData.is360} onCheckedChange={checked => setFormData({
+                  ...formData,
+                  is360: checked as boolean
+                })} />
                   <Label htmlFor="video-is360" className="cursor-pointer">
                     This is 360° video (Equirectangular format)
                   </Label>
@@ -935,11 +840,10 @@ export default function Create() {
                 
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="video-ai-generated"
-                      checked={formData.ai_generated}
-                      onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
-                    />
+                    <Checkbox id="video-ai-generated" checked={formData.ai_generated} onCheckedChange={checked => setFormData({
+                    ...formData,
+                    ai_generated: checked as boolean
+                  })} />
                     <Label htmlFor="video-ai-generated" className="cursor-pointer">
                       This content was AI generated
                     </Label>
@@ -973,10 +877,12 @@ export default function Create() {
                       <Label>Free Content</Label>
                       <p className="text-sm text-muted-foreground">Anyone can watch</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'free'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'free', price: '', subscriptionPrice: ''})}
-                    />
+                    <Switch checked={formData.monetization === 'free'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'free',
+                    price: '',
+                    subscriptionPrice: ''
+                  })} />
                   </div>
                   
                   <div className="flex items-center justify-between">
@@ -984,10 +890,10 @@ export default function Create() {
                       <Label>Pay-per-view</Label>
                       <p className="text-sm text-muted-foreground">Charge viewers to watch</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'payperstream'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'payperstream'})}
-                    />
+                    <Switch checked={formData.monetization === 'payperstream'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'payperstream'
+                  })} />
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -995,10 +901,10 @@ export default function Create() {
                       <Label>Subscription Required</Label>
                       <p className="text-sm text-muted-foreground">Only subscribers can watch</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'subscription'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'subscription'})}
-                    />
+                    <Switch checked={formData.monetization === 'subscription'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'subscription'
+                  })} />
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -1006,42 +912,28 @@ export default function Create() {
                       <Label>Allow Advertising</Label>
                       <p className="text-sm text-muted-foreground">Enable ads on this content</p>
                     </div>
-                    <Switch 
-                      checked={formData.allow_advertising}
-                      onCheckedChange={(checked) => setFormData({...formData, allow_advertising: checked as boolean})}
-                    />
+                    <Switch checked={formData.allow_advertising} onCheckedChange={checked => setFormData({
+                    ...formData,
+                    allow_advertising: checked as boolean
+                  })} />
                   </div>
 
-                  {formData.monetization !== 'free' && (
-                    <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
-                      {formData.monetization === 'payperstream' && (
-                        <div>
+                  {formData.monetization !== 'free' && <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
+                      {formData.monetization === 'payperstream' && <div>
                           <Label htmlFor="ppv-price">Pay-per-view Price ($)</Label>
-                          <Input 
-                            id="ppv-price" 
-                            type="number" 
-                            placeholder="2.99" 
-                            step="0.01"
-                            value={formData.price}
-                            onChange={(e) => setFormData({...formData, price: e.target.value})}
-                          />
-                        </div>
-                      )}
-                      {formData.monetization === 'subscription' && (
-                        <div>
+                          <Input id="ppv-price" type="number" placeholder="2.99" step="0.01" value={formData.price} onChange={e => setFormData({
+                      ...formData,
+                      price: e.target.value
+                    })} />
+                        </div>}
+                      {formData.monetization === 'subscription' && <div>
                           <Label htmlFor="sub-price">Monthly Subscription Price ($)</Label>
-                          <Input 
-                            id="sub-price" 
-                            type="number" 
-                            placeholder="9.99" 
-                            step="0.01"
-                            value={formData.subscriptionPrice || ''}
-                            onChange={(e) => setFormData({...formData, subscriptionPrice: e.target.value})}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                          <Input id="sub-price" type="number" placeholder="9.99" step="0.01" value={formData.subscriptionPrice || ''} onChange={e => setFormData({
+                      ...formData,
+                      subscriptionPrice: e.target.value
+                    })} />
+                        </div>}
+                    </div>}
 
                   <Collapsible open={isBankDetailsOpen} onOpenChange={setIsBankDetailsOpen} className="border-t border-border/30 pt-4">
                     <CollapsibleTrigger asChild>
@@ -1055,51 +947,43 @@ export default function Create() {
                     <CollapsibleContent className="space-y-4 mt-4">
                           <div>
                             <Label htmlFor="account-holder">Account Holder Name</Label>
-                            <Input 
-                              id="account-holder" 
-                              placeholder="John Doe"
-                              value={formData.bankDetails.account_holder_name}
-                              onChange={(e) => setFormData({
-                                ...formData, 
-                                bankDetails: {...formData.bankDetails, account_holder_name: e.target.value}
-                              })}
-                            />
+                            <Input id="account-holder" placeholder="John Doe" value={formData.bankDetails.account_holder_name} onChange={e => setFormData({
+                        ...formData,
+                        bankDetails: {
+                          ...formData.bankDetails,
+                          account_holder_name: e.target.value
+                        }
+                      })} />
                           </div>
                           <div>
                             <Label htmlFor="account-number">Account Number</Label>
-                            <Input 
-                              id="account-number" 
-                              placeholder="12345678"
-                              value={formData.bankDetails.account_number}
-                              onChange={(e) => setFormData({
-                                ...formData, 
-                                bankDetails: {...formData.bankDetails, account_number: e.target.value}
-                              })}
-                            />
+                            <Input id="account-number" placeholder="12345678" value={formData.bankDetails.account_number} onChange={e => setFormData({
+                        ...formData,
+                        bankDetails: {
+                          ...formData.bankDetails,
+                          account_number: e.target.value
+                        }
+                      })} />
                           </div>
                           <div>
                             <Label htmlFor="sort-code">Sort Code</Label>
-                            <Input 
-                              id="sort-code" 
-                              placeholder="12-34-56"
-                              value={formData.bankDetails.sort_code}
-                              onChange={(e) => setFormData({
-                                ...formData, 
-                                bankDetails: {...formData.bankDetails, sort_code: e.target.value}
-                              })}
-                            />
+                            <Input id="sort-code" placeholder="12-34-56" value={formData.bankDetails.sort_code} onChange={e => setFormData({
+                        ...formData,
+                        bankDetails: {
+                          ...formData.bankDetails,
+                          sort_code: e.target.value
+                        }
+                      })} />
                           </div>
                           <div>
                             <Label htmlFor="bank-name">Bank Name (Optional)</Label>
-                            <Input 
-                              id="bank-name" 
-                              placeholder="Bank of Example"
-                              value={formData.bankDetails.bank_name}
-                              onChange={(e) => setFormData({
-                                ...formData, 
-                                bankDetails: {...formData.bankDetails, bank_name: e.target.value}
-                              })}
-                            />
+                            <Input id="bank-name" placeholder="Bank of Example" value={formData.bankDetails.bank_name} onChange={e => setFormData({
+                        ...formData,
+                        bankDetails: {
+                          ...formData.bankDetails,
+                          bank_name: e.target.value
+                        }
+                      })} />
                           </div>
                         </CollapsibleContent>
                       </Collapsible>
@@ -1117,7 +1001,10 @@ export default function Create() {
                 <CardContent className="space-y-4">
                   <div>
                     <Label>Visibility</Label>
-                    <Select value={formData.visibility} onValueChange={(value) => setFormData({...formData, visibility: value})}>
+                    <Select value={formData.visibility} onValueChange={value => setFormData({
+                    ...formData,
+                    visibility: value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue />
                       </SelectTrigger>
@@ -1146,20 +1033,18 @@ export default function Create() {
 
                   <div>
                     <Label>Channel (Optional)</Label>
-                    <Select 
-                      value={formData.channel_id || 'none'} 
-                      onValueChange={(value) => setFormData({...formData, channel_id: value === 'none' ? null : value})}
-                    >
+                    <Select value={formData.channel_id || 'none'} onValueChange={value => setFormData({
+                    ...formData,
+                    channel_id: value === 'none' ? null : value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue placeholder="Select a channel" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">No Channel</SelectItem>
-                        {channels.map((channel) => (
-                          <SelectItem key={channel.id} value={channel.id}>
+                        {channels.map(channel => <SelectItem key={channel.id} value={channel.id}>
                             {channel.name}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -1167,10 +1052,8 @@ export default function Create() {
                     </p>
                   </div>
 
-                  {formData.channel_id && (
-                    <div className="border-t border-border/30 pt-4 space-y-3">
-                      {location.state && (location.state as any).featured && (
-                        <div className="mb-4 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                  {formData.channel_id && <div className="border-t border-border/30 pt-4 space-y-3">
+                      {location.state && (location.state as any).featured && <div className="mb-4 p-3 rounded-lg bg-primary/10 border border-primary/20">
                           <div className="flex items-center gap-2 text-primary">
                             <Star className="h-4 w-4" />
                             <p className="text-sm font-semibold">Uploading to Featured Section</p>
@@ -1178,32 +1061,23 @@ export default function Create() {
                           <p className="text-xs text-muted-foreground mt-1">
                             This content will appear in your channel's Featured tab
                           </p>
-                        </div>
-                      )}
+                        </div>}
                       
                       <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="featured-only"
-                          checked={formData.featured_only}
-                          onCheckedChange={(checked) => setFormData({
-                            ...formData, 
-                            featured_only: checked as boolean
-                          })}
-                        />
+                        <Checkbox id="featured-only" checked={formData.featured_only} onCheckedChange={checked => setFormData({
+                      ...formData,
+                      featured_only: checked as boolean
+                    })} />
                         <Label htmlFor="featured-only" className="cursor-pointer">
                           Featured only (content only appears on featured page)
                         </Label>
                       </div>
                       
                       <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="featured"
-                          checked={formData.featured}
-                          onCheckedChange={(checked) => setFormData({
-                            ...formData, 
-                            featured: checked as boolean
-                          })}
-                        />
+                        <Checkbox id="featured" checked={formData.featured} onCheckedChange={checked => setFormData({
+                      ...formData,
+                      featured: checked as boolean
+                    })} />
                         <Label htmlFor="featured" className="cursor-pointer">
                           Feature this content on channel (also show on channel content & watch page)
                         </Label>
@@ -1211,8 +1085,7 @@ export default function Create() {
                       <p className="text-xs text-muted-foreground ml-6">
                         Featured content appears in the channel's Featured tab, perfect for highlighting special events or launches
                       </p>
-                    </div>
-                  )}
+                    </div>}
 
                   <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
                     <DialogTrigger asChild>
@@ -1248,11 +1121,7 @@ export default function Create() {
                 <Button variant="outline" className="glass-card border-border/50">
                   Save Draft
                 </Button>
-                <Button 
-                  className="bg-gradient-orb" 
-                  onClick={() => handleUpload('video')}
-                  disabled={(!selectedFiles.video && !formData.videoUrl) || uploading}
-                >
+                <Button className="bg-gradient-orb" onClick={() => handleUpload('video')} disabled={!selectedFiles.video && !formData.videoUrl || uploading}>
                   {uploading ? 'Uploading...' : 'Upload Video'}
                 </Button>
               </div>
@@ -1272,48 +1141,30 @@ export default function Create() {
             <CardContent className="space-y-6">
               {/* File Upload */}
               <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-primary transition-colors">
-                {selectedFiles.music ? (
-                  <div className="relative">
+                {selectedFiles.music ? <div className="relative">
                     <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                       <span className="text-sm font-medium">{selectedFiles.music.name}</span>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => removeFile('music')}
-                      >
+                      <Button type="button" size="icon" variant="ghost" onClick={() => removeFile('music')}>
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
-                  </div>
-                ) : (
-                  <div 
-                    className="cursor-pointer group"
-                    onClick={() => document.getElementById('music-file-input')?.click()}
-                  >
+                  </div> : <div className="cursor-pointer group" onClick={() => document.getElementById('music-file-input')?.click()}>
                     <Music className="h-12 w-12 mx-auto mb-4 text-muted-foreground group-hover:text-primary transition-colors" />
                     <h3 className="text-lg font-semibold mb-2">Drop your music file here</h3>
                     <p className="text-muted-foreground mb-4">or click to browse files</p>
                     <Button className="bg-gradient-orb" type="button">
                       Choose File
                     </Button>
-                    <input
-                      id="music-file-input"
-                      type="file"
-                      accept="audio/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleFileSelect('music', file);
-                        }
-                      }}
-                    />
+                    <input id="music-file-input" type="file" accept="audio/*" className="hidden" onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    handleFileSelect('music', file);
+                  }
+                }} />
                     <p className="text-xs text-muted-foreground mt-2">
                       Supported formats: MP3, WAV, FLAC • Max size: 200MB
                     </p>
-                  </div>
-                )}
+                  </div>}
               </div>
 
               {/* Thumbnail Upload for Music */}
@@ -1321,56 +1172,35 @@ export default function Create() {
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center space-x-2">
                     <ImageIcon className="h-5 w-5 text-accent" />
-                    <span>Album Art / Thumbnail</span>
+                    <span>Thumbnail</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {thumbnailFile ? (
-                    <div className="relative">
+                  {thumbnailFile ? <div className="relative">
                       <AspectRatio ratio={16 / 9} className="mb-4">
-                        <img 
-                          src={thumbnailPreview} 
-                          alt="Album art preview"
-                          className="w-full h-full object-contain rounded-lg bg-muted" 
-                        />
+                        <img src={thumbnailPreview} alt="Album art preview" className="w-full h-full object-contain rounded-lg bg-muted" />
                       </AspectRatio>
                       <div className="flex items-center justify-between bg-muted rounded-lg p-3 mb-4">
                         <span className="text-sm font-medium">{thumbnailFile.name}</span>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={removeThumbnail}
-                        >
+                        <Button type="button" size="icon" variant="ghost" onClick={removeThumbnail}>
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
+                    </div> : <div className="space-y-4">
                       {/* Upload album art */}
-                      <div 
-                        className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group"
-                        onClick={() => document.getElementById('music-thumbnail-file-input')?.click()}
-                      >
+                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer group" onClick={() => document.getElementById('music-thumbnail-file-input')?.click()}>
                         <ImageIcon className="h-8 w-8 mx-auto mb-3 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <h4 className="text-lg font-medium mb-2">Upload Album Art</h4>
+                        <h4 className="text-lg font-medium mb-2">Upload Image</h4>
                         <p className="text-muted-foreground mb-3">Choose an existing image</p>
                         <Button variant="outline" type="button" className="glass-card">
                           Browse Files
                         </Button>
-                        <input
-                          id="music-thumbnail-file-input"
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleThumbnailSelect(file);
-                            }
-                          }}
-                        />
+                        <input id="music-thumbnail-file-input" type="file" accept="image/*" className="hidden" onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleThumbnailSelect(file);
+                      }
+                    }} />
                         <p className="text-xs text-muted-foreground mt-2">
                           Any image format • Auto-converted to optimal album art
                         </p>
@@ -1395,22 +1225,12 @@ export default function Create() {
                           Describe your music and AI will create custom album art
                         </p>
                         <div className="flex space-x-2">
-                          <Input
-                            placeholder="Describe your album art (e.g., 'dreamy synthwave with neon city skyline')"
-                            value={thumbnailPrompt}
-                            onChange={(e) => setThumbnailPrompt(e.target.value)}
-                            className="flex-1"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && !generating) {
-                                handleGenerateThumbnail();
-                              }
-                            }}
-                          />
-                          <Button 
-                            onClick={handleGenerateThumbnail}
-                            disabled={generating || !thumbnailPrompt.trim()}
-                            className="bg-gradient-orb"
-                          >
+                          <Input placeholder="Describe your album art (e.g., 'dreamy synthwave with neon city skyline')" value={thumbnailPrompt} onChange={e => setThumbnailPrompt(e.target.value)} className="flex-1" onKeyDown={e => {
+                        if (e.key === 'Enter' && !generating) {
+                          handleGenerateThumbnail();
+                        }
+                      }} />
+                          <Button onClick={handleGenerateThumbnail} disabled={generating || !thumbnailPrompt.trim()} className="bg-gradient-orb">
                             {generating ? 'Generating...' : 'Generate'}
                           </Button>
                         </div>
@@ -1426,26 +1246,17 @@ export default function Create() {
                           Upload your track and AI will create unique remixes in different styles
                         </p>
                         <div className="flex space-x-2">
-                          <Input
-                            placeholder="Describe remix style (e.g., 'jazz fusion', 'electronic dance', 'lo-fi chill')"
-                            className="flex-1"
-                          />
-                          <Button 
-                            disabled={!selectedFiles.music}
-                            className="bg-gradient-to-r from-accent to-secondary"
-                          >
+                          <Input placeholder="Describe remix style (e.g., 'jazz fusion', 'electronic dance', 'lo-fi chill')" className="flex-1" />
+                          <Button disabled={!selectedFiles.music} className="bg-gradient-to-r from-accent to-secondary">
                             <Zap className="h-4 w-4 mr-2" />
                             Remix Track
                           </Button>
                         </div>
-                        {!selectedFiles.music && (
-                          <p className="text-xs text-muted-foreground">
+                        {!selectedFiles.music && <p className="text-xs text-muted-foreground">
                             Upload an audio file first to enable AI remixing
-                          </p>
-                        )}
+                          </p>}
                       </div>
-                    </div>
-                  )}
+                    </div>}
                 </CardContent>
               </Card>
 
@@ -1454,26 +1265,25 @@ export default function Create() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="music-title">Track Title</Label>
-                    <Input 
-                      id="music-title" 
-                      placeholder="Enter track title"
-                      value={formData.title}
-                      onChange={(e) => setFormData({...formData, title: e.target.value})}
-                    />
+                    <Input id="music-title" placeholder="Enter track title" value={formData.title} onChange={e => setFormData({
+                    ...formData,
+                    title: e.target.value
+                  })} />
                   </div>
 
                   <div>
                     <Label>Channel (Optional)</Label>
-                    <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
+                    <Select value={formData.channel_id || undefined} onValueChange={value => setFormData({
+                    ...formData,
+                    channel_id: value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {channels.map((channel) => (
-                          <SelectItem key={channel.id} value={channel.id}>
+                        {channels.map(channel => <SelectItem key={channel.id} value={channel.id}>
                             {channel.name}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1481,47 +1291,41 @@ export default function Create() {
                   <div>
                     <Label htmlFor="music-category">Categories (select multiple)</Label>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-                      {categories.map((category) => (
-                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
-                          <input
-                            type="checkbox"
-                            checked={formData.categories.includes(category)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setFormData({...formData, categories: [...formData.categories, category]});
-                              } else {
-                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
-                              }
-                            }}
-                            className="rounded"
-                          />
+                      {categories.map(category => <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input type="checkbox" checked={formData.categories.includes(category)} onChange={e => {
+                        if (e.target.checked) {
+                          setFormData({
+                            ...formData,
+                            categories: [...formData.categories, category]
+                          });
+                        } else {
+                          setFormData({
+                            ...formData,
+                            categories: formData.categories.filter(c => c !== category)
+                          });
+                        }
+                      }} className="rounded" />
                           <span className="text-sm">{category}</span>
-                        </label>
-                      ))}
+                        </label>)}
                     </div>
                   </div>
 
                   <div>
                     <Label htmlFor="music-tags">Tags</Label>
-                    <Input 
-                      id="music-tags" 
-                      placeholder="Add tags separated by commas"
-                      value={formData.tags}
-                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
-                    />
+                    <Input id="music-tags" placeholder="Add tags separated by commas" value={formData.tags} onChange={e => setFormData({
+                    ...formData,
+                    tags: e.target.value
+                  })} />
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="music-description">Description</Label>
-                    <Textarea 
-                      id="music-description" 
-                      placeholder="Tell us about your track..."
-                      className="h-32"
-                      value={formData.description}
-                      onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    />
+                    <Textarea id="music-description" placeholder="Tell us about your track..." className="h-32" value={formData.description} onChange={e => setFormData({
+                    ...formData,
+                    description: e.target.value
+                  })} />
                   </div>
                 </div>
               </div>
@@ -1542,47 +1346,32 @@ export default function Create() {
                         <SelectValue placeholder="Select album (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {albums.map((album) => (
-                          <SelectItem key={album.id} value={album.id}>
+                        {albums.map(album => <SelectItem key={album.id} value={album.id}>
                             {album.title}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
 
-                  {selectedAlbumId && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        const album = albums.find(a => a.id === selectedAlbumId);
-                        if (album) {
-                          setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
-                          setAlbumThumbnailDialogOpen(true);
-                        }
-                      }}
-                      className="w-full glass-card border-border/50"
-                    >
+                  {selectedAlbumId && <Button type="button" variant="outline" onClick={() => {
+                  const album = albums.find(a => a.id === selectedAlbumId);
+                  if (album) {
+                    setCurrentAlbumForThumbnail({
+                      id: album.id,
+                      title: album.title
+                    });
+                    setAlbumThumbnailDialogOpen(true);
+                  }
+                }} className="w-full glass-card border-border/50">
                       <Upload className="h-4 w-4 mr-2" />
                       Set Album Thumbnail
-                    </Button>
-                  )}
+                    </Button>}
 
                   <div className="border-t border-border/30 pt-4">
                     <Label>Or create new album</Label>
                     <div className="flex gap-2 mt-2">
-                      <Input
-                        placeholder="New album name"
-                        value={newAlbumName}
-                        onChange={(e) => setNewAlbumName(e.target.value)}
-                      />
-                      <Button
-                        type="button"
-                        onClick={handleCreateAlbum}
-                        disabled={creatingAlbum || !newAlbumName.trim()}
-                        className="bg-gradient-orb"
-                      >
+                      <Input placeholder="New album name" value={newAlbumName} onChange={e => setNewAlbumName(e.target.value)} />
+                      <Button type="button" onClick={handleCreateAlbum} disabled={creatingAlbum || !newAlbumName.trim()} className="bg-gradient-orb">
                         {creatingAlbum ? 'Creating...' : 'Create'}
                       </Button>
                     </div>
@@ -1594,11 +1383,10 @@ export default function Create() {
               <div className="space-y-3">
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="music-ai-generated"
-                      checked={formData.ai_generated}
-                      onCheckedChange={(checked) => setFormData({...formData, ai_generated: checked as boolean})}
-                    />
+                    <Checkbox id="music-ai-generated" checked={formData.ai_generated} onCheckedChange={checked => setFormData({
+                    ...formData,
+                    ai_generated: checked as boolean
+                  })} />
                     <Label htmlFor="music-ai-generated" className="cursor-pointer">
                       This content was AI generated
                     </Label>
@@ -1632,10 +1420,12 @@ export default function Create() {
                       <Label>Free Content</Label>
                       <p className="text-sm text-muted-foreground">Anyone can listen</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'free'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'free', price: '', subscriptionPrice: ''})}
-                    />
+                    <Switch checked={formData.monetization === 'free'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'free',
+                    price: '',
+                    subscriptionPrice: ''
+                  })} />
                   </div>
                   
                   <div className="flex items-center justify-between">
@@ -1643,10 +1433,10 @@ export default function Create() {
                       <Label>Pay-per-stream</Label>
                       <p className="text-sm text-muted-foreground">Charge listeners to stream</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'payperstream'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'payperstream'})}
-                    />
+                    <Switch checked={formData.monetization === 'payperstream'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'payperstream'
+                  })} />
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -1654,42 +1444,28 @@ export default function Create() {
                       <Label>Subscription Required</Label>
                       <p className="text-sm text-muted-foreground">Only subscribers can listen</p>
                     </div>
-                    <Switch 
-                      checked={formData.monetization === 'subscription'}
-                      onCheckedChange={(checked) => checked && setFormData({...formData, monetization: 'subscription'})}
-                    />
+                    <Switch checked={formData.monetization === 'subscription'} onCheckedChange={checked => checked && setFormData({
+                    ...formData,
+                    monetization: 'subscription'
+                  })} />
                   </div>
 
-                  {formData.monetization !== 'free' && (
-                    <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
-                      {formData.monetization === 'payperstream' && (
-                        <div>
+                  {formData.monetization !== 'free' && <div className="grid grid-cols-1 gap-4 border-t border-border/30 pt-4">
+                      {formData.monetization === 'payperstream' && <div>
                           <Label htmlFor="music-ppv-price">Pay-per-stream Price ($)</Label>
-                          <Input 
-                            id="music-ppv-price" 
-                            type="number" 
-                            placeholder="0.99" 
-                            step="0.01"
-                            value={formData.price}
-                            onChange={(e) => setFormData({...formData, price: e.target.value})}
-                          />
-                        </div>
-                      )}
-                      {formData.monetization === 'subscription' && (
-                        <div>
+                          <Input id="music-ppv-price" type="number" placeholder="0.99" step="0.01" value={formData.price} onChange={e => setFormData({
+                      ...formData,
+                      price: e.target.value
+                    })} />
+                        </div>}
+                      {formData.monetization === 'subscription' && <div>
                           <Label htmlFor="music-sub-price">Monthly Subscription Price ($)</Label>
-                          <Input 
-                            id="music-sub-price" 
-                            type="number" 
-                            placeholder="4.99" 
-                            step="0.01"
-                            value={formData.subscriptionPrice || ''}
-                            onChange={(e) => setFormData({...formData, subscriptionPrice: e.target.value})}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                          <Input id="music-sub-price" type="number" placeholder="4.99" step="0.01" value={formData.subscriptionPrice || ''} onChange={e => setFormData({
+                      ...formData,
+                      subscriptionPrice: e.target.value
+                    })} />
+                        </div>}
+                    </div>}
                 </CardContent>
               </Card>
 
@@ -1698,11 +1474,7 @@ export default function Create() {
                 <Button variant="outline" className="glass-card border-border/50">
                   Save Draft
                 </Button>
-                <Button 
-                  className="bg-gradient-orb"
-                  onClick={() => handleUpload('music')}
-                  disabled={!selectedFiles.music || uploading}
-                >
+                <Button className="bg-gradient-orb" onClick={() => handleUpload('music')} disabled={!selectedFiles.music || uploading}>
                   {uploading ? 'Uploading...' : 'Upload Music'}
                 </Button>
               </div>
@@ -1725,26 +1497,25 @@ export default function Create() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="stream-title">Stream Title</Label>
-                    <Input 
-                      id="stream-title" 
-                      placeholder="What's your stream about?"
-                      value={formData.title}
-                      onChange={(e) => setFormData({...formData, title: e.target.value})}
-                    />
+                    <Input id="stream-title" placeholder="What's your stream about?" value={formData.title} onChange={e => setFormData({
+                    ...formData,
+                    title: e.target.value
+                  })} />
                   </div>
                   
                   <div>
                     <Label>Channel (Optional)</Label>
-                    <Select value={formData.channel_id || undefined} onValueChange={(value) => setFormData({...formData, channel_id: value})}>
+                    <Select value={formData.channel_id || undefined} onValueChange={value => setFormData({
+                    ...formData,
+                    channel_id: value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue placeholder="Select channel (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        {channels.map((channel) => (
-                          <SelectItem key={channel.id} value={channel.id}>
+                        {channels.map(channel => <SelectItem key={channel.id} value={channel.id}>
                             {channel.name}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1752,52 +1523,49 @@ export default function Create() {
                   <div>
                     <Label htmlFor="stream-category">Categories (select multiple)</Label>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 p-4 glass-card border border-border/50 rounded-lg max-h-48 overflow-y-auto">
-                      {categories.map((category) => (
-                        <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
-                          <input
-                            type="checkbox"
-                            checked={formData.categories.includes(category)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setFormData({...formData, categories: [...formData.categories, category]});
-                              } else {
-                                setFormData({...formData, categories: formData.categories.filter(c => c !== category)});
-                              }
-                            }}
-                            className="rounded"
-                          />
+                      {categories.map(category => <label key={category} className="flex items-center space-x-2 cursor-pointer hover:bg-accent/10 p-2 rounded">
+                          <input type="checkbox" checked={formData.categories.includes(category)} onChange={e => {
+                        if (e.target.checked) {
+                          setFormData({
+                            ...formData,
+                            categories: [...formData.categories, category]
+                          });
+                        } else {
+                          setFormData({
+                            ...formData,
+                            categories: formData.categories.filter(c => c !== category)
+                          });
+                        }
+                      }} className="rounded" />
                           <span className="text-sm">{category}</span>
-                        </label>
-                      ))}
+                        </label>)}
                     </div>
                   </div>
 
                   <div>
                     <Label htmlFor="stream-description">Description</Label>
-                    <Textarea 
-                      id="stream-description" 
-                      placeholder="Describe your stream content..."
-                      value={formData.description}
-                      onChange={(e) => setFormData({...formData, description: e.target.value})}
-                      className="min-h-[100px]"
-                    />
+                    <Textarea id="stream-description" placeholder="Describe your stream content..." value={formData.description} onChange={e => setFormData({
+                    ...formData,
+                    description: e.target.value
+                  })} className="min-h-[100px]" />
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="stream-tags">Tags</Label>
-                    <Input 
-                      id="stream-tags" 
-                      placeholder="gaming, music, art (comma separated)"
-                      value={formData.tags}
-                      onChange={(e) => setFormData({...formData, tags: e.target.value})}
-                    />
+                    <Input id="stream-tags" placeholder="gaming, music, art (comma separated)" value={formData.tags} onChange={e => setFormData({
+                    ...formData,
+                    tags: e.target.value
+                  })} />
                   </div>
 
                   <div>
                     <Label htmlFor="stream-visibility">Visibility</Label>
-                    <Select value={formData.visibility} onValueChange={(value) => setFormData({...formData, visibility: value})}>
+                    <Select value={formData.visibility} onValueChange={value => setFormData({
+                    ...formData,
+                    visibility: value
+                  })}>
                       <SelectTrigger className="glass-card border-border/50">
                         <SelectValue />
                       </SelectTrigger>
@@ -1835,39 +1603,27 @@ export default function Create() {
                     <CardContent className="space-y-3">
                       <div className="flex items-center justify-between">
                         <Label htmlFor="subscription-required" className="text-sm">Subscription Required</Label>
-                        <Switch
-                          id="subscription-required"
-                          checked={formData.monetization === 'subscription'}
-                          onCheckedChange={(checked) => 
-                            setFormData({...formData, monetization: checked ? 'subscription' : 'free'})
-                          }
-                        />
+                        <Switch id="subscription-required" checked={formData.monetization === 'subscription'} onCheckedChange={checked => setFormData({
+                        ...formData,
+                        monetization: checked ? 'subscription' : 'free'
+                      })} />
                       </div>
                       
                       <div className="flex items-center justify-between">
                         <Label htmlFor="pay-per-view" className="text-sm">Pay-per-view</Label>
-                        <Switch
-                          id="pay-per-view"
-                          checked={formData.monetization === 'payperstream'}
-                          onCheckedChange={(checked) => 
-                            setFormData({...formData, monetization: checked ? 'payperstream' : 'free'})
-                          }
-                        />
+                        <Switch id="pay-per-view" checked={formData.monetization === 'payperstream'} onCheckedChange={checked => setFormData({
+                        ...formData,
+                        monetization: checked ? 'payperstream' : 'free'
+                      })} />
                       </div>
 
-                      {formData.monetization === 'payperstream' && (
-                        <div>
+                      {formData.monetization === 'payperstream' && <div>
                           <Label htmlFor="stream-price">Price ($)</Label>
-                          <Input 
-                            id="stream-price" 
-                            type="number" 
-                            step="0.01"
-                            placeholder="9.99"
-                            value={formData.price}
-                            onChange={(e) => setFormData({...formData, price: e.target.value})}
-                          />
-                        </div>
-                      )}
+                          <Input id="stream-price" type="number" step="0.01" placeholder="9.99" value={formData.price} onChange={e => setFormData({
+                        ...formData,
+                        price: e.target.value
+                      })} />
+                        </div>}
                     </CardContent>
                   </Card>
                 </div>
@@ -1881,11 +1637,7 @@ export default function Create() {
                     <span>Ready to go live?</span>
                   </div>
                   
-                  <Button 
-                    className="bg-gradient-orb text-white px-8 py-3 text-lg"
-                    onClick={() => setIsLiveStreamDialogOpen(true)}
-                    disabled={!formData.title.trim()}
-                  >
+                  <Button className="bg-gradient-orb text-white px-8 py-3 text-lg" onClick={() => setIsLiveStreamDialogOpen(true)} disabled={!formData.title.trim()}>
                     <Zap className="h-5 w-5 mr-2" />
                     Start Live Stream
                   </Button>
@@ -1904,33 +1656,23 @@ export default function Create() {
               <DialogHeader>
                 <DialogTitle>Live Stream</DialogTitle>
               </DialogHeader>
-              <LiveStreamSetup
-                title={formData.title}
-                description={formData.description}
-                category={formData.categories.join(', ')}
-                tags={formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag)}
-                visibility={formData.visibility}
-                subscriptionRequired={formData.monetization === 'subscription'}
-                payPerView={formData.monetization === 'payperstream'}
-                price={parseFloat(formData.price || '0')}
-                bannerUrl={thumbnailPreview}
-                channelId={formData.channel_id || undefined}
-                onClose={() => setIsLiveStreamDialogOpen(false)}
-                onStreamStarted={(streamId) => {
-                  setIsLiveStreamDialogOpen(false);
-                  if (formData.channel_id) {
-                    navigate(`/channel/${formData.channel_id}`, { state: { tab: 'featured' } });
+              <LiveStreamSetup title={formData.title} description={formData.description} category={formData.categories.join(', ')} tags={formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag)} visibility={formData.visibility} subscriptionRequired={formData.monetization === 'subscription'} payPerView={formData.monetization === 'payperstream'} price={parseFloat(formData.price || '0')} bannerUrl={thumbnailPreview} channelId={formData.channel_id || undefined} onClose={() => setIsLiveStreamDialogOpen(false)} onStreamStarted={streamId => {
+              setIsLiveStreamDialogOpen(false);
+              if (formData.channel_id) {
+                navigate(`/channel/${formData.channel_id}`, {
+                  state: {
+                    tab: 'featured'
                   }
-                }}
-              />
+                });
+              }
+            }} />
             </DialogContent>
           </Dialog>
         </TabsContent>
       </Tabs>
 
       {/* Return to Channel Button */}
-      {uploadSuccess && uploadedChannelId && (
-        <Card className="glass-card mt-6">
+      {uploadSuccess && uploadedChannelId && <Card className="glass-card mt-6">
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
               <div className="flex items-center justify-center space-x-2 text-primary">
@@ -1944,34 +1686,24 @@ export default function Create() {
                 <h3 className="text-lg font-semibold mb-2">Upload Complete!</h3>
                 <p className="text-muted-foreground mb-4">Your content has been successfully uploaded to the featured page.</p>
               </div>
-              <Button 
-                onClick={() => navigate(`/channel/${uploadedChannelId}`, { state: { tab: 'featured' } })}
-                className="bg-gradient-orb"
-                size="lg"
-              >
+              <Button onClick={() => navigate(`/channel/${uploadedChannelId}`, {
+            state: {
+              tab: 'featured'
+            }
+          })} className="bg-gradient-orb" size="lg">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Return to Channel
               </Button>
             </div>
           </CardContent>
-        </Card>
-      )}
+        </Card>}
 
       {/* Album Thumbnail Dialog */}
-      {currentAlbumForThumbnail && (
-        <AlbumThumbnailDialog
-          open={albumThumbnailDialogOpen}
-          onOpenChange={setAlbumThumbnailDialogOpen}
-          albumId={currentAlbumForThumbnail.id}
-          albumTitle={currentAlbumForThumbnail.title}
-          onThumbnailUpdated={() => {
-            toast({
-              title: "Album thumbnail updated",
-              description: "The album thumbnail has been set successfully"
-            });
-          }}
-        />
-      )}
-    </div>
-  );
+      {currentAlbumForThumbnail && <AlbumThumbnailDialog open={albumThumbnailDialogOpen} onOpenChange={setAlbumThumbnailDialogOpen} albumId={currentAlbumForThumbnail.id} albumTitle={currentAlbumForThumbnail.title} onThumbnailUpdated={() => {
+      toast({
+        title: "Album thumbnail updated",
+        description: "The album thumbnail has been set successfully"
+      });
+    }} />}
+    </div>;
 }
