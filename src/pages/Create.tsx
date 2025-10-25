@@ -1351,28 +1351,36 @@ export default function Create() {
                     </Select>
                   </div>
 
-                  {selectedAlbumId && <Button type="button" variant="outline" onClick={() => {
-                  const album = albums.find(a => a.id === selectedAlbumId);
-                  if (album) {
-                    setCurrentAlbumForThumbnail({
-                      id: album.id,
-                      title: album.title
-                    });
-                    setAlbumThumbnailDialogOpen(true);
-                  }
-                }} className="w-full glass-card border-border/50">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Set Album Thumbnail
-                    </Button>}
+                  {selectedAlbumId && (
+                    <div className="space-y-3 border-t border-border/30 pt-4">
+                      <Label>Album Thumbnail</Label>
+                      <Button type="button" variant="outline" onClick={() => {
+                        const album = albums.find(a => a.id === selectedAlbumId);
+                        if (album) {
+                          setCurrentAlbumForThumbnail({
+                            id: album.id,
+                            title: album.title
+                          });
+                          setAlbumThumbnailDialogOpen(true);
+                        }
+                      }} className="w-full glass-card border-border/50">
+                        <ImageIcon className="h-4 w-4 mr-2" />
+                        Upload/Generate Album Thumbnail
+                      </Button>
+                    </div>
+                  )}
 
-                  <div className="border-t border-border/30 pt-4">
+                  <div className="border-t border-border/30 pt-4 space-y-3">
                     <Label>Or create new album</Label>
-                    <div className="flex gap-2 mt-2">
+                    <div className="flex gap-2">
                       <Input placeholder="New album name" value={newAlbumName} onChange={e => setNewAlbumName(e.target.value)} />
-                      <Button type="button" onClick={handleCreateAlbum} disabled={creatingAlbum || !newAlbumName.trim()} className="bg-gradient-orb">
+                      <Button type="button" onClick={handleCreateAlbum} disabled={creatingAlbum || !newAlbumName.trim()} className="bg-gradient-orb shrink-0">
                         {creatingAlbum ? 'Creating...' : 'Create'}
                       </Button>
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      After creating an album, you'll be able to set its thumbnail
+                    </p>
                   </div>
                 </CardContent>
               </Card>
