@@ -415,7 +415,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                 >
                   <span className="flex items-center gap-2">
                     <Music className="h-4 w-4" />
-                    AI Remixes
+                    Remixes
                   </span>
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isRemixesExpanded ? 'rotate-180' : ''}`} />
                 </Button>
