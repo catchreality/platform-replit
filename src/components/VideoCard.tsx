@@ -419,6 +419,17 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
           <div className="flex items-center flex-wrap gap-2 mt-auto">
             <PostActions post={post} user={user} />
             <FollowButton targetUserId={profile.user_id} currentUser={user} />
+            {canEditPost && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsEditDialogOpen(true)}
+                className="ml-auto"
+              >
+                <Edit className="h-3 w-3 mr-1" />
+                Edit
+              </Button>
+            )}
           </div>
 
           {/* Music Remixes Section - show for music posts or videos with AI soundtrack */}

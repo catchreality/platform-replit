@@ -736,10 +736,33 @@ export default function Home() {
                           {/* Social Functions Section - Right side */}
                           <div className="flex-1 min-w-0">
                             <PostActions post={post} user={user} />
+                            {(user?.id === post.author_id || isAdmin) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingPost(post)}
+                                className="mt-2"
+                              >
+                                <Edit className="h-3 w-3 mr-1" />
+                                Edit Post
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ) : (
-                        <PostActions post={post} user={user} />
+                        <div className="space-y-2">
+                          <PostActions post={post} user={user} />
+                          {(user?.id === post.author_id || isAdmin) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingPost(post)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit Post
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </CardContent>
                   </Card>
@@ -919,10 +942,33 @@ export default function Home() {
                           {/* Social Functions Section - Right side */}
                           <div className="flex-1 min-w-0">
                             <PostActions post={post} user={user} />
+                            {(user?.id === post.author_id || isAdmin) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingPost(post)}
+                                className="mt-2"
+                              >
+                                <Edit className="h-3 w-3 mr-1" />
+                                Edit Post
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ) : (
-                        <PostActions post={post} user={user} />
+                        <div className="space-y-2">
+                          <PostActions post={post} user={user} />
+                          {(user?.id === post.author_id || isAdmin) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingPost(post)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit Post
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </CardContent>
                   </Card>
@@ -1102,10 +1148,33 @@ export default function Home() {
                           {/* Social Functions Section - Right side */}
                           <div className="flex-1 min-w-0">
                             <PostActions post={post} user={user} />
+                            {(user?.id === post.author_id || isAdmin) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingPost(post)}
+                                className="mt-2"
+                              >
+                                <Edit className="h-3 w-3 mr-1" />
+                                Edit Post
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ) : (
-                        <PostActions post={post} user={user} />
+                        <div className="space-y-2">
+                          <PostActions post={post} user={user} />
+                          {(user?.id === post.author_id || isAdmin) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingPost(post)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit Post
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </CardContent>
                   </Card>
@@ -1283,10 +1352,33 @@ export default function Home() {
                           
                           <div className="flex-1 min-w-0">
                             <PostActions post={post} user={user} />
+                            {(user?.id === post.author_id || isAdmin) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingPost(post)}
+                                className="mt-2"
+                              >
+                                <Edit className="h-3 w-3 mr-1" />
+                                Edit Post
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ) : (
-                        <PostActions post={post} user={user} />
+                        <div className="space-y-2">
+                          <PostActions post={post} user={user} />
+                          {(user?.id === post.author_id || isAdmin) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingPost(post)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit Post
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </CardContent>
                   </Card>
