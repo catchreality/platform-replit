@@ -131,28 +131,34 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
 
         return (
           <div key={albumId} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                {album?.cover_photo_url && (
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4 flex-1">
+                {album?.cover_photo_url ? (
                   <img
                     src={album.cover_photo_url}
                     alt={albumTitle}
-                    className="w-16 h-16 object-cover rounded-lg"
+                    className="w-32 h-32 object-cover rounded-lg flex-shrink-0"
                   />
+                ) : (
+                  <div className="w-32 h-32 bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <Music className="h-16 w-16 text-primary" />
+                  </div>
                 )}
-                <div>
+                <div className="flex-1 min-w-0">
                   <h3 className="text-xl font-semibold">{albumTitle}</h3>
                   <p className="text-sm text-muted-foreground">{albumPosts.length} {albumPosts.length === 1 ? 'track' : 'tracks'}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-shrink-0">
                 {canEdit && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setEditingAlbum({ id: albumId, title: albumTitle, description: albumDescription })}
+                    className="glass-card"
                   >
-                    <Edit className="h-4 w-4" />
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
                   </Button>
                 )}
                 <Button
