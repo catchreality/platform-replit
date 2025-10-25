@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Trash2, Play, Settings2, Music, ChevronDown } from 'lucide-react';
+import { Sparkles, Trash2, Play, Settings2, Music, ChevronDown, Upload } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -30,7 +30,10 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
   const [negativeTags, setNegativeTags] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showRemixSection, setShowRemixSection] = useState(false);
+  const [showUploadSection, setShowUploadSection] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingRemix, setUploadingRemix] = useState(false);
+  const [remixFile, setRemixFile] = useState<File | null>(null);
   const { toast } = useToast();
   const { generateMusic, generating, polling } = useMusicGeneration();
 
@@ -126,6 +129,70 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleUploadRemix = async () => {
+    if (!remixFile) {
+      toast({
+        title: "No file selected",
+        description: "Please select an audio file to upload",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (remixes.length >= 3) {
+      toast({
+        title: "Maximum remixes reached",
+        description: "You can only have 3 remixes per track",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setUploadingRemix(true);
+    try {
+      // Upload audio file to storage
+      const fileExt = remixFile.name.split('.').pop();
+      const fileName = `${postId}-remix-${Date.now()}.${fileExt}`;
+      const filePath = `${currentUserId}/${fileName}`;
+
+      const { error: uploadError, data: uploadData } = await supabase.storage
+        .from('posts-media')
+        .upload(filePath, remixFile);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('posts-media')
+        .getPublicUrl(filePath);
+
+      // Insert remix record
+      const { error: insertError } = await supabase
+        .from('music_remixes')
+        .insert({
+          original_post_id: postId,
+          remix_url: publicUrl
+        });
+
+      if (insertError) throw insertError;
+
+      toast({
+        title: "Remix uploaded",
+        description: "Your remix has been added successfully"
+      });
+
+      setRemixFile(null);
+      await loadRemixes();
+    } catch (error: any) {
+      toast({
+        title: "Failed to upload remix",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingRemix(false);
     }
   };
 
@@ -288,6 +355,51 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
                   className="w-full"
                 >
                   {generating || polling ? 'Generating Remix...' : 'Generate Remix'}
+                </Button>
+              </CollapsibleContent>
+            </CardContent>
+          </Card>
+        </Collapsible>
+      )}
+
+      {isOwner && remixes.length < 3 && (
+        <Collapsible open={showUploadSection} onOpenChange={setShowUploadSection}>
+          <Card className="glass-card">
+            <CardContent className="pt-6 space-y-4">
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" className="w-full justify-between p-0 h-auto hover:bg-transparent">
+                  <div className="flex items-center gap-2">
+                    <Upload className="h-4 w-4 text-primary" />
+                    <Label className="cursor-pointer">Upload Pre-existing Remix</Label>
+                    <Badge variant="secondary">{remixes.length}/3</Badge>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {showUploadSection ? 'Hide' : 'Show'}
+                  </span>
+                </Button>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent className="space-y-3 pt-2">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1">Select Audio File</Label>
+                  <Input
+                    type="file"
+                    accept="audio/*"
+                    onChange={(e) => setRemixFile(e.target.files?.[0] || null)}
+                  />
+                  {remixFile && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Selected: {remixFile.name}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  onClick={handleUploadRemix}
+                  disabled={uploadingRemix || !remixFile}
+                  className="w-full"
+                >
+                  {uploadingRemix ? 'Uploading...' : 'Upload Remix'}
                 </Button>
               </CollapsibleContent>
             </CardContent>
