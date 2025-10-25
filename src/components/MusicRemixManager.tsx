@@ -31,6 +31,7 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showRemixSection, setShowRemixSection] = useState(false);
   const [showUploadSection, setShowUploadSection] = useState(false);
+  const [showRemixesDisplay, setShowRemixesDisplay] = useState(true);
   const [loading, setLoading] = useState(false);
   const [uploadingRemix, setUploadingRemix] = useState(false);
   const [remixFile, setRemixFile] = useState<File | null>(null);
@@ -408,7 +409,7 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
       )}
 
       {remixes.length > 0 && (
-        <Collapsible>
+        <Collapsible open={showRemixesDisplay} onOpenChange={setShowRemixesDisplay}>
           <Card className="glass-card">
             <CardContent className="pt-4">
               <CollapsibleTrigger asChild>
