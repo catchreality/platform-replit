@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles } from 'lucide-react';
+import { Play, Eye, Heart, Clock, Pause, Video, Music, Edit, Trash, MoreHorizontal, MessageSquare, Globe, Sparkles, ChevronDown } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import PostActions from '@/components/PostActions';
 import FollowButton from '@/components/FollowButton';
 import EditPostDialog from '@/components/EditPostDialog';
@@ -71,6 +72,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
   const [is360ViewerOpen, setIs360ViewerOpen] = useState(false);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
+  const [isRemixesExpanded, setIsRemixesExpanded] = useState(false);
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
@@ -400,14 +402,35 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
 
           {/* Music Remixes Section - show for music posts or videos with AI soundtrack */}
           {(post.type === 'music' || (post.type === 'video' && post.soundtrack_url)) && (
-            <div className="mt-4 pt-4 border-t border-border/50">
-              <MusicRemixManager 
-                postId={post.id}
-                authorId={post.author_id}
-                currentUserId={user?.id}
-                originalAudioUrl={post.soundtrack_url || post.media_url || ''}
-              />
-            </div>
+            <Collapsible 
+              open={isRemixesExpanded} 
+              onOpenChange={setIsRemixesExpanded}
+              className="mt-4 pt-4 border-t border-border/50"
+            >
+              <CollapsibleTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="w-full flex items-center justify-between hover:bg-accent/50"
+                >
+                  <span className="flex items-center gap-2">
+                    <Music className="h-4 w-4" />
+                    AI Remixes
+                  </span>
+                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isRemixesExpanded ? 'rotate-180' : ''}`} />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="pt-4">
+                  <MusicRemixManager 
+                    postId={post.id}
+                    authorId={post.author_id}
+                    currentUserId={user?.id}
+                    originalAudioUrl={post.soundtrack_url || post.media_url || ''}
+                  />
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
           )}
         </CardContent>
       </Card>
