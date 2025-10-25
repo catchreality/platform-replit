@@ -406,6 +406,7 @@ export default function MusicRemixManager({
                 </Collapsible>
 
                 <Button
+                  type="button"
                   onClick={handleGenerateRemix}
                   disabled={generating || polling || loading}
                   className="w-full"
@@ -460,6 +461,7 @@ export default function MusicRemixManager({
                 </div>
 
                 <Button
+                  type="button"
                   onClick={handleUploadRemix}
                   disabled={uploadingRemix || !remixFile}
                   className="w-full"
@@ -498,6 +500,7 @@ export default function MusicRemixManager({
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
                             <Button
+                              type="button"
                               size="icon"
                               variant="outline"
                               onClick={() => playTrack({
@@ -520,6 +523,7 @@ export default function MusicRemixManager({
                                   className="h-7 text-xs"
                                 />
                                 <Button
+                                  type="button"
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => handleUpdateRemixTitle(remix.id)}
@@ -528,6 +532,7 @@ export default function MusicRemixManager({
                                   Save
                                 </Button>
                                 <Button
+                                  type="button"
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => {
@@ -546,6 +551,7 @@ export default function MusicRemixManager({
                                 </Badge>
                                 {isOwner && (
                                   <Button
+                                    type="button"
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => {
@@ -562,6 +568,7 @@ export default function MusicRemixManager({
                           </div>
                           {isOwner && !isEditing && (
                             <Button
+                              type="button"
                               size="icon"
                               variant="ghost"
                               onClick={() => handleDeleteRemix(remix.id)}
