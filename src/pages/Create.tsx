@@ -1221,9 +1221,7 @@ export default function Create() {
                           <Wand2 className="h-5 w-5 text-secondary" />
                           <span>Generate with AI</span>
                         </h4>
-                        <p className="text-sm text-muted-foreground">
-                          Describe your music and AI will create custom album art
-                        </p>
+                        <p className="text-sm text-muted-foreground">Describe your music and AI will create custom thumbnail</p>
                         <div className="flex space-x-2">
                           <Input placeholder="Describe your album art (e.g., 'dreamy synthwave with neon city skyline')" value={thumbnailPrompt} onChange={e => setThumbnailPrompt(e.target.value)} className="flex-1" onKeyDown={e => {
                         if (e.key === 'Enter' && !generating) {
