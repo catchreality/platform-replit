@@ -23,6 +23,7 @@ import { supabase } from '@/integrations/supabase/client';
 import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 import { CreateChannelDialog } from '@/components/CreateChannelDialog';
+import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
 
 const categories = [
   'Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'
@@ -50,10 +51,78 @@ export default function Create() {
       }
     }
   };
+
+  // Load user's albums
+  const loadAlbums = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from('albums')
+        .select('id, title')
+        .eq('user_id', user.id)
+        .order('title');
+      
+      if (data) {
+        setAlbums(data);
+      }
+    }
+  };
+
+  // Create new album
+  const handleCreateAlbum = async () => {
+    if (!newAlbumName.trim()) {
+      toast({
+        title: "Album name required",
+        description: "Please enter a name for the album",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setCreatingAlbum(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data, error } = await supabase
+        .from('albums')
+        .insert({
+          title: newAlbumName.trim(),
+          user_id: user.id,
+          channel_id: formData.channel_id
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Album created",
+        description: "Your new album has been created"
+      });
+
+      setSelectedAlbumId(data.id);
+      setNewAlbumName('');
+      await loadAlbums();
+      
+      // Open thumbnail dialog
+      setCurrentAlbumForThumbnail({ id: data.id, title: data.title });
+      setAlbumThumbnailDialogOpen(true);
+    } catch (error: any) {
+      toast({
+        title: "Failed to create album",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setCreatingAlbum(false);
+    }
+  };
   
-  // Load channels on mount and check for featured state
+  // Load channels and albums on mount and check for featured state
   useEffect(() => {
     loadChannels();
+    loadAlbums();
     
     // Check if navigated from Featured tab
     const state = location.state as { featured?: boolean; channelId?: string } | null;
@@ -106,6 +175,12 @@ export default function Create() {
     }
   });
   const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [albums, setAlbums] = useState<Array<{ id: string; title: string }>>([]);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
+  const [newAlbumName, setNewAlbumName] = useState('');
+  const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [albumThumbnailDialogOpen, setAlbumThumbnailDialogOpen] = useState(false);
+  const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{ id: string; title: string } | null>(null);
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
   
   const { uploadFile, uploading } = useFileUpload();
@@ -339,7 +414,8 @@ export default function Create() {
           post_to_platform_feed: formData.featured,
           post_to_channel_content: formData.featured,
           post_to_watch: formData.featured,
-          display_order: displayOrder
+          display_order: displayOrder,
+          album_id: type === 'music' ? selectedAlbumId : null
         });
 
       if (error) throw error;
@@ -408,6 +484,8 @@ export default function Create() {
       setMusicPrompt('');
       setMuteOriginalAudio(false);
       setIsBankDetailsOpen(false);
+      setSelectedAlbumId(null);
+      setNewAlbumName('');
       removeFile(type);
       
       // Scroll to bottom to show return button
@@ -1448,6 +1526,70 @@ export default function Create() {
                 </div>
               </div>
 
+              {/* Album Selection */}
+              <Card className="glass-card">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <Music className="h-5 w-5 text-primary" />
+                    <span>Album</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label>Select Album (Optional)</Label>
+                    <Select value={selectedAlbumId || undefined} onValueChange={setSelectedAlbumId}>
+                      <SelectTrigger className="glass-card border-border/50">
+                        <SelectValue placeholder="Select album (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {albums.map((album) => (
+                          <SelectItem key={album.id} value={album.id}>
+                            {album.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {selectedAlbumId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const album = albums.find(a => a.id === selectedAlbumId);
+                        if (album) {
+                          setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
+                          setAlbumThumbnailDialogOpen(true);
+                        }
+                      }}
+                      className="w-full glass-card border-border/50"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Set Album Thumbnail
+                    </Button>
+                  )}
+
+                  <div className="border-t border-border/30 pt-4">
+                    <Label>Or create new album</Label>
+                    <div className="flex gap-2 mt-2">
+                      <Input
+                        placeholder="New album name"
+                        value={newAlbumName}
+                        onChange={(e) => setNewAlbumName(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleCreateAlbum}
+                        disabled={creatingAlbum || !newAlbumName.trim()}
+                        className="bg-gradient-orb"
+                      >
+                        {creatingAlbum ? 'Creating...' : 'Create'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Music Options */}
               <div className="space-y-3">
                 <div className="space-y-2">
@@ -1813,6 +1955,22 @@ export default function Create() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Album Thumbnail Dialog */}
+      {currentAlbumForThumbnail && (
+        <AlbumThumbnailDialog
+          open={albumThumbnailDialogOpen}
+          onOpenChange={setAlbumThumbnailDialogOpen}
+          albumId={currentAlbumForThumbnail.id}
+          albumTitle={currentAlbumForThumbnail.title}
+          onThumbnailUpdated={() => {
+            toast({
+              title: "Album thumbnail updated",
+              description: "The album thumbnail has been set successfully"
+            });
+          }}
+        />
       )}
     </div>
   );
