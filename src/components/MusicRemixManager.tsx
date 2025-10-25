@@ -11,15 +11,27 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useMusicGeneration, type RemixOptions } from '@/hooks/useMusicGeneration';
+import { useMusicPlayer } from '@/contexts/MusicPlayerContext';
 
 interface MusicRemixManagerProps {
   postId: string;
   authorId: string;
   currentUserId?: string;
   originalAudioUrl: string;
+  artistName?: string;
+  artistAvatar?: string;
+  postTitle?: string;
 }
 
-export default function MusicRemixManager({ postId, authorId, currentUserId, originalAudioUrl }: MusicRemixManagerProps) {
+export default function MusicRemixManager({ 
+  postId, 
+  authorId, 
+  currentUserId, 
+  originalAudioUrl,
+  artistName = 'Unknown Artist',
+  artistAvatar,
+  postTitle = 'Untitled'
+}: MusicRemixManagerProps) {
   const [remixes, setRemixes] = useState<any[]>([]);
   const [remixPrompt, setRemixPrompt] = useState('');
   const [style, setStyle] = useState('');
@@ -37,6 +49,7 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
   const [remixFile, setRemixFile] = useState<File | null>(null);
   const { toast } = useToast();
   const { generateMusic, generating, polling } = useMusicGeneration();
+  const { playTrack } = useMusicPlayer();
 
   useEffect(() => {
     loadRemixes();
@@ -427,21 +440,36 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
                 {remixes.map((remix, index) => (
                   <Card key={remix.id} className="glass-card border-primary/10">
                     <CardContent className="p-3">
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between">
-                          <Badge variant="outline" className="text-xs">Remix {index + 1}</Badge>
-                          {isOwner && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleDeleteRemix(remix.id)}
-                              className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          )}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => playTrack({
+                              id: remix.id,
+                              title: `${postTitle} - Remix ${index + 1}`,
+                              artist: artistName,
+                              avatarUrl: artistAvatar,
+                              audioUrl: remix.remix_url,
+                            })}
+                            className="h-8 w-8 shrink-0"
+                          >
+                            <Play className="h-4 w-4" />
+                          </Button>
+                          <div className="flex-1 min-w-0">
+                            <Badge variant="outline" className="text-xs">Remix {index + 1}</Badge>
+                          </div>
                         </div>
-                        <audio src={remix.remix_url} controls className="w-full" />
+                        {isOwner && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleDeleteRemix(remix.id)}
+                            className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
                   </Card>

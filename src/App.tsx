@@ -6,9 +6,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ParallaxBackground } from "@/components/ParallaxBackground";
 import { WatchPartyProvider } from "@/contexts/WatchPartyContext";
+import { MusicPlayerProvider } from "@/contexts/MusicPlayerContext";
 import PasswordProtection from "@/components/PasswordProtection";
 import Layout from "./components/Layout";
 import DraggableVideoChat from "./components/DraggableVideoChat";
+import MiniMusicPlayer from "./components/MiniMusicPlayer";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
@@ -57,6 +59,9 @@ const AppContent = () => {
         onClose={closeWatchParty}
         selectedPost={selectedPost}
       />
+      
+      {/* Global Mini Music Player */}
+      <MiniMusicPlayer />
     </>
   );
 };
@@ -69,9 +74,11 @@ const App = () => (
           <ParallaxBackground />
           <Toaster />
           <Sonner />
-          <WatchPartyProvider>
-            <AppContent />
-          </WatchPartyProvider>
+          <MusicPlayerProvider>
+            <WatchPartyProvider>
+              <AppContent />
+            </WatchPartyProvider>
+          </MusicPlayerProvider>
         </PasswordProtection>
       </TooltipProvider>
     </ThemeProvider>

@@ -16,6 +16,7 @@ import MusicRemixManager from '@/components/MusicRemixManager';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useMusicPlayer } from '@/contexts/MusicPlayerContext';
 
 // Helper function to convert YouTube URLs to embed format
 const getYouTubeEmbedUrl = (url: string): string | null => {
@@ -76,6 +77,7 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
   const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
+  const { playTrack } = useMusicPlayer();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -244,7 +246,16 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
             <div 
               className="relative h-48 cursor-pointer"
               onClick={() => {
-                if (post.is_360) {
+                if (post.type === 'music') {
+                  playTrack({
+                    id: post.id,
+                    title: post.title || post.body || 'Untitled',
+                    artist: isChannel ? profile.name : (profile.display_name || profile.handle),
+                    avatarUrl: profile.avatar_url,
+                    audioUrl: post.media_url,
+                    thumbnailUrl: post.thumbnail_url
+                  });
+                } else if (post.is_360) {
                   setIs360ViewerOpen(true);
                 } else {
                   setIsFullscreenOpen(true);
@@ -286,7 +297,16 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                   className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (post.is_360) {
+                    if (post.type === 'music') {
+                      playTrack({
+                        id: post.id,
+                        title: post.title || post.body || 'Untitled',
+                        artist: isChannel ? profile.name : (profile.display_name || profile.handle),
+                        avatarUrl: profile.avatar_url,
+                        audioUrl: post.media_url,
+                        thumbnailUrl: post.thumbnail_url
+                      });
+                    } else if (post.is_360) {
                       setIs360ViewerOpen(true);
                     } else {
                       setIsFullscreenOpen(true);
@@ -428,6 +448,9 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                     authorId={post.author_id}
                     currentUserId={user?.id}
                     originalAudioUrl={post.soundtrack_url || post.media_url || ''}
+                    artistName={isChannel ? profile.name : (profile.display_name || profile.handle)}
+                    artistAvatar={profile.avatar_url}
+                    postTitle={post.title || post.body || 'Untitled'}
                   />
                 </div>
               </CollapsibleContent>
