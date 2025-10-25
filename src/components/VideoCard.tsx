@@ -361,6 +361,18 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                   </p>
                 </div>
               </div>
+              
+              {post.body && post.body !== post.title && (
+                <Button 
+                  onClick={() => setIsDescriptionOpen(true)}
+                  size="sm" 
+                  variant="outline"
+                  className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2 mt-2"
+                >
+                  <MessageSquare className="h-3 w-3 mr-1" />
+                  Description
+                </Button>
+              )}
             </div>
             
             {canEditPost && (
@@ -387,17 +399,6 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
           <div className="flex items-center flex-wrap gap-2 mt-auto">
             <PostActions post={post} user={user} />
             <FollowButton targetUserId={profile.user_id} currentUser={user} />
-            {post.body && post.body !== post.title && (
-              <Button 
-                onClick={() => setIsDescriptionOpen(true)}
-                size="sm" 
-                variant="outline"
-                className="glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs px-2"
-              >
-                <MessageSquare className="h-3 w-3 mr-1" />
-                Description
-              </Button>
-            )}
           </div>
 
           {/* Music Remixes Section - show for music posts or videos with AI soundtrack */}
