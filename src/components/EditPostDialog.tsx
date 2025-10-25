@@ -17,6 +17,7 @@ import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 import MusicRemixManager from '@/components/MusicRemixManager';
+import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
 import { cn } from '@/lib/utils';
 
 interface EditPostDialogProps {
@@ -74,6 +75,8 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [newAlbumName, setNewAlbumName] = useState('');
   const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [albumThumbnailDialogOpen, setAlbumThumbnailDialogOpen] = useState(false);
+  const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{ id: string; title: string } | null>(null);
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
@@ -464,7 +467,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                 {/* AI Generation Input */}
                 {aiPrompt !== null && aiPrompt !== undefined && !showExtractor && (
                   <div className="space-y-2 border border-border rounded-lg p-4">
-                    <Label>AI Thumbnail Prompt</Label>
+                    <Label>AI {post.type === 'music' ? 'Thumbnail' : 'Thumbnail'} Prompt</Label>
                     <Textarea
                       placeholder="Describe the thumbnail you want to generate..."
                       value={aiPrompt}
@@ -694,6 +697,24 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                 </SelectContent>
               </Select>
 
+              {selectedAlbumId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const album = albums.find(a => a.id === selectedAlbumId);
+                    if (album) {
+                      setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
+                      setAlbumThumbnailDialogOpen(true);
+                    }
+                  }}
+                  className="w-full"
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Set Album Thumbnail
+                </Button>
+              )}
+
               <div className="space-y-2">
                 <Label>Or create new album</Label>
                 <div className="flex gap-2">
@@ -704,7 +725,17 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                   />
                   <Button
                     type="button"
-                    onClick={handleCreateAlbum}
+                    onClick={async () => {
+                      await handleCreateAlbum();
+                      // After creating, open thumbnail dialog
+                      if (selectedAlbumId) {
+                        const album = albums.find(a => a.id === selectedAlbumId);
+                        if (album) {
+                          setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
+                          setAlbumThumbnailDialogOpen(true);
+                        }
+                      }
+                    }}
                     disabled={creatingAlbum || !newAlbumName.trim()}
                   >
                     {creatingAlbum ? 'Creating...' : 'Create'}
@@ -757,6 +788,21 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
           </Button>
         </form>
       </DialogContent>
+
+      {currentAlbumForThumbnail && (
+        <AlbumThumbnailDialog
+          open={albumThumbnailDialogOpen}
+          onOpenChange={setAlbumThumbnailDialogOpen}
+          albumId={currentAlbumForThumbnail.id}
+          albumTitle={currentAlbumForThumbnail.title}
+          onThumbnailUpdated={() => {
+            toast({
+              title: "Album thumbnail updated",
+              description: "The album thumbnail has been set successfully"
+            });
+          }}
+        />
+      )}
     </Dialog>
   );
 }

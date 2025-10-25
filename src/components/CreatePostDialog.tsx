@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
 
 interface CreatePostDialogProps {
   open: boolean;
@@ -50,6 +51,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [newAlbumName, setNewAlbumName] = useState('');
   const [creatingAlbum, setCreatingAlbum] = useState(false);
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
+  const [albumThumbnailDialogOpen, setAlbumThumbnailDialogOpen] = useState(false);
+  const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{ id: string; title: string } | null>(null);
   const { toast } = useToast();
   const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
   const { generateImage, generating: generatingThumbnail } = useImageGeneration();
@@ -809,7 +812,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
               {mediaFile && mediaFile.type.startsWith('audio/') && (
                 <div className="space-y-4">
                   <div>
-                    <Label>Music Thumbnail/Cover Art</Label>
+                    <Label>Thumbnail</Label>
                     <div className="border-2 border-dashed border-border rounded-xl p-6 text-center mt-2">
                       {thumbnailFile ? (
                         <div className="relative">
@@ -850,15 +853,15 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                     </div>
                   </div>
                   
-              {/* AI Album Art Generation */}
+              {/* AI Thumbnail Generation */}
                   <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
                     <div className="flex items-center justify-between">
-                      <Label className="text-sm font-semibold">AI Album Art</Label>
+                      <Label className="text-sm font-semibold">AI Thumbnail</Label>
                       <Sparkles className="h-4 w-4 text-primary" />
                     </div>
                     <div className="flex gap-2">
                       <Input
-                        placeholder="Describe the album art you want to generate..."
+                        placeholder="Describe the thumbnail you want to generate..."
                         value={aiThumbnailPrompt}
                         onChange={(e) => setAiThumbnailPrompt(e.target.value)}
                       />
@@ -890,6 +893,24 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                   </SelectContent>
                 </Select>
 
+                {selectedAlbumId && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const album = albums.find(a => a.id === selectedAlbumId);
+                      if (album) {
+                        setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
+                        setAlbumThumbnailDialogOpen(true);
+                      }
+                    }}
+                    className="w-full"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Set Album Thumbnail
+                  </Button>
+                )}
+
                 <div className="space-y-2">
                   <Label>Or create new album</Label>
                   <div className="flex gap-2">
@@ -900,7 +921,17 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                     />
                     <Button
                       type="button"
-                      onClick={handleCreateAlbum}
+                      onClick={async () => {
+                        await handleCreateAlbum();
+                        // After creating, open thumbnail dialog
+                        if (selectedAlbumId) {
+                          const album = albums.find(a => a.id === selectedAlbumId);
+                          if (album) {
+                            setCurrentAlbumForThumbnail({ id: album.id, title: album.title });
+                            setAlbumThumbnailDialogOpen(true);
+                          }
+                        }
+                      }}
                       disabled={creatingAlbum || !newAlbumName.trim()}
                     >
                       {creatingAlbum ? 'Creating...' : 'Create'}
@@ -1066,6 +1097,21 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           </Button>
         </form>
       </DialogContent>
+
+      {currentAlbumForThumbnail && (
+        <AlbumThumbnailDialog
+          open={albumThumbnailDialogOpen}
+          onOpenChange={setAlbumThumbnailDialogOpen}
+          albumId={currentAlbumForThumbnail.id}
+          albumTitle={currentAlbumForThumbnail.title}
+          onThumbnailUpdated={() => {
+            toast({
+              title: "Album thumbnail updated",
+              description: "The album thumbnail has been set successfully"
+            });
+          }}
+        />
+      )}
     </Dialog>
   );
 }
