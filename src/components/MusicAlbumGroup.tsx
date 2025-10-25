@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Music, ChevronDown, ChevronUp, Disc3 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Music, ChevronDown, ChevronUp, Disc3, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import EditAlbumDialog from './EditAlbumDialog';
 
 interface MusicPost {
   id: string;
@@ -25,11 +27,33 @@ interface MusicAlbumGroupProps {
   albums?: Album[];
   profileHandle?: string;
   channelId?: string;
+  canEdit?: boolean;
 }
 
-export default function MusicAlbumGroup({ posts, albums = [], profileHandle, channelId }: MusicAlbumGroupProps) {
+export default function MusicAlbumGroup({ posts, albums = [], profileHandle, channelId, canEdit = false }: MusicAlbumGroupProps) {
   const [expandedAlbums, setExpandedAlbums] = useState<Record<string, boolean>>({});
+  const [editingAlbum, setEditingAlbum] = useState<{ id: string; title: string; description: string | null } | null>(null);
+  const [fullAlbums, setFullAlbums] = useState<Array<{ id: string; title: string; description: string | null; cover_photo_url: string | null }>>([]);
   const navigate = useNavigate();
+
+  // Load full album details when component mounts
+  useEffect(() => {
+    const loadAlbumDetails = async () => {
+      const albumIds = Object.keys(postsByAlbum);
+      if (albumIds.length === 0) return;
+
+      const { data, error } = await supabase
+        .from('albums')
+        .select('id, title, description, cover_photo_url')
+        .in('id', albumIds);
+
+      if (!error && data) {
+        setFullAlbums(data);
+      }
+    };
+
+    loadAlbumDetails();
+  }, [posts]);
 
   // Group posts by album_id
   const postsByAlbum: Record<string, MusicPost[]> = {};
@@ -76,9 +100,9 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
             variant="outline"
             onClick={() => {
               if (channelId) {
-                navigate(`/channel/${channelId}?tab=content`);
+                navigate(`/channel/${channelId}?tab=content&contentTab=music`);
               } else if (profileHandle) {
-                navigate(`/profile/${profileHandle}?tab=content`);
+                navigate(`/profile/${profileHandle}?tab=content&contentTab=music`);
               }
             }}
             className="w-full glass-card border-border/50 hover:bg-primary hover:text-primary-foreground h-7 text-xs mb-2"
@@ -100,8 +124,9 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
     <div className="space-y-6">
       {/* Render albums with their tracks */}
       {Object.entries(postsByAlbum).map(([albumId, albumPosts]) => {
-        const album = albums.find(a => a.id === albumId);
+        const album = albums.find(a => a.id === albumId) || fullAlbums.find(a => a.id === albumId);
         const albumTitle = album?.title || 'Unknown Album';
+        const albumDescription = (album as any)?.description || null;
         const isExpanded = expandedAlbums[albumId] !== false; // Default to expanded
 
         return (
@@ -120,13 +145,24 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
                   <p className="text-sm text-muted-foreground">{albumPosts.length} {albumPosts.length === 1 ? 'track' : 'tracks'}</p>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => toggleAlbum(albumId)}
-              >
-                {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-              </Button>
+              <div className="flex items-center gap-2">
+                {canEdit && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingAlbum({ id: albumId, title: albumTitle, description: albumDescription })}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleAlbum(albumId)}
+                >
+                  {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                </Button>
+              </div>
             </div>
             {isExpanded && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -154,6 +190,28 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
             No music uploaded yet
           </CardContent>
         </Card>
+      )}
+      
+      {/* Edit Album Dialog */}
+      {editingAlbum && (
+        <EditAlbumDialog
+          open={!!editingAlbum}
+          onOpenChange={(open) => !open && setEditingAlbum(null)}
+          albumId={editingAlbum.id}
+          albumTitle={editingAlbum.title}
+          albumDescription={editingAlbum.description}
+          onAlbumUpdated={async () => {
+            // Reload album details after update
+            const albumIds = Object.keys(postsByAlbum);
+            const { data } = await supabase
+              .from('albums')
+              .select('id, title, description, cover_photo_url')
+              .in('id', albumIds);
+            if (data) {
+              setFullAlbums(data);
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -428,9 +428,9 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
                   <Button 
                     onClick={() => {
                       if (albumInfo.channelId) {
-                        navigate(`/channel/${albumInfo.channelId}?tab=content`);
+                        navigate(`/channel/${albumInfo.channelId}?tab=content&contentTab=music`);
                       } else {
-                        navigate(`/profile/${profile.handle}?tab=content`);
+                        navigate(`/profile/${profile.handle}?tab=content&contentTab=music`);
                       }
                     }}
                     size="sm" 

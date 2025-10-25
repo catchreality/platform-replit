@@ -169,6 +169,7 @@ const Channel = () => {
   const [addingExistingContent, setAddingExistingContent] = useState(false);
   const [channelPosts, setChannelPosts] = useState<Post[]>([]);
   const [activeTab, setActiveTab] = useState("feed");
+  const [contentTab, setContentTab] = useState("videos");
 
   useEffect(() => {
     const getCurrentUser = async () => {
@@ -180,6 +181,17 @@ const Channel = () => {
     // Check if navigated from Create page with tab state
     if (location.state && (location.state as any).tab) {
       setActiveTab((location.state as any).tab);
+    }
+    
+    // Check URL parameters for tab navigation
+    const params = new URLSearchParams(location.search);
+    const urlTab = params.get('tab');
+    const urlContentTab = params.get('contentTab');
+    if (urlTab) {
+      setActiveTab(urlTab);
+    }
+    if (urlContentTab) {
+      setContentTab(urlContentTab);
     }
   }, [location]);
 
@@ -915,7 +927,7 @@ const Channel = () => {
           />
 
           <TabsContent value="content" className="space-y-6 mt-6">
-            <Tabs defaultValue="videos" className="w-full">
+            <Tabs value={contentTab} onValueChange={setContentTab} className="w-full">
               <TabsList>
                 <TabsTrigger value="videos">Videos</TabsTrigger>
                 <TabsTrigger value="music">Music</TabsTrigger>
@@ -1015,6 +1027,7 @@ const Channel = () => {
                   posts={musicPosts}
                   albums={[]}
                   channelId={channel?.id}
+                  canEdit={canEditChannel}
                 />
               </TabsContent>
 

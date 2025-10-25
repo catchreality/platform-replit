@@ -66,6 +66,7 @@ const posts = [{
 }];
 export default function Profile() {
   const [activeTab, setActiveTab] = useState('posts');
+  const [contentTab, setContentTab] = useState('video');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCreateProfileOpen, setIsCreateProfileOpen] = useState(false);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
@@ -151,6 +152,19 @@ export default function Profile() {
     });
     return () => subscription.unsubscribe();
   }, [handle]);
+  
+  // Handle URL parameters for tab navigation
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlTab = params.get('tab');
+    const urlContentTab = params.get('contentTab');
+    if (urlTab) {
+      setActiveTab(urlTab);
+    }
+    if (urlContentTab) {
+      setContentTab(urlContentTab);
+    }
+  }, []);
   const loadUserProfile = async (userId: string) => {
     try {
       const {
@@ -1231,7 +1245,7 @@ export default function Profile() {
             
 
             {/* Channel Content Tabs */}
-            <Tabs defaultValue="video" className="w-full">
+            <Tabs value={contentTab} onValueChange={setContentTab} className="w-full">
               <TabsList className="glass-card w-full max-w-md mx-auto mb-6">
                 <TabsTrigger value="video" className="flex-1">
                   <Video className="h-4 w-4 mr-2" />
