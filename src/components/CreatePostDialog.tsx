@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useMusicGeneration } from '@/hooks/useMusicGeneration';
+import { useImageGeneration } from '@/hooks/useImageGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
 
 interface CreatePostDialogProps {
@@ -44,8 +45,10 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [musicUrl, setMusicUrl] = useState<string | null>(null);
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(false);
   const [remixPrompt, setRemixPrompt] = useState('');
+  const [aiThumbnailPrompt, setAiThumbnailPrompt] = useState('');
   const { toast } = useToast();
   const { generateMusic, generating: generatingMusic, polling: pollingMusic } = useMusicGeneration();
+  const { generateImage, generating: generatingThumbnail } = useImageGeneration();
 
   // Load user's channels
   const loadChannels = async () => {
@@ -120,6 +123,27 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
 
   const removeThumbnail = () => {
     setThumbnailFile(null);
+  };
+
+  const handleGenerateAIThumbnail = async () => {
+    if (!aiThumbnailPrompt.trim()) {
+      toast({
+        title: "Prompt required",
+        description: "Please enter a description for the AI thumbnail",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const type = activeTab === 'music' ? 'thumbnail' : 'thumbnail';
+      const blob = await generateImage(aiThumbnailPrompt, type);
+      const file = new File([blob], `ai-thumbnail-${Date.now()}.png`, { type: 'image/png' });
+      setThumbnailFile(file);
+      setAiThumbnailPrompt('');
+    } catch (error) {
+      console.error('Error generating AI thumbnail:', error);
+    }
   };
 
   const uploadMedia = async (file: File) => {
@@ -523,14 +547,38 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                 </div>
               </div>
               
-              {/* Video Thumbnail Extraction */}
+              {/* Video Thumbnail Options */}
               {mediaFile && mediaFile.type.startsWith('video/') && (
-                <VideoThumbnailExtractor
-                  videoFile={mediaFile}
-                  onThumbnailSelect={handleThumbnailSelect}
-                  selectedThumbnail={thumbnailFile || undefined}
-                  onRemoveThumbnail={removeThumbnail}
-                />
+                <div className="space-y-4">
+                  <VideoThumbnailExtractor
+                    videoFile={mediaFile}
+                    onThumbnailSelect={handleThumbnailSelect}
+                    selectedThumbnail={thumbnailFile || undefined}
+                    onRemoveThumbnail={removeThumbnail}
+                  />
+                  
+                  {/* AI Thumbnail Generation */}
+                  <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-semibold">AI Thumbnail</Label>
+                      <Sparkles className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Describe the thumbnail you want to generate..."
+                        value={aiThumbnailPrompt}
+                        onChange={(e) => setAiThumbnailPrompt(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleGenerateAIThumbnail}
+                        disabled={generatingThumbnail}
+                      >
+                        {generatingThumbnail ? 'Generating...' : 'Generate'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               )}
 
               {/* AI Music Generation for Videos */}
@@ -690,45 +738,69 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
               
               {/* Music Thumbnail Upload */}
               {mediaFile && mediaFile.type.startsWith('audio/') && (
-                <div>
-                  <Label>Music Thumbnail/Cover Art</Label>
-                  <div className="border-2 border-dashed border-border rounded-xl p-6 text-center mt-2">
-                    {thumbnailFile ? (
-                      <div className="relative">
-                        <img 
-                          src={URL.createObjectURL(thumbnailFile)} 
-                          alt="Thumbnail preview" 
-                          className="max-h-48 w-auto mx-auto rounded-lg object-contain" 
-                        />
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="destructive"
-                          className="absolute top-2 right-2"
-                          onClick={removeThumbnail}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div>
-                        <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground mb-2">Upload cover art for your music</p>
-                        <Button type="button" onClick={() => document.getElementById('music-thumbnail-upload')?.click()}>
-                          Choose Thumbnail
-                        </Button>
-                        <input
-                          id="music-thumbnail-upload"
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleThumbnailSelect(file);
-                          }}
-                          className="hidden"
-                        />
-                      </div>
-                    )}
+                <div className="space-y-4">
+                  <div>
+                    <Label>Music Thumbnail/Cover Art</Label>
+                    <div className="border-2 border-dashed border-border rounded-xl p-6 text-center mt-2">
+                      {thumbnailFile ? (
+                        <div className="relative">
+                          <img 
+                            src={URL.createObjectURL(thumbnailFile)} 
+                            alt="Thumbnail preview" 
+                            className="max-h-48 w-auto mx-auto rounded-lg object-contain" 
+                          />
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="destructive"
+                            className="absolute top-2 right-2"
+                            onClick={removeThumbnail}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div>
+                          <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-muted-foreground mb-2">Upload cover art for your music</p>
+                          <Button type="button" onClick={() => document.getElementById('music-thumbnail-upload')?.click()}>
+                            Choose Thumbnail
+                          </Button>
+                          <input
+                            id="music-thumbnail-upload"
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleThumbnailSelect(file);
+                            }}
+                            className="hidden"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* AI Album Art Generation */}
+                  <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-semibold">AI Album Art</Label>
+                      <Sparkles className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Describe the album art you want to generate..."
+                        value={aiThumbnailPrompt}
+                        onChange={(e) => setAiThumbnailPrompt(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleGenerateAIThumbnail}
+                        disabled={generatingThumbnail}
+                      >
+                        {generatingThumbnail ? 'Generating...' : 'Generate'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
