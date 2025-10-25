@@ -29,8 +29,8 @@ export default function MusicRemixManager({ postId, authorId, currentUserId, ori
   const [vocalGender, setVocalGender] = useState<'m' | 'f' | undefined>();
   const [negativeTags, setNegativeTags] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showRemixSection, setShowRemixSection] = useState(false);
-  const [showUploadSection, setShowUploadSection] = useState(false);
+  const [showRemixSection, setShowRemixSection] = useState(true);
+  const [showUploadSection, setShowUploadSection] = useState(true);
   const [showRemixesDisplay, setShowRemixesDisplay] = useState(true);
   const [loading, setLoading] = useState(false);
   const [uploadingRemix, setUploadingRemix] = useState(false);
