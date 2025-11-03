@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Crop, X, User, Hash } from "lucide-react";
@@ -15,7 +16,10 @@ import { useFileUpload } from "@/hooks/useFileUpload";
 interface PhotoUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  albumId: string;
+  albumId: string | null;
+  userId?: string;
+  channelId?: string;
+  albums?: Array<{ id: string; title: string }>;
   onPhotoUploaded: () => void;
 }
 
@@ -25,6 +29,9 @@ export default function PhotoUploadDialog({
   open,
   onOpenChange,
   albumId,
+  userId,
+  channelId,
+  albums = [],
   onPhotoUploaded,
 }: PhotoUploadDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -40,6 +47,9 @@ export default function PhotoUploadDialog({
   const [channelSearchQuery, setChannelSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [channelResults, setChannelResults] = useState<any[]>([]);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(albumId);
+  const [newAlbumTitle, setNewAlbumTitle] = useState("");
+  const [createNewAlbum, setCreateNewAlbum] = useState(!albumId);
   const { uploadFile, uploading } = useFileUpload();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -111,6 +121,37 @@ export default function PhotoUploadDialog({
       return;
     }
 
+    let finalAlbumId = selectedAlbumId;
+
+    // Create new album if requested
+    if (createNewAlbum && newAlbumTitle.trim()) {
+      try {
+        const { data: session } = await supabase.auth.getSession();
+        const currentUserId = session.session?.user?.id || userId;
+
+        const { data: newAlbum, error: albumError } = await supabase
+          .from('albums')
+          .insert({
+            title: newAlbumTitle.trim(),
+            user_id: currentUserId,
+            channel_id: channelId || null,
+          })
+          .select()
+          .single();
+
+        if (albumError) throw albumError;
+        finalAlbumId = newAlbum.id;
+      } catch (error: any) {
+        toast.error("Failed to create album: " + error.message);
+        return;
+      }
+    }
+
+    if (!finalAlbumId) {
+      toast.error("Please select an album or create a new one");
+      return;
+    }
+
     try {
       // Apply filter to image if needed
       let finalBlob = croppedBlob || selectedFile;
@@ -154,7 +195,7 @@ export default function PhotoUploadDialog({
       });
 
       const { error } = await supabase.from("photos").insert({
-        album_id: albumId,
+        album_id: finalAlbumId,
         photo_url: result.url,
         caption: caption.trim() || null,
         tagged_user_ids: taggedUserIds,
@@ -183,6 +224,9 @@ export default function PhotoUploadDialog({
     setTaggedChannelIds([]);
     setUserSearchQuery("");
     setChannelSearchQuery("");
+    setSelectedAlbumId(albumId);
+    setNewAlbumTitle("");
+    setCreateNewAlbum(!albumId);
     onOpenChange(false);
   };
 
@@ -195,6 +239,49 @@ export default function PhotoUploadDialog({
           </DialogHeader>
 
           <div className="space-y-4">
+            {/* Album Selection - shown first if no albumId provided */}
+            {!albumId && (
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="createNew"
+                    checked={createNewAlbum}
+                    onCheckedChange={(checked) => setCreateNewAlbum(checked as boolean)}
+                  />
+                  <Label htmlFor="createNew">Create new album</Label>
+                </div>
+
+                {createNewAlbum ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="newAlbumTitle">New Album Title</Label>
+                    <Input
+                      id="newAlbumTitle"
+                      value={newAlbumTitle}
+                      onChange={(e) => setNewAlbumTitle(e.target.value)}
+                      placeholder="Enter album title"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="albumSelect">Select Album</Label>
+                    <select
+                      id="albumSelect"
+                      value={selectedAlbumId || ""}
+                      onChange={(e) => setSelectedAlbumId(e.target.value)}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2"
+                    >
+                      <option value="">Select an album...</option>
+                      {albums.map((album) => (
+                        <option key={album.id} value={album.id}>
+                          {album.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+
             {!selectedFile ? (
               <div>
                 <Label htmlFor="photo-file">Select Photo</Label>
