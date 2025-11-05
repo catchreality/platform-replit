@@ -7,6 +7,30 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Helper function to verify JWT and get user
+async function getUserFromRequest(req: Request, supabaseUrl: string, supabaseAnonKey: string) {
+  const authHeader = req.headers.get('authorization');
+  if (!authHeader) {
+    throw new Error('No authorization header');
+  }
+
+  const token = authHeader.replace('Bearer ', '');
+  
+  // Create a client with the anon key to verify the user's JWT
+  const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } }
+  });
+  
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  
+  if (error || !user) {
+    console.error('Auth error:', error);
+    throw new Error('Unauthorized');
+  }
+  
+  return user;
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -17,28 +41,18 @@ serve(async (req) => {
     const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY');
     const LIVEKIT_SECRET_KEY = Deno.env.get('LIVEKIT_SECRET_KEY');
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
     if (!LIVEKIT_API_KEY || !LIVEKIT_SECRET_KEY) {
       throw new Error('LiveKit credentials not configured');
     }
 
-    // Initialize Supabase client
-    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
-
-    // Get the authorization header
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      throw new Error('No authorization header');
-    }
-
-    // Verify the user with Supabase
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    // Verify the user with their JWT
+    const user = await getUserFromRequest(req, SUPABASE_URL!, SUPABASE_ANON_KEY!);
     
-    if (authError || !user) {
-      throw new Error('Unauthorized');
-    }
+    // Initialize Supabase client with service role for database operations
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
     const { roomName, participantName, streamId } = await req.json();
 
