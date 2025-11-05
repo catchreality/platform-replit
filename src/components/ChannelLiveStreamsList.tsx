@@ -325,15 +325,6 @@ export default function ChannelLiveStreamsList({
     );
   }
 
-  if (streams.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <Radio className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <p className="text-muted-foreground">No live streams yet</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Create Live Stream Button */}
@@ -346,6 +337,14 @@ export default function ChannelLiveStreamsList({
           <Radio className="h-5 w-5 mr-2" />
           Create Live Stream
         </Button>
+      )}
+
+      {/* Empty State */}
+      {streams.length === 0 && !showCreateForm && (
+        <div className="text-center py-12">
+          <Radio className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">No live streams yet. Create your first stream above!</p>
+        </div>
       )}
 
       {/* Live Stream Setup Form */}
