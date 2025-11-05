@@ -52,12 +52,11 @@ export default function InlineStreamSetup({ channelId, onStreamCreated, onCancel
         throw new Error('Authentication required');
       }
 
-      let authorId = channelId || user.id;
-
+      // Use the user's ID as author, but link to channel via channelId
       const { data: stream, error: streamError } = await supabase
         .from('live_streams')
         .insert({
-          author_id: authorId,
+          author_id: user.id, // Use user's ID, not channel ID
           title: streamConfig.title.trim(),
           description: streamConfig.description.trim() || null,
           category: streamConfig.category || null,
@@ -83,11 +82,12 @@ export default function InlineStreamSetup({ channelId, onStreamCreated, onCancel
       });
 
       onStreamCreated(stream.id);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating stream:', error);
+      console.error('Error details:', error.message, error.details, error.hint);
       toast({
         title: "Error",
-        description: "Failed to create live stream",
+        description: error.message || "Failed to create live stream",
         variant: "destructive"
       });
     } finally {

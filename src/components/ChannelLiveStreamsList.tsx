@@ -20,6 +20,7 @@ interface ChannelLiveStreamsListProps {
   showCreateForm?: boolean;
   onShowCreateForm?: (show: boolean) => void;
   onStreamCreated?: (streamId: string) => void;
+  canEdit?: boolean;
 }
 
 interface LiveStream {
@@ -61,12 +62,14 @@ export default function ChannelLiveStreamsList({
   activeStreamId,
   showCreateForm = false,
   onShowCreateForm,
-  onStreamCreated
+  onStreamCreated,
+  canEdit = false
 }: ChannelLiveStreamsListProps) {
   const [streams, setStreams] = useState<LiveStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isChannelOwner, setIsChannelOwner] = useState(false);
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [newComment, setNewComment] = useState<Record<string, string>>({});
   const [showComments, setShowComments] = useState<Record<string, boolean>>({});
@@ -107,6 +110,15 @@ export default function ChannelLiveStreamsList({
         .eq('user_id', user.id);
       
       setIsAdmin(roles?.some(r => r.role === 'admin') || false);
+      
+      // Check if user owns this channel
+      const { data: channel } = await supabase
+        .from('channels')
+        .select('user_id')
+        .eq('id', channelId)
+        .single();
+      
+      setIsChannelOwner(channel?.user_id === user.id);
     }
   };
 
@@ -327,8 +339,8 @@ export default function ChannelLiveStreamsList({
 
   return (
     <div className="space-y-6">
-      {/* Create Live Stream Button */}
-      {!showCreateForm && (
+      {/* Create Live Stream Button - Only show to channel owners/editors */}
+      {(isChannelOwner || canEdit) && !showCreateForm && (
         <Button 
           onClick={() => onShowCreateForm?.(true)}
           className="w-full"
