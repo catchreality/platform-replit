@@ -68,8 +68,7 @@ export default function InlineStreamSetup({ channelId, onStreamCreated, onCancel
           scheduled_at: streamConfig.scheduledAt || null,
           keep_after_end: streamConfig.keepAfterEnd,
           show_on_watch: streamConfig.showOnWatch,
-          status: 'active',
-          started_at: new Date().toISOString()
+          status: 'inactive'
         })
         .select()
         .single();
