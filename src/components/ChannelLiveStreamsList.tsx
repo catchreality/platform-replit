@@ -15,6 +15,7 @@ import { useWatchParty } from '@/contexts/WatchPartyContext';
 
 interface ChannelLiveStreamsListProps {
   channelId: string;
+  activeStreamId?: string | null;
 }
 
 interface LiveStream {
@@ -51,7 +52,7 @@ interface Comment {
   };
 }
 
-export default function ChannelLiveStreamsList({ channelId }: ChannelLiveStreamsListProps) {
+export default function ChannelLiveStreamsList({ channelId, activeStreamId }: ChannelLiveStreamsListProps) {
   const [streams, setStreams] = useState<LiveStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -77,6 +78,13 @@ export default function ChannelLiveStreamsList({ channelId }: ChannelLiveStreams
       }
     });
   }, [streams]);
+
+  useEffect(() => {
+    // Auto-expand the active stream when it's set
+    if (activeStreamId) {
+      setExpandedStream(activeStreamId);
+    }
+  }, [activeStreamId]);
 
   const loadCurrentUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -329,7 +337,19 @@ export default function ChannelLiveStreamsList({ channelId }: ChannelLiveStreams
               <CardContent className="p-0">
                 {/* Stream Player for Active Streams */}
                 {stream.status === 'active' && streamToken && isExpanded ? (
-                  <div className="space-y-0">
+                  <div className="space-y-4">
+                    <div className="p-6 pb-0">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xl font-semibold">{stream.title}</h3>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setExpandedStream(null)}
+                        >
+                          Minimize
+                        </Button>
+                      </div>
+                    </div>
                     {isBroadcaster ? (
                       <LiveStreamBroadcaster
                         roomName={`stream_${stream.id}`}
@@ -345,6 +365,27 @@ export default function ChannelLiveStreamsList({ channelId }: ChannelLiveStreams
                         onDisconnect={() => setExpandedStream(null)}
                       />
                     )}
+                    
+                    {/* Action Buttons */}
+                    <div className="px-6 space-y-3">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => openWatchParty()}
+                        className="w-full"
+                      >
+                        Start Watch Party
+                      </Button>
+                      
+                      {isBroadcaster && (
+                        <Button 
+                          variant="secondary"
+                          onClick={() => {/* TODO: Add upload new content functionality */}}
+                          className="w-full"
+                        >
+                          Upload New Content
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="p-6">

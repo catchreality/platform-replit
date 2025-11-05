@@ -61,27 +61,22 @@ export default function ChannelLiveStream({ channelId, onStreamCreated }: Channe
 
   if (isSettingUp) {
     return (
-      <Dialog open={isSettingUp} onOpenChange={handleClose}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Live Stream</DialogTitle>
-          </DialogHeader>
-          <LiveStreamSetup
-            title={streamConfig.title}
-            description={streamConfig.description}
-            category={streamConfig.category}
-            tags={streamConfig.tags.split(',').map(t => t.trim()).filter(Boolean)}
-            visibility={streamConfig.visibility}
-            subscriptionRequired={streamConfig.subscriptionRequired}
-            payPerView={streamConfig.payPerView}
-            price={streamConfig.payPerView ? parseFloat(streamConfig.price || '0') * 100 : 0}
-            channelId={channelId}
-            keepAfterEnd={streamConfig.keepAfterEnd}
-            showOnWatch={streamConfig.showOnWatch}
-            onClose={handleClose}
-          />
-        </DialogContent>
-      </Dialog>
+      <div className="space-y-6">
+        <LiveStreamSetup
+          title={streamConfig.title}
+          description={streamConfig.description}
+          category={streamConfig.category}
+          tags={streamConfig.tags.split(',').map(t => t.trim()).filter(Boolean)}
+          visibility={streamConfig.visibility}
+          subscriptionRequired={streamConfig.subscriptionRequired}
+          payPerView={streamConfig.payPerView}
+          price={streamConfig.payPerView ? parseFloat(streamConfig.price || '0') * 100 : 0}
+          channelId={channelId}
+          keepAfterEnd={streamConfig.keepAfterEnd}
+          showOnWatch={streamConfig.showOnWatch}
+          onClose={handleClose}
+        />
+      </div>
     );
   }
 

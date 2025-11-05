@@ -299,6 +299,11 @@ export default function LiveStreamSetup({
   if (streamData) {
     return (
       <div className="space-y-4">
+        <div className="flex justify-end">
+          <Button onClick={onClose} variant="outline">
+            Return to Channel
+          </Button>
+        </div>
         <LiveStreamBroadcaster
           roomName={streamData.roomName}
           token={streamData.token}
