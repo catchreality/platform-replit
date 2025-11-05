@@ -12,11 +12,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 
 interface ChannelLiveStreamProps {
   channelId: string;
+  onStreamCreated?: () => void;
 }
 
 const categories = ['Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 
-export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps) {
+export default function ChannelLiveStream({ channelId, onStreamCreated }: ChannelLiveStreamProps) {
   const [isSettingUp, setIsSettingUp] = useState(false);
   const [streamConfig, setStreamConfig] = useState({
     title: '',
@@ -55,6 +56,7 @@ export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps)
       keepAfterEnd: true,
       showOnWatch: false,
     });
+    onStreamCreated?.();
   };
 
   if (isSettingUp) {

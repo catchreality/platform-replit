@@ -18,6 +18,7 @@ import { useWatchParty } from '@/contexts/WatchPartyContext';
 import LiveStreamsGrid from '@/components/LiveStreamsGrid';
 import VideoCard from '@/components/VideoCard';
 import { ChannelsSection } from '@/components/ChannelsSection';
+import LiveStreamDialog from '@/components/LiveStreamDialog';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import FeedFilterDialog, { FeedPreferences, PreferenceGroup } from '@/components/FeedFilterDialog';
 

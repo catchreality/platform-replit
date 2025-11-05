@@ -1158,7 +1158,10 @@ const Channel = () => {
               <TabsContent value="livestreams" className="mt-6">
                 {canEditChannel && (
                   <div className="mb-6">
-                    <ChannelLiveStream channelId={channel.id} />
+                    <ChannelLiveStream 
+                      channelId={channel.id}
+                      onStreamCreated={() => window.location.reload()}
+                    />
                   </div>
                 )}
                 
