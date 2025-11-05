@@ -60,7 +60,7 @@ interface Comment {
 export default function ChannelLiveStreamsList({ 
   channelId, 
   activeStreamId,
-  showCreateForm = false,
+  showCreateForm: externalShowCreateForm = false,
   onShowCreateForm,
   onStreamCreated,
   canEdit = false
@@ -75,8 +75,19 @@ export default function ChannelLiveStreamsList({
   const [showComments, setShowComments] = useState<Record<string, boolean>>({});
   const [streamTokens, setStreamTokens] = useState<Record<string, { token: string; wsUrl: string }>>({});
   const [expandedStream, setExpandedStream] = useState<string | null>(null);
+  const [internalShowCreateForm, setInternalShowCreateForm] = useState(false);
   const { toast } = useToast();
   const { openWatchParty } = useWatchParty();
+
+  // Use internal state if no external handler provided
+  const showCreateForm = onShowCreateForm ? externalShowCreateForm : internalShowCreateForm;
+  const handleShowCreateForm = (show: boolean) => {
+    if (onShowCreateForm) {
+      onShowCreateForm(show);
+    } else {
+      setInternalShowCreateForm(show);
+    }
+  };
 
   useEffect(() => {
     loadCurrentUser();
@@ -126,11 +137,26 @@ export default function ChannelLiveStreamsList({
     try {
       setLoading(true);
       
-      // Fetch live streams for this channel
+      // Fetch live streams - we need to find streams created by users for this channel
+      // Since we don't store channel_id in live_streams, we'll fetch all streams
+      // and filter them based on the channel context (or update the schema to include channel_id)
+      // For now, let's get all streams by the channel owner
+      const { data: channel } = await supabase
+        .from('channels')
+        .select('user_id')
+        .eq('id', channelId)
+        .single();
+
+      if (!channel) {
+        setStreams([]);
+        setLoading(false);
+        return;
+      }
+
       const { data: streamsData, error: streamsError } = await supabase
         .from('live_streams')
         .select('*')
-        .eq('author_id', channelId)
+        .eq('author_id', channel.user_id)
         .in('status', ['active', 'ended'])
         .order('created_at', { ascending: false });
 
@@ -342,7 +368,7 @@ export default function ChannelLiveStreamsList({
       {/* Create Live Stream Button - Only show to channel owners/editors */}
       {(isChannelOwner || canEdit) && !showCreateForm && (
         <Button 
-          onClick={() => onShowCreateForm?.(true)}
+          onClick={() => handleShowCreateForm(true)}
           className="w-full"
           size="lg"
         >
@@ -366,10 +392,13 @@ export default function ChannelLiveStreamsList({
             <InlineStreamSetup
               channelId={channelId}
               onStreamCreated={(streamId) => {
-                onStreamCreated?.(streamId);
+                handleShowCreateForm(false);
                 loadStreams();
+                if (onStreamCreated) {
+                  onStreamCreated(streamId);
+                }
               }}
-              onCancel={() => onShowCreateForm?.(false)}
+              onCancel={() => handleShowCreateForm(false)}
             />
           </CardContent>
         </Card>
