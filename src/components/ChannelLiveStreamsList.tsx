@@ -11,11 +11,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import LiveStreamPlayer from './LiveStreamPlayer';
 import LiveStreamBroadcaster from './LiveStreamBroadcaster';
+import InlineStreamSetup from './InlineStreamSetup';
 import { useWatchParty } from '@/contexts/WatchPartyContext';
 
 interface ChannelLiveStreamsListProps {
   channelId: string;
   activeStreamId?: string | null;
+  showCreateForm?: boolean;
+  onShowCreateForm?: (show: boolean) => void;
+  onStreamCreated?: (streamId: string) => void;
 }
 
 interface LiveStream {
@@ -52,7 +56,13 @@ interface Comment {
   };
 }
 
-export default function ChannelLiveStreamsList({ channelId, activeStreamId }: ChannelLiveStreamsListProps) {
+export default function ChannelLiveStreamsList({ 
+  channelId, 
+  activeStreamId,
+  showCreateForm = false,
+  onShowCreateForm,
+  onStreamCreated
+}: ChannelLiveStreamsListProps) {
   const [streams, setStreams] = useState<LiveStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -326,206 +336,221 @@ export default function ChannelLiveStreamsList({ channelId, activeStreamId }: Ch
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6">
-        {streams.map((stream) => {
-          const isBroadcaster = currentUser?.id === stream.author_id;
-          const streamToken = streamTokens[stream.id];
-          const isExpanded = expandedStream === stream.id;
+      {/* Create Live Stream Button */}
+      {!showCreateForm && (
+        <Button 
+          onClick={() => onShowCreateForm?.(true)}
+          className="w-full"
+          size="lg"
+        >
+          <Radio className="h-5 w-5 mr-2" />
+          Create Live Stream
+        </Button>
+      )}
 
-          return (
-            <Card key={stream.id} className="glass-card">
-              <CardContent className="p-0">
-                {/* Stream Player for Active Streams */}
-                {stream.status === 'active' && streamToken && isExpanded ? (
-                  <div className="space-y-4">
-                    <div className="p-6 pb-0">
-                      <div className="flex items-center justify-between mb-4">
+      {/* Live Stream Setup Form */}
+      {showCreateForm && (
+        <Card className="glass-card">
+          <CardContent className="p-6">
+            <InlineStreamSetup
+              channelId={channelId}
+              onStreamCreated={(streamId) => {
+                onStreamCreated?.(streamId);
+                loadStreams();
+              }}
+              onCancel={() => onShowCreateForm?.(false)}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Active/New Stream - Expanded at Top */}
+      {activeStreamId && streams.find(s => s.id === activeStreamId) && (() => {
+        const stream = streams.find(s => s.id === activeStreamId)!;
+        const isBroadcaster = currentUser?.id === stream.author_id;
+        const streamToken = streamTokens[stream.id];
+
+        return (
+          <Card key={stream.id} className="glass-card border-2 border-primary">
+            <CardContent className="p-0">
+              {stream.status === 'active' && streamToken ? (
+                <div className="space-y-4">
+                  <div className="p-6 pb-0">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <Badge variant="default" className="gap-1 mb-2">
+                          <Radio className="h-3 w-3 animate-pulse" />
+                          LIVE NOW
+                        </Badge>
                         <h3 className="text-xl font-semibold">{stream.title}</h3>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setExpandedStream(null)}
-                        >
-                          Minimize
-                        </Button>
                       </div>
                     </div>
-                    {isBroadcaster ? (
-                      <LiveStreamBroadcaster
-                        roomName={`stream_${stream.id}`}
-                        token={streamToken.token}
-                        wsUrl={streamToken.wsUrl}
-                        onStreamEnd={() => handleStreamEnd(stream.id)}
-                      />
-                    ) : (
-                      <LiveStreamPlayer
-                        roomName={`stream_${stream.id}`}
-                        token={streamToken.token}
-                        wsUrl={streamToken.wsUrl}
-                        onDisconnect={() => setExpandedStream(null)}
-                      />
-                    )}
-                    
-                    {/* Action Buttons */}
-                    <div className="px-6 space-y-3">
-                      <Button 
-                        variant="outline" 
-                        onClick={() => openWatchParty()}
-                        className="w-full"
-                      >
-                        Start Watch Party
-                      </Button>
-                      
-                      {isBroadcaster && (
-                        <Button 
-                          variant="secondary"
-                          onClick={() => {/* TODO: Add upload new content functionality */}}
-                          className="w-full"
-                        >
-                          Upload New Content
-                        </Button>
-                      )}
-                    </div>
                   </div>
-                ) : (
-                  <div className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge variant={stream.status === 'active' ? 'default' : 'secondary'} className="gap-1">
-                            <Radio className={`h-3 w-3 ${stream.status === 'active' ? 'animate-pulse' : ''}`} />
-                            {stream.status === 'active' ? 'LIVE' : 'ENDED'}
-                          </Badge>
-                          {stream.status === 'active' && (
-                            <Badge variant="outline" className="gap-1">
-                              <Users className="h-3 w-3" />
-                              {stream.viewer_count}
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        <h4 className="text-lg font-semibold mb-2">{stream.title}</h4>
-                        
-                        {stream.description && (
-                          <p className="text-sm text-muted-foreground mt-2">{stream.description}</p>
-                        )}
-                        
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          {stream.category && (
-                            <Badge variant="outline">{stream.category}</Badge>
-                          )}
-                          {stream.subscription_required && (
-                            <Badge variant="secondary">Subscribers Only</Badge>
-                          )}
-                          {stream.pay_per_view && (
-                            <Badge variant="secondary">{formatPrice(stream.price_cents)}</Badge>
-                          )}
-                        </div>
+                  {isBroadcaster ? (
+                    <LiveStreamBroadcaster
+                      roomName={`stream_${stream.id}`}
+                      token={streamToken.token}
+                      wsUrl={streamToken.wsUrl}
+                      onStreamEnd={() => handleStreamEnd(stream.id)}
+                    />
+                  ) : (
+                    <LiveStreamPlayer
+                      roomName={`stream_${stream.id}`}
+                      token={streamToken.token}
+                      wsUrl={streamToken.wsUrl}
+                      onDisconnect={() => setExpandedStream(null)}
+                    />
+                  )}
+                  
+                  {/* Action Buttons */}
+                  <div className="px-6 space-y-3">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => openWatchParty()}
+                      className="w-full"
+                    >
+                      Start Watch Party
+                    </Button>
+                  </div>
 
-                        {stream.author && (
-                          <div className="flex items-center gap-2 mt-4">
+                  {/* Comments Section */}
+                  <div className="border-t border-border px-6 py-4">
+                    <h4 className="font-semibold mb-3">Comments ({comments[stream.id]?.length || 0})</h4>
+                    
+                    {currentUser && (
+                      <div className="flex gap-2 mb-4">
+                        <Textarea
+                          placeholder="Add a comment..."
+                          value={newComment[stream.id] || ''}
+                          onChange={(e) => setNewComment(prev => ({ ...prev, [stream.id]: e.target.value }))}
+                          className="min-h-[60px]"
+                        />
+                        <Button onClick={() => handleAddComment(stream.id)}>
+                          Send
+                        </Button>
+                      </div>
+                    )}
+
+                    <ScrollArea className="h-[300px]">
+                      <div className="space-y-3">
+                        {comments[stream.id]?.map((comment) => (
+                          <div key={comment.id} className="flex gap-3">
                             <Avatar className="h-8 w-8">
-                              <AvatarImage src={stream.author.avatar_url} />
+                              <AvatarImage src={comment.user?.avatar_url} />
                               <AvatarFallback>
-                                {stream.author.display_name?.[0] || stream.author.handle?.[0] || '?'}
+                                {comment.user?.display_name?.[0] || '?'}
                               </AvatarFallback>
                             </Avatar>
-                            <span className="text-sm text-muted-foreground">
-                              {stream.author.display_name || stream.author.handle}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Action Buttons */}
-                        <div className="flex gap-2 mt-4">
-                          {stream.status === 'active' && streamToken && (
-                            <Button onClick={() => setExpandedStream(stream.id)}>
-                              <Play className="h-4 w-4 mr-2" />
-                              Watch Stream
-                            </Button>
-                          )}
-                          {stream.status === 'active' && (
-                            <Button variant="outline" onClick={() => openWatchParty()}>
-                              Start Watch Party
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-
-                      {(isAdmin || currentUser?.id === stream.author_id) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteStream(stream.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Comments Section */}
-                <div className="border-t border-border px-6 py-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      const newShowComments = { ...showComments, [stream.id]: !showComments[stream.id] };
-                      setShowComments(newShowComments);
-                      if (newShowComments[stream.id]) {
-                        loadComments(stream.id);
-                      }
-                    }}
-                    className="mb-3"
-                  >
-                    <MessageSquare className="h-4 w-4 mr-2" />
-                    {showComments[stream.id] ? 'Hide' : 'Show'} Comments ({comments[stream.id]?.length || 0})
-                  </Button>
-
-                  {showComments[stream.id] && (
-                    <div className="space-y-4">
-                      {currentUser && (
-                        <div className="flex gap-2">
-                          <Textarea
-                            placeholder="Add a comment..."
-                            value={newComment[stream.id] || ''}
-                            onChange={(e) => setNewComment(prev => ({ ...prev, [stream.id]: e.target.value }))}
-                            className="min-h-[60px]"
-                          />
-                          <Button onClick={() => handleAddComment(stream.id)}>
-                            Send
-                          </Button>
-                        </div>
-                      )}
-
-                      <ScrollArea className="h-[200px]">
-                        <div className="space-y-3">
-                          {comments[stream.id]?.map((comment) => (
-                            <div key={comment.id} className="flex gap-3">
-                              <Avatar className="h-8 w-8">
-                                <AvatarImage src={comment.user?.avatar_url} />
-                                <AvatarFallback>
-                                  {comment.user?.display_name?.[0] || '?'}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm font-medium">
-                                    {comment.user?.display_name || 'Anonymous'}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {new Date(comment.created_at).toLocaleDateString()}
-                                  </span>
-                                </div>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {comment.content}
-                                </p>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">
+                                  {comment.user?.display_name || 'Anonymous'}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {new Date(comment.created_at).toLocaleDateString()}
+                                </span>
                               </div>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {comment.content}
+                              </p>
                             </div>
-                          ))}
-                        </div>
-                      </ScrollArea>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
+      {/* Thumbnails Grid for All Saved Streams */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {streams.filter(s => s.id !== activeStreamId).map((stream) => {
+          const isBroadcaster = currentUser?.id === stream.author_id;
+          const streamToken = streamTokens[stream.id];
+
+          return (
+            <Card key={stream.id} className="glass-card hover:border-primary/50 transition-colors cursor-pointer"
+              onClick={() => {
+                if (stream.status === 'active') {
+                  setExpandedStream(stream.id);
+                }
+              }}
+            >
+              <CardContent className="p-0">
+                {/* Thumbnail */}
+                <div className="relative aspect-video bg-muted">
+                  {stream.status === 'active' && streamToken ? (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <Badge variant="default" className="gap-1">
+                        <Radio className="h-3 w-3 animate-pulse" />
+                        LIVE
+                      </Badge>
+                    </div>
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                      <Badge variant="secondary">
+                        {stream.ended_at ? `Ended ${new Date(stream.ended_at).toLocaleDateString()}` : 'Stream Ended'}
+                      </Badge>
+                    </div>
+                  )}
+                  
+                  {stream.status === 'active' && (
+                    <Badge variant="outline" className="absolute top-2 right-2 gap-1">
+                      <Users className="h-3 w-3" />
+                      {stream.viewer_count}
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Stream Info */}
+                <div className="p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <h4 className="font-semibold line-clamp-2">{stream.title}</h4>
+                    {(isAdmin || currentUser?.id === stream.author_id) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteStream(stream.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  
+                  {stream.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{stream.description}</p>
+                  )}
+                  
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {stream.category && (
+                      <Badge variant="outline" className="text-xs">{stream.category}</Badge>
+                    )}
+                    {stream.subscription_required && (
+                      <Badge variant="secondary" className="text-xs">Subscribers Only</Badge>
+                    )}
+                    {stream.pay_per_view && (
+                      <Badge variant="secondary" className="text-xs">{formatPrice(stream.price_cents)}</Badge>
+                    )}
+                  </div>
+
+                  {stream.author && (
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={stream.author.avatar_url} />
+                        <AvatarFallback className="text-xs">
+                          {stream.author.display_name?.[0] || stream.author.handle?.[0] || '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-xs text-muted-foreground">
+                        {stream.author.display_name || stream.author.handle}
+                      </span>
                     </div>
                   )}
                 </div>
