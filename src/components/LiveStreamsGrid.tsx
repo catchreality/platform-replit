@@ -160,9 +160,10 @@ export default function LiveStreamsGrid() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {liveStreams.map((stream) => (
-        <Card key={stream.id} className="glass-card glow-hover group cursor-pointer">
-          <CardContent className="p-0">
-            <div className="relative">
+        <Link key={stream.id} to={`/stream/${stream.id}`}>
+          <Card className="glass-card glow-hover group cursor-pointer">
+            <CardContent className="p-0">
+              <div className="relative">
               {/* Live Stream Thumbnail/Preview */}
               <div className="aspect-video bg-gradient-to-br from-red-500/20 via-red-600/10 to-red-700/20 rounded-t-2xl flex items-center justify-center relative overflow-hidden">
                 {/* Live indicator */}
@@ -192,15 +193,10 @@ export default function LiveStreamsGrid() {
                 {/* Play button overlay */}
                 <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl">
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Link to={`/stream/${stream.id}`}>
-                      <Button 
-                        size="lg" 
-                        className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm border border-white/20"
-                      >
-                        <Play className="h-5 w-5 mr-2" />
-                        Watch Live
-                      </Button>
-                    </Link>
+                    <div className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm border border-white/20 px-6 py-3 rounded-lg flex items-center gap-2">
+                      <Play className="h-5 w-5" />
+                      <span className="font-medium">Watch Live</span>
+                    </div>
                   </div>
                 </div>
 
@@ -274,6 +270,7 @@ export default function LiveStreamsGrid() {
             </div>
           </CardContent>
         </Card>
+        </Link>
       ))}
     </div>
   );
