@@ -78,7 +78,7 @@ const videos = [
 
 const videoCategories = ['All', 'Sport', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
 const musicCategories = ['All', 'Pop', 'Rock', 'Hip-Hop', 'EDM', 'R&B/Soul', 'Country', 'Latin', 'Reggae', 'Afrobeats', 'Jazz', 'Blues', 'Classical', 'Folk/Acoustic', 'Metal', 'Punk', 'Indie/Alternative'];
-const contentTypes = ['All Content', 'Video', 'Music', 'Immersive'];
+const contentTypes = ['All Content', 'Video', 'Music', 'Immersive', 'Live Stream'];
 
 export default function Watch() {
   const { openWatchParty } = useWatchParty();
@@ -167,9 +167,43 @@ export default function Watch() {
 
       if (postsError) throw postsError;
 
+      // Fetch live streams that should show on watch page
+      const { data: streamsData, error: streamsError } = await supabase
+        .from('live_streams')
+        .select('*')
+        .eq('show_on_watch', true)
+        .in('status', ['active', 'ended'])
+        .order('created_at', { ascending: false });
+
+      if (streamsError) throw streamsError;
+
+      // Transform streams to look like posts
+      const streamPosts = streamsData?.map(stream => ({
+        id: stream.id,
+        type: 'live_stream',
+        author_id: stream.author_id,
+        title: stream.title,
+        body: stream.description,
+        category: stream.category,
+        media_url: null,
+        embed_url: stream.id,
+        created_at: stream.created_at,
+        like_count: 0,
+        comment_count: 0,
+        visibility: stream.visibility,
+        subscription_required: stream.subscription_required,
+        price_cents: stream.price_cents,
+        display_order: 0,
+        status: stream.status,
+        channel_id: null // Streams don't have channel_id in this context
+      })) || [];
+
+      // Combine posts and streams
+      const allContent = [...(postsData || []), ...streamPosts];
+
       // Get unique author IDs and channel IDs
-      const authorIds = [...new Set(postsData?.map(post => post.author_id) || [])];
-      const channelIds = [...new Set(postsData?.filter(post => post.channel_id).map(post => post.channel_id) || [])];
+      const authorIds = [...new Set(allContent?.map(post => post.author_id) || [])];
+      const channelIds = [...new Set(allContent?.filter(post => post.channel_id).map(post => post.channel_id) || [])];
       
       // Fetch profiles for these authors
       const { data: profilesData, error: profilesError } = await supabase
@@ -206,13 +240,13 @@ export default function Watch() {
 
       // Merge channel info into profiles for posts with channel_id
       const enhancedProfiles = { ...profilesLookup };
-      postsData?.forEach(post => {
+      allContent?.forEach(post => {
         if (post.channel_id && channelsLookup[post.channel_id]) {
           enhancedProfiles[`channel_${post.channel_id}`] = channelsLookup[post.channel_id];
         }
       });
 
-      setPosts(postsData || []);
+      setPosts(allContent || []);
       setProfiles(enhancedProfiles);
     } catch (error) {
       console.error('Error loading posts:', error);
@@ -323,6 +357,8 @@ export default function Watch() {
             tag.toLowerCase().includes('ar')
           )
         );
+      } else if (selectedContentType === 'Live Stream') {
+        filtered = filtered.filter(post => post.type === 'live_stream');
       }
     }
 

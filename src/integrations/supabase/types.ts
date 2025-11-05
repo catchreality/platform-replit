@@ -500,9 +500,11 @@ export type Database = {
           description: string | null
           ended_at: string | null
           id: string
+          keep_after_end: boolean | null
           pay_per_view: boolean | null
           price_cents: number | null
           scheduled_at: string | null
+          show_on_watch: boolean | null
           started_at: string | null
           status: string
           stream_key: string
@@ -520,9 +522,11 @@ export type Database = {
           description?: string | null
           ended_at?: string | null
           id?: string
+          keep_after_end?: boolean | null
           pay_per_view?: boolean | null
           price_cents?: number | null
           scheduled_at?: string | null
+          show_on_watch?: boolean | null
           started_at?: string | null
           status?: string
           stream_key?: string
@@ -540,9 +544,11 @@ export type Database = {
           description?: string | null
           ended_at?: string | null
           id?: string
+          keep_after_end?: boolean | null
           pay_per_view?: boolean | null
           price_cents?: number | null
           scheduled_at?: string | null
+          show_on_watch?: boolean | null
           started_at?: string | null
           status?: string
           stream_key?: string

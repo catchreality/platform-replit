@@ -28,6 +28,8 @@ export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps)
     payPerView: false,
     price: '',
     scheduledAt: '',
+    keepAfterEnd: true,
+    showOnWatch: false,
   });
 
   const handleStartStream = () => {
@@ -50,6 +52,8 @@ export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps)
       payPerView: false,
       price: '',
       scheduledAt: '',
+      keepAfterEnd: true,
+      showOnWatch: false,
     });
   };
 
@@ -70,6 +74,8 @@ export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps)
             payPerView={streamConfig.payPerView}
             price={streamConfig.payPerView ? parseFloat(streamConfig.price || '0') * 100 : 0}
             channelId={channelId}
+            keepAfterEnd={streamConfig.keepAfterEnd}
+            showOnWatch={streamConfig.showOnWatch}
             onClose={handleClose}
           />
         </DialogContent>
@@ -207,6 +213,35 @@ export default function ChannelLiveStream({ channelId }: ChannelLiveStreamProps)
             value={streamConfig.scheduledAt}
             onChange={(e) => setStreamConfig(prev => ({ ...prev, scheduledAt: e.target.value }))}
           />
+        </div>
+
+        {/* Stream Persistence Options */}
+        <div className="space-y-4 p-4 border border-border rounded-lg">
+          <h4 className="font-semibold">Stream Persistence</h4>
+          
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="keep-after-end">Keep Stream After Ending</Label>
+              <p className="text-sm text-muted-foreground">Stream remains viewable in channel after ending</p>
+            </div>
+            <Switch
+              id="keep-after-end"
+              checked={streamConfig.keepAfterEnd}
+              onCheckedChange={(checked) => setStreamConfig(prev => ({ ...prev, keepAfterEnd: checked }))}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="show-on-watch">Show on Watch Page</Label>
+              <p className="text-sm text-muted-foreground">Include stream in Watch page filters</p>
+            </div>
+            <Switch
+              id="show-on-watch"
+              checked={streamConfig.showOnWatch}
+              onCheckedChange={(checked) => setStreamConfig(prev => ({ ...prev, showOnWatch: checked }))}
+            />
+          </div>
         </div>
 
         {/* Start Stream Button */}

@@ -19,6 +19,8 @@ interface LiveStreamSetupProps {
   price: number;
   bannerUrl?: string;
   channelId?: string;
+  keepAfterEnd?: boolean;
+  showOnWatch?: boolean;
   onClose: () => void;
   onStreamStarted?: (streamId: string) => void;
 }
@@ -34,6 +36,8 @@ export default function LiveStreamSetup({
   price,
   bannerUrl,
   channelId,
+  keepAfterEnd = true,
+  showOnWatch = false,
   onClose,
   onStreamStarted
 }: LiveStreamSetupProps) {
@@ -101,7 +105,9 @@ export default function LiveStreamSetup({
           subscription_required: subscriptionRequired,
           pay_per_view: payPerView,
           price_cents: payPerView ? Math.round(price * 100) : 0,
-          status: 'inactive'
+          status: 'inactive',
+          keep_after_end: keepAfterEnd,
+          show_on_watch: showOnWatch
         })
         .select()
         .single();
@@ -179,14 +185,29 @@ export default function LiveStreamSetup({
   const handleStreamEnd = async () => {
     try {
       if (streamId) {
-        // Update stream status to ended
-        await supabase
+        // Get stream info to check keepAfterEnd setting
+        const { data: stream } = await supabase
           .from('live_streams')
-          .update({ 
-            status: 'inactive',
-            ended_at: new Date().toISOString()
-          })
-          .eq('id', streamId);
+          .select('keep_after_end')
+          .eq('id', streamId)
+          .single();
+
+        if (stream?.keep_after_end) {
+          // Update stream status to ended but keep it
+          await supabase
+            .from('live_streams')
+            .update({ 
+              status: 'ended',
+              ended_at: new Date().toISOString()
+            })
+            .eq('id', streamId);
+        } else {
+          // Delete the stream entirely
+          await supabase
+            .from('live_streams')
+            .delete()
+            .eq('id', streamId);
+        }
 
         // If this was a featured stream, remove the featured post
         if (channelId) {

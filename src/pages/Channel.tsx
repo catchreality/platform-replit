@@ -26,6 +26,7 @@ import { AddExistingContentDialog } from "@/components/AddExistingContentDialog"
 import BannerUploadSection from "@/components/BannerUploadSection";
 import AvatarUploadSection from "@/components/AvatarUploadSection";
 import ChannelLiveStream from "@/components/ChannelLiveStream";
+import ChannelLiveStreamsList from "@/components/ChannelLiveStreamsList";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1161,44 +1162,7 @@ const Channel = () => {
                   </div>
                 )}
                 
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Past Streams</h3>
-                  {posts.filter(p => p.type === 'livestream').length === 0 ? (
-                    <Card>
-                      <CardContent className="p-8 text-center text-muted-foreground">
-                        No live streams yet
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {posts.filter(p => p.type === 'livestream').map((stream) => (
-                        <Card key={stream.id} className="overflow-hidden">
-                          <CardContent className="p-0">
-                            <div className="relative">
-                              {stream.thumbnail_url ? (
-                                <img
-                                  src={stream.thumbnail_url}
-                                  alt={stream.title || "Stream"}
-                                  className="w-full h-48 object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                                  <Radio className="h-12 w-12 text-primary" />
-                                </div>
-                              )}
-                            </div>
-                            <div className="p-4">
-                              <h3 className="font-semibold line-clamp-2">{stream.title || "Untitled Stream"}</h3>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {new Date(stream.created_at).toLocaleDateString()}
-                              </p>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <ChannelLiveStreamsList channelId={channel.id} />
               </TabsContent>
             </Tabs>
           </TabsContent>
