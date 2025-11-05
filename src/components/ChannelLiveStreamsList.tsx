@@ -368,12 +368,7 @@ export default function ChannelLiveStreamsList({
       {/* Create Live Stream Button - Only show to channel owners/editors */}
       {(isChannelOwner || canEdit) && !showCreateForm && (
         <Button 
-          onClick={() => {
-            console.log('Create Live Stream button clicked');
-            console.log('isChannelOwner:', isChannelOwner);
-            console.log('canEdit:', canEdit);
-            handleShowCreateForm(true);
-          }}
+          onClick={() => handleShowCreateForm(true)}
           className="w-full"
           size="lg"
         >
@@ -381,11 +376,6 @@ export default function ChannelLiveStreamsList({
           Create Live Stream
         </Button>
       )}
-
-      {/* Debug info */}
-      <div className="text-xs text-muted-foreground">
-        Debug: isChannelOwner={isChannelOwner ? 'true' : 'false'}, canEdit={canEdit ? 'true' : 'false'}, showCreateForm={showCreateForm ? 'true' : 'false'}
-      </div>
 
       {/* Empty State */}
       {streams.length === 0 && !showCreateForm && (
