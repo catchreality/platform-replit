@@ -31,6 +31,7 @@ export default function Create() {
   const [activeTab, setActiveTab] = useState('video');
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [uploadedChannelId, setUploadedChannelId] = useState<string | null>(null);
+  const [returnTo, setReturnTo] = useState<{ type: string; channelId?: string; contentTab?: string } | null>(null);
 
   // Load user's channels
   const loadChannels = async () => {
@@ -123,12 +124,35 @@ export default function Create() {
     loadChannels();
     loadAlbums();
 
-    // Check if navigated from Featured tab
+    // Check if navigated from Featured tab or Content tab
     const state = location.state as {
       featured?: boolean;
       channelId?: string;
+      returnTo?: string;
+      contentTab?: string;
+      activeTab?: string;
+      is360?: boolean;
     } | null;
-    if (state?.featured && state?.channelId) {
+    
+    if (state?.returnTo === 'channel' && state?.channelId) {
+      setReturnTo({
+        type: 'channel',
+        channelId: state.channelId,
+        contentTab: state.contentTab
+      });
+      
+      // Pre-select channel
+      setTimeout(() => {
+        setFormData(prev => ({
+          ...prev,
+          channel_id: state.channelId!,
+          is360: state.is360 || false
+        }));
+        if (state.activeTab) {
+          setActiveTab(state.activeTab);
+        }
+      }, 100);
+    } else if (state?.featured && state?.channelId) {
       // Set form data for featured upload - use setTimeout to ensure channels are loaded first
       setTimeout(() => {
         setFormData(prev => ({
@@ -1703,6 +1727,22 @@ export default function Create() {
             </div>
           </CardContent>
         </Card>}
+      
+      {/* Return to Channel Button from Content Tab */}
+      {returnTo && returnTo.type === 'channel' && returnTo.channelId && (
+        <Card className="glass-card mt-6">
+          <CardContent className="pt-6">
+            <Button 
+              onClick={() => navigate(`/channel/${returnTo.channelId}?tab=content&contentTab=${returnTo.contentTab || 'videos'}`)} 
+              className="w-full bg-gradient-orb" 
+              size="lg"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Return to Channel Content
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Album Thumbnail Dialog */}
       {currentAlbumForThumbnail && <AlbumThumbnailDialog open={albumThumbnailDialogOpen} onOpenChange={setAlbumThumbnailDialogOpen} albumId={currentAlbumForThumbnail.id} albumTitle={currentAlbumForThumbnail.title} onThumbnailUpdated={() => {

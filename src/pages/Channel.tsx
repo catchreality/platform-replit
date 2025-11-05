@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Maximize, Minimize } from "lucide-react";
+import { Loader2, Music, Play, Star, MessageCircle, Users, Edit, FolderOpen, X, Settings, UserPlus, Pencil, Trash2, BarChart3, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Maximize, Minimize, Upload, Radio } from "lucide-react";
 import CreatePostDialog from "@/components/CreatePostDialog";
 import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
@@ -25,6 +25,7 @@ import { MinimizedFeaturedWindow } from "@/components/MinimizedFeaturedWindow";
 import { AddExistingContentDialog } from "@/components/AddExistingContentDialog";
 import BannerUploadSection from "@/components/BannerUploadSection";
 import AvatarUploadSection from "@/components/AvatarUploadSection";
+import ChannelLiveStream from "@/components/ChannelLiveStream";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -933,9 +934,19 @@ const Channel = () => {
                 <TabsTrigger value="music">Music</TabsTrigger>
                 <TabsTrigger value="immersive">Immersive</TabsTrigger>
                 <TabsTrigger value="photos">Photos</TabsTrigger>
+                <TabsTrigger value="livestreams">Live Streams</TabsTrigger>
               </TabsList>
 
               <TabsContent value="videos" className="mt-6">
+                {canEditChannel && (
+                  <Button 
+                    onClick={() => navigate('/create', { state: { returnTo: 'channel', channelId: channel.id, contentTab: 'videos' } })}
+                    className="mb-4 w-full"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Video
+                  </Button>
+                )}
                 {videoPosts.length === 0 ? (
                   <Card>
                     <CardContent className="p-8 text-center text-muted-foreground">
@@ -1023,6 +1034,15 @@ const Channel = () => {
               </TabsContent>
 
               <TabsContent value="music" className="mt-6">
+                {canEditChannel && (
+                  <Button 
+                    onClick={() => navigate('/create', { state: { returnTo: 'channel', channelId: channel.id, contentTab: 'music', activeTab: 'music' } })}
+                    className="mb-4 w-full"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Music
+                  </Button>
+                )}
                 <MusicAlbumGroup
                   posts={musicPosts}
                   albums={[]}
@@ -1032,6 +1052,15 @@ const Channel = () => {
               </TabsContent>
 
               <TabsContent value="immersive" className="mt-6">
+                {canEditChannel && (
+                  <Button 
+                    onClick={() => navigate('/create', { state: { returnTo: 'channel', channelId: channel.id, contentTab: 'immersive', is360: true } })}
+                    className="mb-4 w-full"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Immersive Content
+                  </Button>
+                )}
                 {immersivePosts.length === 0 ? (
                   <Card>
                     <CardContent className="p-8 text-center text-muted-foreground">
@@ -1123,6 +1152,53 @@ const Channel = () => {
                   channelId={channelId}
                   canEdit={canEditChannel}
                 />
+              </TabsContent>
+
+              <TabsContent value="livestreams" className="mt-6">
+                {canEditChannel && (
+                  <div className="mb-6">
+                    <ChannelLiveStream channelId={channel.id} />
+                  </div>
+                )}
+                
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Past Streams</h3>
+                  {posts.filter(p => p.type === 'livestream').length === 0 ? (
+                    <Card>
+                      <CardContent className="p-8 text-center text-muted-foreground">
+                        No live streams yet
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {posts.filter(p => p.type === 'livestream').map((stream) => (
+                        <Card key={stream.id} className="overflow-hidden">
+                          <CardContent className="p-0">
+                            <div className="relative">
+                              {stream.thumbnail_url ? (
+                                <img
+                                  src={stream.thumbnail_url}
+                                  alt={stream.title || "Stream"}
+                                  className="w-full h-48 object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                                  <Radio className="h-12 w-12 text-primary" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="p-4">
+                              <h3 className="font-semibold line-clamp-2">{stream.title || "Untitled Stream"}</h3>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {new Date(stream.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </TabsContent>
             </Tabs>
           </TabsContent>
