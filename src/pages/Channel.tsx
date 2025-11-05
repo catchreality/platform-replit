@@ -1160,7 +1160,10 @@ const Channel = () => {
                   channelId={channel.id}
                   canEdit={canEditChannel}
                   onStreamCreated={(streamId) => {
-                    window.location.reload();
+                    // Redirect to livestreams tab
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', 'livestreams');
+                    window.location.href = url.toString();
                   }}
                 />
               </TabsContent>

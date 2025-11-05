@@ -157,7 +157,7 @@ export default function ChannelLiveStreamsList({
         .from('live_streams')
         .select('*')
         .eq('author_id', channel.user_id)
-        .in('status', ['active', 'ended'])
+        .in('status', ['active', 'inactive', 'ended'])
         .order('created_at', { ascending: false });
 
       if (streamsError) throw streamsError;

@@ -173,7 +173,7 @@ export default function Watch() {
         .from('live_streams')
         .select('*')
         .eq('show_on_watch', true)
-        .in('status', ['active', 'ended'])
+        .in('status', ['active', 'inactive', 'ended'])
         .order('created_at', { ascending: false });
 
       if (streamsError) throw streamsError;
