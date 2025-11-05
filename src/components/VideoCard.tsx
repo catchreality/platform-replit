@@ -132,16 +132,19 @@ export default function VideoCard({ post, profile, currentUser, onPostUpdated, i
 
   const handleDeletePost = async (postId: string) => {
     try {
+      // Check if this is a live stream or a regular post
+      const tableName = post.type === 'live_stream' ? 'live_streams' : 'posts';
+      
       const { error } = await supabase
-        .from('posts')
+        .from(tableName)
         .delete()
         .eq('id', postId);
 
       if (error) throw error;
 
       toast({
-        title: "Post deleted",
-        description: "Your post has been deleted successfully."
+        title: post.type === 'live_stream' ? "Stream deleted" : "Post deleted",
+        description: post.type === 'live_stream' ? "Your stream has been deleted successfully." : "Your post has been deleted successfully."
       });
 
       // Trigger a page refresh or notify parent component
