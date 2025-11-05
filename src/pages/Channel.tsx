@@ -1159,6 +1159,10 @@ const Channel = () => {
                 <ChannelLiveStreamsList 
                   channelId={channel.id}
                   canEdit={canEditChannel}
+                  onShowCreateForm={(show) => {}}
+                  onStreamCreated={(streamId) => {
+                    window.location.reload();
+                  }}
                 />
               </TabsContent>
             </Tabs>
