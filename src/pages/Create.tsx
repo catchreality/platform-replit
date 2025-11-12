@@ -286,16 +286,62 @@ export default function Create() {
     handleThumbnailSelect(file);
   };
 
-  const isYouTubeUrl = (url: string): boolean => {
+  const getYouTubeVideoId = (url: string): string | null => {
     try {
       const urlObj = new URL(url);
-      return urlObj.hostname.includes('youtube.com') || 
-             urlObj.hostname === 'youtu.be' ||
-             urlObj.pathname.includes('/embed/');
+      if (urlObj.hostname.includes('youtube.com') && urlObj.searchParams.has('v')) {
+        return urlObj.searchParams.get('v');
+      }
+      if (urlObj.hostname === 'youtu.be') {
+        return urlObj.pathname.slice(1);
+      }
+      if (urlObj.pathname.includes('/embed/')) {
+        const parts = urlObj.pathname.split('/');
+        return parts[parts.length - 1];
+      }
+      return null;
     } catch {
-      return false;
+      return null;
     }
   };
+
+  const isYouTubeUrl = (url: string): boolean => {
+    return getYouTubeVideoId(url) !== null;
+  };
+
+  // Automatically fetch YouTube thumbnail when URL changes
+  useEffect(() => {
+    const fetchYouTubeThumbnail = async () => {
+      if (!formData.videoUrl || !isYouTubeUrl(formData.videoUrl)) {
+        return;
+      }
+
+      const videoId = getYouTubeVideoId(formData.videoUrl);
+      if (!videoId) return;
+
+      try {
+        // Try to fetch high quality thumbnail
+        const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+        
+        const response = await fetch(thumbnailUrl);
+        if (!response.ok) {
+          // Fallback to standard quality
+          const fallbackUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+          const fallbackResponse = await fetch(fallbackUrl);
+          const blob = await fallbackResponse.blob();
+          handleYouTubeThumbnailCapture(blob);
+          return;
+        }
+        
+        const blob = await response.blob();
+        handleYouTubeThumbnailCapture(blob);
+      } catch (error) {
+        console.error('Failed to fetch YouTube thumbnail:', error);
+      }
+    };
+
+    fetchYouTubeThumbnail();
+  }, [formData.videoUrl]);
   const removeThumbnail = () => {
     setThumbnailFile(null);
     setThumbnailPreview('');
