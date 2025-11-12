@@ -210,7 +210,7 @@ const Channel = () => {
     if (channel && currentUser) {
       checkIsChannelAdmin();
     }
-  }, [channel, currentUser, collaborators]);
+  }, [channel, currentUser, collaborators, isAdmin]);
 
   useEffect(() => {
     if (channel && currentUser && (currentUser.id === channel.user_id || isChannelAdmin)) {
