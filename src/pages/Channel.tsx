@@ -27,6 +27,7 @@ import BannerUploadSection from "@/components/BannerUploadSection";
 import AvatarUploadSection from "@/components/AvatarUploadSection";
 import ChannelLiveStream from "@/components/ChannelLiveStream";
 import ChannelLiveStreamsList from "@/components/ChannelLiveStreamsList";
+import VideoCard from "@/components/VideoCard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -956,79 +957,15 @@ const Channel = () => {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {videoPosts.map((post, index) => (
-                      <div key={post.id} className="relative">
-                        {(isChannelAdmin || isAdmin) && (
-                          <>
-                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'up', videoPosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronUp className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'down', videoPosts)}
-                                disabled={index === videoPosts.length - 1}
-                              >
-                                <ChevronDown className="h-4 w-4" />
-                              </Button>
-                            </div>
-                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'left', videoPosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'right', videoPosts)}
-                                disabled={index === videoPosts.length - 1}
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </>
-                        )}
-                        <Card className="overflow-hidden">
-                        <CardContent className="p-0">
-                          <div 
-                            className="relative cursor-pointer group"
-                            onClick={() => setSelectedVideo(post)}
-                          >
-                            {post.thumbnail_url ? (
-                              <img
-                                src={post.thumbnail_url}
-                                alt={post.title || "Video"}
-                                className="w-full h-48 object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                                <Play className="h-12 w-12 text-primary" />
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <Play className="h-16 w-16 text-white" />
-                            </div>
-                          </div>
-                          <div className="p-4">
-                            <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
-                          </div>
-                        </CardContent>
-                      </Card>
-                      </div>
+                    {videoPosts.map((post) => (
+                      <VideoCard 
+                        key={post.id}
+                        post={post}
+                        profile={channel}
+                        currentUser={currentUser}
+                        onPostUpdated={handleUpdatePost}
+                        isChannel={true}
+                      />
                     ))}
                   </div>
                 )}
@@ -1070,79 +1007,15 @@ const Channel = () => {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {immersivePosts.map((post, index) => (
-                      <div key={post.id} className="relative">
-                        {(isChannelAdmin || isAdmin) && (
-                          <>
-                            <div className="absolute -left-12 top-4 flex flex-col gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'up', immersivePosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronUp className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'down', immersivePosts)}
-                                disabled={index === immersivePosts.length - 1}
-                              >
-                                <ChevronDown className="h-4 w-4" />
-                              </Button>
-                            </div>
-                            <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 flex gap-1 z-10">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'left', immersivePosts)}
-                                disabled={index === 0}
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                className="h-8 w-8 glass-card"
-                                onClick={() => handleMovePost(post.id, 'right', immersivePosts)}
-                                disabled={index === immersivePosts.length - 1}
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </>
-                        )}
-                        <Card className="overflow-hidden">
-                        <CardContent className="p-0">
-                          <div 
-                            className="relative cursor-pointer group"
-                            onClick={() => setSelectedVideo(post)}
-                          >
-                            {post.thumbnail_url ? (
-                              <img
-                                src={post.thumbnail_url}
-                                alt={post.title || "360 Content"}
-                                className="w-full h-48 object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-                                <Play className="h-12 w-12 text-primary" />
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <Play className="h-16 w-16 text-white" />
-                            </div>
-                          </div>
-                          <div className="p-4">
-                            <h3 className="font-semibold line-clamp-2">{post.title || "Untitled"}</h3>
-                          </div>
-                        </CardContent>
-                      </Card>
-                      </div>
+                    {immersivePosts.map((post) => (
+                      <VideoCard 
+                        key={post.id}
+                        post={post}
+                        profile={channel}
+                        currentUser={currentUser}
+                        onPostUpdated={handleUpdatePost}
+                        isChannel={true}
+                      />
                     ))}
                   </div>
                 )}

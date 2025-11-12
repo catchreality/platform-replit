@@ -30,6 +30,7 @@ import FollowButton from '@/components/FollowButton';
 import ConnectionButton from '@/components/ConnectionButton';
 import ContentViewer from '@/components/ContentViewer';
 import ConvertToChannelForm from '@/components/ConvertToChannelForm';
+import VideoCard from '@/components/VideoCard';
 
 // Mock user data
 const user = {
@@ -1267,32 +1268,15 @@ export default function Profile() {
 
               <TabsContent value="video">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.type === 'video' && !post.is_360).map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden cursor-pointer group" onClick={() => {
-                  setSelectedContent({
-                    url: post.media_url,
-                    type: 'video',
-                    title: post.title || post.body || 'Video',
-                    is360: false
-                  });
-                  setContentViewerOpen(true);
-                }}>
-                      <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="Video thumbnail" className="w-full h-full object-cover" /> : post.media_url ? <video src={post.media_url} className="w-full h-full object-cover" muted /> : <div className="flex items-center justify-center h-full">
-                            <Video className="h-12 w-12 text-primary" />
-                          </div>}
-                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
-                            <Play className="h-8 w-8 text-white" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(post.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>)}
+                  {userPosts.filter(post => post.type === 'video' && !post.is_360).map(post => (
+                    <VideoCard 
+                      key={post.id}
+                      post={post}
+                      profile={profile}
+                      currentUser={user}
+                      onPostUpdated={handleUpdatePost}
+                    />
+                  ))}
                 </div>
               </TabsContent>
 
@@ -1306,32 +1290,15 @@ export default function Profile() {
 
               <TabsContent value="immersive">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPosts.filter(post => post.is_360).map(post => <div key={post.id} className="glass-card rounded-xl overflow-hidden cursor-pointer group" onClick={() => {
-                  setSelectedContent({
-                    url: post.media_url,
-                    type: post.type,
-                    title: post.title || post.body || '360° Content',
-                    is360: true
-                  });
-                  setContentViewerOpen(true);
-                }}>
-                      <div className="aspect-video bg-muted relative">
-                        {post.thumbnail_url ? <img src={post.thumbnail_url} alt="360° thumbnail" className="w-full h-full object-cover" /> : post.media_url ? <video src={post.media_url} className="w-full h-full object-cover" muted /> : <div className="flex items-center justify-center h-full">
-                            <Globe className="h-12 w-12 text-primary" />
-                          </div>}
-                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center transition-colors">
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 backdrop-blur-sm p-4 rounded-full">
-                            <Globe className="h-8 w-8 text-white" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="p-4">
-                        <p className="text-sm font-medium line-clamp-2">{post.title || post.body}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(post.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>)}
+                  {userPosts.filter(post => post.is_360).map(post => (
+                    <VideoCard 
+                      key={post.id}
+                      post={post}
+                      profile={profile}
+                      currentUser={user}
+                      onPostUpdated={handleUpdatePost}
+                    />
+                  ))}
                 </div>
               </TabsContent>
 
