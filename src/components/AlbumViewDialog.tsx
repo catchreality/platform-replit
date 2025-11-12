@@ -194,10 +194,11 @@ export default function AlbumViewDialog({
       {selectedPhotoIndex !== null && (
         <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="icon"
-            className="absolute top-4 right-4 text-white hover:bg-white/20"
+            className="absolute top-4 right-4 z-10 bg-background/90 hover:bg-background backdrop-blur-sm"
             onClick={closeLightbox}
+            title="Close"
           >
             <X className="h-6 w-6" />
           </Button>
