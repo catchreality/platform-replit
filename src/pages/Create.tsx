@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus, ArrowLeft, Star } from 'lucide-react';
+import { Upload, Video, Music, Radio, Calendar, DollarSign, Eye, Lock, Users, X, ImageIcon, Wand2, Zap, ChevronDown, Plus, ArrowLeft, Star, Film } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,7 @@ import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import { supabase } from '@/integrations/supabase/client';
 import LiveStreamSetup from '@/components/LiveStreamSetup';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import YouTubeThumbnailExtractor from '@/components/YouTubeThumbnailExtractor';
 import { CreateChannelDialog } from '@/components/CreateChannelDialog';
 import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
 const categories = ['Sport', 'Music', 'Nightclub', 'Film', 'Documentary', 'Art', 'Education', 'Dance', 'Comedy', 'Travel', 'Gaming', 'Technology', 'Showreels', 'Events', 'Corporate', 'Podcasts', 'AI'];
@@ -216,6 +217,7 @@ export default function Create() {
     id: string;
     title: string;
   } | null>(null);
+  const [showYouTubeExtractor, setShowYouTubeExtractor] = useState(false);
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
   const {
     uploadFile,
@@ -277,6 +279,22 @@ export default function Create() {
       setThumbnailPreview(e.target?.result as string);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleYouTubeThumbnailCapture = (blob: Blob) => {
+    const file = new File([blob], 'youtube-thumbnail.jpg', { type: 'image/jpeg' });
+    handleThumbnailSelect(file);
+  };
+
+  const isYouTubeUrl = (url: string): boolean => {
+    try {
+      const urlObj = new URL(url);
+      return urlObj.hostname.includes('youtube.com') || 
+             urlObj.hostname === 'youtu.be' ||
+             urlObj.pathname.includes('/embed/');
+    } catch {
+      return false;
+    }
   };
   const removeThumbnail = () => {
     setThumbnailFile(null);
@@ -631,13 +649,24 @@ export default function Create() {
                   <div className="border-2 border-dashed border-border rounded-2xl p-8">
                     <div className="space-y-4">
                       <Label htmlFor="video-url">Video URL</Label>
-                      <Input id="video-url" placeholder="https://example.com/video.mp4" value={formData.videoUrl || ''} onChange={e => setFormData(prev => ({
+                      <Input id="video-url" placeholder="https://example.com/video.mp4 or YouTube URL" value={formData.videoUrl || ''} onChange={e => setFormData(prev => ({
                       ...prev,
                       videoUrl: e.target.value
                     }))} />
                       <p className="text-xs text-muted-foreground">
-                        Enter a direct URL to a video file
+                        Enter a direct URL to a video file or YouTube link
                       </p>
+                      {formData.videoUrl && isYouTubeUrl(formData.videoUrl) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowYouTubeExtractor(true)}
+                          className="w-full"
+                        >
+                          <Film className="h-4 w-4 mr-2" />
+                          Extract Thumbnail from YouTube Video
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </TabsContent>
@@ -1751,5 +1780,15 @@ export default function Create() {
         description: "The album thumbnail has been set successfully"
       });
     }} />}
+
+      {/* YouTube Thumbnail Extractor */}
+      {formData.videoUrl && isYouTubeUrl(formData.videoUrl) && (
+        <YouTubeThumbnailExtractor
+          videoUrl={formData.videoUrl}
+          open={showYouTubeExtractor}
+          onOpenChange={setShowYouTubeExtractor}
+          onThumbnailCapture={handleYouTubeThumbnailCapture}
+        />
+      )}
     </div>;
 }

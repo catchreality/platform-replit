@@ -16,6 +16,7 @@ import { useVideoThumbnail } from '@/hooks/useVideoThumbnail';
 import { useImageGeneration } from '@/hooks/useImageGeneration';
 import { useMusicGeneration } from '@/hooks/useMusicGeneration';
 import VideoThumbnailExtractor from '@/components/VideoThumbnailExtractor';
+import YouTubeThumbnailExtractor from '@/components/YouTubeThumbnailExtractor';
 import MusicRemixManager from '@/components/MusicRemixManager';
 import AlbumThumbnailDialog from '@/components/AlbumThumbnailDialog';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [newThumbnail, setNewThumbnail] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [showExtractor, setShowExtractor] = useState(false);
+  const [showYouTubeExtractor, setShowYouTubeExtractor] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [aiPrompt, setAiPrompt] = useState('');
   const [generatingAI, setGeneratingAI] = useState(false);
@@ -239,6 +241,17 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     };
     reader.readAsDataURL(file);
     setShowExtractor(false);
+  };
+
+  const isYouTubeUrl = (url: string): boolean => {
+    try {
+      const urlObj = new URL(url);
+      return urlObj.hostname.includes('youtube.com') || 
+             urlObj.hostname === 'youtu.be' ||
+             urlObj.pathname.includes('/embed/');
+    } catch {
+      return false;
+    }
   };
 
   const handleGenerateAIThumbnail = async () => {
@@ -438,7 +451,20 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                       Upload
                     </Button>
                     
-                    {post.type === 'video' && post.media_url && (
+                    {post.type === 'video' && post.media_url && isYouTubeUrl(post.media_url) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowYouTubeExtractor(true)}
+                        className="w-full"
+                      >
+                        <Film className="h-4 w-4 mr-2" />
+                        YouTube
+                      </Button>
+                    )}
+                    
+                    {post.type === 'video' && post.media_url && !isYouTubeUrl(post.media_url) && (
                       <Button
                         type="button"
                         variant="outline"
@@ -801,6 +827,16 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
               description: "The album thumbnail has been set successfully"
             });
           }}
+        />
+      )}
+
+      {/* YouTube Thumbnail Extractor */}
+      {post.media_url && isYouTubeUrl(post.media_url) && (
+        <YouTubeThumbnailExtractor
+          videoUrl={post.media_url}
+          open={showYouTubeExtractor}
+          onOpenChange={setShowYouTubeExtractor}
+          onThumbnailCapture={handleThumbnailSelect}
         />
       )}
     </Dialog>
