@@ -117,39 +117,37 @@ export default function BannerUploadSection({
           </div>
         )}
         
-        {/* Upload overlay buttons */}
-        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-          <div className="flex gap-2">
+        {/* Always visible edit buttons */}
+        <div className="absolute top-4 right-4 flex gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => document.getElementById('banner-upload')?.click()}
+            className="bg-background/90 hover:bg-background backdrop-blur-sm"
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            Upload
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setIsAiDialogOpen(true)}
+            className="bg-primary/90 hover:bg-primary text-primary-foreground backdrop-blur-sm"
+          >
+            <Sparkles className="h-4 w-4 mr-2" />
+            AI Generate
+          </Button>
+          {currentBannerUrl && (
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => document.getElementById('banner-upload')?.click()}
-              className="bg-background/90 hover:bg-background"
+              onClick={handleEditExisting}
+              className="bg-background/90 hover:bg-background backdrop-blur-sm"
             >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload
+              <Camera className="h-4 w-4 mr-2" />
+              Edit
             </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsAiDialogOpen(true)}
-              className="bg-primary/90 hover:bg-primary text-primary-foreground"
-            >
-              <Sparkles className="h-4 w-4 mr-2" />
-              AI Generate
-            </Button>
-            {currentBannerUrl && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={handleEditExisting}
-                className="bg-background/90 hover:bg-background"
-              >
-                <Camera className="h-4 w-4 mr-2" />
-                Edit
-              </Button>
-            )}
-          </div>
+          )}
         </div>
         
         <input

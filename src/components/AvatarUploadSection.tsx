@@ -122,40 +122,16 @@ export default function AvatarUploadSection({
           </AvatarFallback>
         </Avatar>
         
-        {/* Upload overlay buttons */}
-        <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-          <div className="flex flex-col gap-1">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => document.getElementById('avatar-upload')?.click()}
-              className="bg-background/90 hover:bg-background h-7 text-xs px-2"
-            >
-              <Upload className="h-3 w-3 mr-1" />
-              Upload
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setIsAiDialogOpen(true)}
-              className="bg-primary/90 hover:bg-primary text-primary-foreground h-7 text-xs px-2"
-            >
-              <Sparkles className="h-3 w-3 mr-1" />
-              AI
-            </Button>
-            {currentAvatarUrl && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={handleEditExisting}
-                className="bg-background/90 hover:bg-background h-7 text-xs px-2"
-              >
-                <Camera className="h-3 w-3 mr-1" />
-                Edit
-              </Button>
-            )}
-          </div>
-        </div>
+        {/* Always visible edit button */}
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={() => document.getElementById('avatar-upload')?.click()}
+          className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg"
+          title="Upload new avatar"
+        >
+          <Camera className="h-4 w-4" />
+        </Button>
         
         <input
           id="avatar-upload"
