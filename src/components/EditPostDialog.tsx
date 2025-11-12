@@ -254,6 +254,60 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     }
   };
 
+  const getYouTubeVideoId = (url: string): string | null => {
+    try {
+      const urlObj = new URL(url);
+      if (urlObj.hostname.includes('youtube.com') && urlObj.searchParams.has('v')) {
+        return urlObj.searchParams.get('v');
+      }
+      if (urlObj.hostname === 'youtu.be') {
+        return urlObj.pathname.slice(1);
+      }
+      if (urlObj.pathname.includes('/embed/')) {
+        const parts = urlObj.pathname.split('/');
+        return parts[parts.length - 1];
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Automatically fetch YouTube thumbnail when post has YouTube URL
+  useEffect(() => {
+    const fetchYouTubeThumbnail = async () => {
+      // Only auto-fetch if post has YouTube URL and no existing thumbnail
+      if (!post.media_url || !isYouTubeUrl(post.media_url) || thumbnailPreview) {
+        return;
+      }
+
+      const videoId = getYouTubeVideoId(post.media_url);
+      if (!videoId) return;
+
+      try {
+        // Try to fetch high quality thumbnail
+        const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+        
+        const response = await fetch(thumbnailUrl);
+        if (!response.ok) {
+          // Fallback to standard quality
+          const fallbackUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+          const fallbackResponse = await fetch(fallbackUrl);
+          const blob = await fallbackResponse.blob();
+          handleThumbnailSelect(blob);
+          return;
+        }
+        
+        const blob = await response.blob();
+        handleThumbnailSelect(blob);
+      } catch (error) {
+        console.error('Failed to fetch YouTube thumbnail:', error);
+      }
+    };
+
+    fetchYouTubeThumbnail();
+  }, [post.media_url, open]);
+
   const handleGenerateAIThumbnail = async () => {
     if (!aiPrompt.trim()) {
       toast({
