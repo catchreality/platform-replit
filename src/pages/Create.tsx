@@ -159,7 +159,9 @@ export default function Create() {
         setFormData(prev => ({
           ...prev,
           featured: true,
-          featured_only: true,
+          featured_only: false,
+          post_to_channel_content: false,
+          post_to_watch: false,
           channel_id: state.channelId!
         }));
         setUploadedChannelId(state.channelId!);
@@ -193,7 +195,9 @@ export default function Create() {
     channel_id: null as string | null,
     videoUrl: '',
     featured: false,
-    featured_only: true,
+    featured_only: false,
+    post_to_channel_content: false,
+    post_to_watch: false,
     bankDetails: {
       account_holder_name: '',
       account_number: '',
@@ -517,10 +521,10 @@ export default function Create() {
         mute_original_audio: muteOriginalAudio,
         featured: formData.featured || formData.featured_only,
         featured_only: formData.featured_only,
-        post_to_channel_feed: formData.featured,
-        post_to_platform_feed: formData.featured,
-        post_to_channel_content: formData.featured,
-        post_to_watch: formData.featured,
+        post_to_channel_feed: formData.post_to_channel_content,
+        post_to_platform_feed: formData.post_to_channel_content,
+        post_to_channel_content: formData.post_to_channel_content,
+        post_to_watch: formData.post_to_watch,
         display_order: displayOrder,
         album_id: type === 'music' ? selectedAlbumId : null
       });
@@ -573,6 +577,8 @@ export default function Create() {
         videoUrl: '',
         featured: false,
         featured_only: false,
+        post_to_channel_content: false,
+        post_to_watch: false,
         bankDetails: {
           account_holder_name: '',
           account_number: '',
@@ -1155,35 +1161,52 @@ export default function Create() {
                       {location.state && (location.state as any).featured && <div className="mb-4 p-3 rounded-lg bg-primary/10 border border-primary/20">
                           <div className="flex items-center gap-2 text-primary">
                             <Star className="h-4 w-4" />
-                            <p className="text-sm font-semibold">Uploading to Featured Section</p>
+                            <p className="text-sm font-semibold">Uploading to Channel</p>
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
-                            This content will appear in your channel's Featured tab
+                            Select where this content should appear
                           </p>
                         </div>}
-                      
-                      <div className="flex items-center space-x-2">
-                        <Checkbox id="featured-only" checked={formData.featured_only} onCheckedChange={checked => setFormData({
-                      ...formData,
-                      featured_only: checked as boolean
-                    })} />
-                        <Label htmlFor="featured-only" className="cursor-pointer">
-                          Featured only (content only appears on featured page)
-                        </Label>
-                      </div>
                       
                       <div className="flex items-center space-x-2">
                         <Checkbox id="featured" checked={formData.featured} onCheckedChange={checked => setFormData({
                       ...formData,
                       featured: checked as boolean
                     })} />
-                        <Label htmlFor="featured" className="cursor-pointer">
-                          Feature this content on channel (also show on channel content & watch page)
+                        <Label htmlFor="featured" className="cursor-pointer text-sm font-normal">
+                          Add to featured page
                         </Label>
                       </div>
-                      <p className="text-xs text-muted-foreground ml-6">
-                        Featured content appears in the channel's Featured tab, perfect for highlighting special events or launches
-                      </p>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Checkbox id="post-to-channel-content" checked={formData.post_to_channel_content} onCheckedChange={checked => setFormData({
+                      ...formData,
+                      post_to_channel_content: checked as boolean
+                    })} />
+                        <Label htmlFor="post-to-channel-content" className="cursor-pointer text-sm font-normal">
+                          Add to channel content page
+                        </Label>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Checkbox id="post-to-watch" checked={formData.post_to_watch} onCheckedChange={checked => setFormData({
+                      ...formData,
+                      post_to_watch: checked as boolean
+                    })} />
+                        <Label htmlFor="post-to-watch" className="cursor-pointer text-sm font-normal">
+                          Add to watch page
+                        </Label>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Checkbox id="featured-only" checked={formData.featured_only} onCheckedChange={checked => setFormData({
+                      ...formData,
+                      featured_only: checked as boolean
+                    })} />
+                        <Label htmlFor="featured-only" className="cursor-pointer text-sm font-normal">
+                          Featured only (only shows on featured page, hides from feeds)
+                        </Label>
+                      </div>
                     </div>}
 
                   <Dialog open={isScheduleDialogOpen} onOpenChange={setIsScheduleDialogOpen}>
