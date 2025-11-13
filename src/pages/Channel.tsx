@@ -409,12 +409,24 @@ const Channel = () => {
 
   const loadFollowers = async (userId: string) => {
     const { data, error } = await supabase
-      .from("follows")
-      .select("follower_id, profiles!follows_follower_id_fkey(user_id, handle, display_name, avatar_url)")
-      .eq("following_id", userId);
+      .from("channel_follows" as any)
+      .select("user_id")
+      .eq("channel_id", userId);
 
     if (!error && data) {
-      setFollowers(data.map(f => f.profiles as any).filter(Boolean));
+      const userIds = data.map((f: any) => f.user_id).filter(Boolean);
+      if (userIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from("profiles")
+          .select("user_id, handle, display_name, avatar_url, email")
+          .in("user_id", userIds);
+        
+        if (profilesData) {
+          setFollowers(profilesData as Profile[]);
+        }
+      } else {
+        setFollowers([]);
+      }
     }
   };
 
