@@ -156,12 +156,13 @@ export default function Watch() {
     try {
       setLoading(true);
       
-      // Fetch posts with media from create page only
+      // Fetch posts with media from create page only that are marked for watch page
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
         .select('*')
         .in('type', ['video', 'music'])
         .eq('uploaded_from', 'create_page')
+        .eq('post_to_watch', true)
         .not('media_url', 'is', null)
         .order('display_order', { ascending: false })
         .order('created_at', { ascending: false });

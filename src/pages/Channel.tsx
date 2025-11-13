@@ -110,6 +110,9 @@ interface Post {
   created_at: string;
   author_id: string;
   album_id: string | null;
+  post_to_channel_content: boolean | null;
+  post_to_watch: boolean | null;
+  featured: boolean | null;
 }
 
 interface Profile {
@@ -476,9 +479,9 @@ const Channel = () => {
     loadChannel();
   };
 
-  const videoPosts = posts.filter(post => post.type === 'video' && !post.is_360);
-  const musicPosts = posts.filter(post => post.type === 'music');
-  const immersivePosts = posts.filter(post => post.is_360);
+  const videoPosts = posts.filter(post => post.type === 'video' && !post.is_360 && post.post_to_channel_content);
+  const musicPosts = posts.filter(post => post.type === 'music' && post.post_to_channel_content);
+  const immersivePosts = posts.filter(post => post.is_360 && post.post_to_channel_content);
 
   const canEditChannel = currentUser && isChannelAdmin;
 
