@@ -89,6 +89,9 @@ export default function Watch() {
   const [sortBy, setSortBy] = useState('recent');
   const [durationRange, setDurationRange] = useState([0, 180]); // Changed to 3 hours (180 minutes)
   const [showFreeOnly, setShowFreeOnly] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const POSTS_PER_PAGE = 12;
   const [includeSubscriptionContent, setIncludeSubscriptionContent] = useState(true);
   const [posts, setPosts] = useState<any[]>([]);
   const [filteredPosts, setFilteredPosts] = useState<any[]>([]);
@@ -152,9 +155,13 @@ export default function Watch() {
     })));
   };
 
-  const loadPosts = async () => {
+  const loadPosts = async (loadMore = false) => {
     try {
       setLoading(true);
+      
+      const currentPage = loadMore ? page + 1 : 0;
+      const from = currentPage * POSTS_PER_PAGE;
+      const to = from + POSTS_PER_PAGE - 1;
       
       // Fetch posts with media from create page only that are marked for watch page
       const { data: postsData, error: postsError } = await supabase
@@ -165,7 +172,8 @@ export default function Watch() {
         .eq('post_to_watch', true)
         .not('media_url', 'is', null)
         .order('display_order', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .range(from, to);
 
       if (postsError) throw postsError;
 
@@ -248,7 +256,19 @@ export default function Watch() {
         }
       });
 
-      setPosts(allContent || []);
+      // Check if we have more posts to load
+      const hasMorePosts = postsData && postsData.length === POSTS_PER_PAGE;
+      setHasMore(hasMorePosts || false);
+
+      // Append or replace posts based on loadMore flag
+      if (loadMore) {
+        setPosts(prev => [...prev, ...(allContent || [])]);
+        setPage(currentPage);
+      } else {
+        setPosts(allContent || []);
+        setPage(0);
+      }
+      
       setProfiles(enhancedProfiles);
     } catch (error) {
       console.error('Error loading posts:', error);
@@ -709,9 +729,14 @@ export default function Watch() {
               )}
 
               {/* Load More */}
-              {!loading && posts.length > 0 && (
+              {!loading && hasMore && posts.length > 0 && (
                 <div className="text-center mt-8">
-                  <Button variant="outline" size="lg" className="glass-card border-border/50">
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    className="glass-card border-border/50"
+                    onClick={() => loadPosts(true)}
+                  >
                     Load More Videos
                   </Button>
                 </div>
