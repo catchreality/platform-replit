@@ -16,6 +16,7 @@ import EditPostDialog from "@/components/EditPostDialog";
 import Video360Viewer from "@/components/Video360Viewer";
 import { toast } from "sonner";
 import FollowButton from "@/components/FollowButton";
+import ChannelFollowButton from "@/components/ChannelFollowButton";
 import EditChannelDialog from "@/components/EditChannelDialog";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import ChannelAnalytics from "@/components/ChannelAnalytics";
@@ -796,10 +797,18 @@ const Channel = () => {
               </>
             )}
             {currentUser && (
-              <Button variant="outline" size="sm" onClick={handleOpenMessages}>
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Message
-              </Button>
+              <>
+                <ChannelFollowButton 
+                  channelId={channelId!} 
+                  currentUser={currentUser} 
+                  variant="outline" 
+                  size="sm" 
+                />
+                <Button variant="outline" size="sm" onClick={handleOpenMessages}>
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Message
+                </Button>
+              </>
             )}
           </div>
         </div>
