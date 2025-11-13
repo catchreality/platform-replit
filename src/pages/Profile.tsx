@@ -216,17 +216,34 @@ export default function Profile() {
     }
   };
   const loadUserPosts = async (userId: string) => {
-    const {
-      data,
-      error
-    } = await supabase.from('posts').select('*').eq('author_id', userId).order('display_order', {
-      ascending: true,
-      nullsFirst: false
-    }).order('created_at', {
-      ascending: false
-    });
-    if (data) {
-      setUserPosts(data);
+    try {
+      console.log('Loading posts for user:', userId);
+      const {
+        data,
+        error
+      } = await supabase.from('posts').select('*').eq('author_id', userId).order('display_order', {
+        ascending: true,
+        nullsFirst: false
+      }).order('created_at', {
+        ascending: false
+      });
+      
+      if (error) {
+        console.error('Error loading posts:', error);
+        throw error;
+      }
+      
+      console.log('Loaded posts:', data);
+      if (data) {
+        setUserPosts(data);
+      }
+    } catch (error) {
+      console.error('Failed to load user posts:', error);
+      toast({
+        title: "Failed to load posts",
+        description: "There was an error loading posts. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
