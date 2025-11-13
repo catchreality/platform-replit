@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { X, Upload, Wand2, Film, ChevronsUpDown, Check, Music } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -79,6 +80,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   const [creatingAlbum, setCreatingAlbum] = useState(false);
   const [albumThumbnailDialogOpen, setAlbumThumbnailDialogOpen] = useState(false);
   const [currentAlbumForThumbnail, setCurrentAlbumForThumbnail] = useState<{ id: string; title: string } | null>(null);
+  const [featured, setFeatured] = useState(false);
+  const [postToChannelContent, setPostToChannelContent] = useState(false);
+  const [postToWatch, setPostToWatch] = useState(false);
   const { toast } = useToast();
   const { extractThumbnailFromVideo } = useVideoThumbnail();
   const { generateThumbnail, generating } = useImageGeneration();
@@ -108,6 +112,9 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
       setMuteOriginalAudio(post.mute_original_audio || false);
       setMusicPrompt('');
       setNewAlbumName('');
+      setFeatured(post.featured || false);
+      setPostToChannelContent(post.post_to_channel_content || false);
+      setPostToWatch(post.post_to_watch || false);
       loadChannels();
       loadAlbums();
     }
@@ -397,7 +404,10 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         channel_id: selectedChannelId || null,
         soundtrack_url: musicUrl,
         mute_original_audio: muteOriginalAudio,
-        album_id: post.type === 'music' ? selectedAlbumId : null
+        album_id: post.type === 'music' ? selectedAlbumId : null,
+        featured: featured,
+        post_to_channel_content: postToChannelContent,
+        post_to_watch: postToWatch
       };
 
       await onPostUpdated(post.id, updates);
@@ -821,6 +831,49 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
                     {creatingAlbum ? 'Creating...' : 'Create'}
                   </Button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Content Distribution (only show if channel is selected) */}
+          {selectedChannelId && (
+            <div className="space-y-3 p-4 glass-card border border-border/50 rounded-lg">
+              <Label className="text-sm font-semibold">Where should this content appear?</Label>
+              <p className="text-xs text-muted-foreground mb-3">
+                Control which pages display this content
+              </p>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="featured"
+                  checked={featured}
+                  onCheckedChange={(checked) => setFeatured(checked as boolean)}
+                />
+                <Label htmlFor="featured" className="cursor-pointer text-sm font-normal">
+                  Featured page
+                </Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-channel-content"
+                  checked={postToChannelContent}
+                  onCheckedChange={(checked) => setPostToChannelContent(checked as boolean)}
+                />
+                <Label htmlFor="post-to-channel-content" className="cursor-pointer text-sm font-normal">
+                  Channel content page
+                </Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="post-to-watch"
+                  checked={postToWatch}
+                  onCheckedChange={(checked) => setPostToWatch(checked as boolean)}
+                />
+                <Label htmlFor="post-to-watch" className="cursor-pointer text-sm font-normal">
+                  Watch page
+                </Label>
               </div>
             </div>
           )}
