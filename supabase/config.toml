@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.check-music-status]
 verify_jwt = true
+
+[functions.generate-group-image]
+verify_jwt = true
