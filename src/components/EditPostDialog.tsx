@@ -284,7 +284,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
   useEffect(() => {
     const fetchYouTubeThumbnail = async () => {
       // Only auto-fetch if post has YouTube URL and no existing thumbnail
-      if (!post.media_url || !isYouTubeUrl(post.media_url) || thumbnailPreview) {
+      if (!post || !post.media_url || !isYouTubeUrl(post.media_url) || thumbnailPreview) {
         return;
       }
 
@@ -313,7 +313,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
     };
 
     fetchYouTubeThumbnail();
-  }, [post.media_url, open]);
+  }, [post?.media_url, open]);
 
   const handleGenerateAIThumbnail = async () => {
     if (!aiPrompt.trim()) {
