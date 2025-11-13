@@ -34,7 +34,7 @@ export default function ChannelFollowButton({
     if (!currentUser) return;
 
     const { data } = await supabase
-      .from('channel_follows')
+      .from('channel_follows' as any)
       .select('id')
       .eq('user_id', currentUser.id)
       .eq('channel_id', channelId)
@@ -59,7 +59,7 @@ export default function ChannelFollowButton({
       if (isFollowing) {
         // Unfollow
         const { error } = await supabase
-          .from('channel_follows')
+          .from('channel_follows' as any)
           .delete()
           .eq('user_id', currentUser.id)
           .eq('channel_id', channelId);
@@ -74,7 +74,7 @@ export default function ChannelFollowButton({
       } else {
         // Follow
         const { error } = await supabase
-          .from('channel_follows')
+          .from('channel_follows' as any)
           .insert({
             user_id: currentUser.id,
             channel_id: channelId
