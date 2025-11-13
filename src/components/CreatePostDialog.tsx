@@ -154,8 +154,9 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     channel_id: channelId || null as string | null,
     post_to_channel_feed: true,
     post_to_platform_feed: true,
-    post_to_channel_content: true,
-    post_to_watch: false
+    post_to_channel_content: false,
+    post_to_watch: false,
+    featured: false
   });
 
   // Update channel_id when channelId prop changes
@@ -308,6 +309,24 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
         contentType = activeTab;
       }
 
+      // If this is featured content, get the next display_order
+      let displayOrder = null;
+      if (formData.featured && formData.channel_id) {
+        const { data: featuredPosts, error: queryError } = await supabase
+          .from("posts")
+          .select("display_order")
+          .eq("channel_id", formData.channel_id)
+          .eq("featured", true)
+          .order("display_order", { ascending: false, nullsFirst: false })
+          .limit(1);
+        
+        if (!queryError && featuredPosts && featuredPosts.length > 0 && featuredPosts[0].display_order) {
+          displayOrder = featuredPosts[0].display_order + 1;
+        } else if (!queryError) {
+          displayOrder = 1;
+        }
+      }
+
       const { error } = await supabase
         .from('posts')
         .insert({
@@ -330,6 +349,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           post_to_platform_feed: formData.post_to_platform_feed,
           post_to_channel_content: formData.post_to_channel_content,
           post_to_watch: formData.post_to_watch,
+          featured: formData.featured,
+          display_order: displayOrder,
           soundtrack_url: activeTab === 'video' ? musicUrl : null,
           mute_original_audio: activeTab === 'video' ? muteOriginalAudio : false,
           album_id: activeTab === 'music' ? selectedAlbumId : null
@@ -355,8 +376,9 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
         channel_id: null,
         post_to_channel_feed: true,
         post_to_platform_feed: true,
-        post_to_channel_content: true,
-        post_to_watch: false
+        post_to_channel_content: false,
+        post_to_watch: false,
+        featured: false
       });
       setMediaFile(null);
       setMediaPreview(null);
@@ -1020,6 +1042,16 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
                 />
                 <Label htmlFor="post-to-platform-feed" className="cursor-pointer text-sm font-normal">
                   Post to platform feed
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="featured"
+                  checked={formData.featured}
+                  onCheckedChange={(checked) => setFormData({...formData, featured: checked as boolean})}
+                />
+                <Label htmlFor="featured" className="cursor-pointer text-sm font-normal">
+                  Add to featured page
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
