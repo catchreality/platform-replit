@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, ChevronDown, ChevronRight, MoreVertical, Edit, Trash2, FolderOpen } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, MoreVertical, Edit, Trash2, FolderOpen, Plus } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import EditChannelDialog from "./EditChannelDialog";
+import { CreateGroupDialog } from "./CreateGroupDialog";
 
 interface Channel {
   id: string;
@@ -41,6 +42,7 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
   const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
   const [deletingChannel, setDeletingChannel] = useState<Channel | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<string | null>(null);
+  const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
 
   useEffect(() => {
     loadChannels();
@@ -167,6 +169,15 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
             className="pl-9"
           />
         </div>
+        <Button
+          onClick={() => setCreateGroupDialogOpen(true)}
+          variant="outline"
+          size="icon"
+          className="glass-card border-border/50"
+          title="Create new group"
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
       </div>
 
       <div className="space-y-2">
@@ -346,6 +357,12 @@ export function ChannelsSection({ onChannelSelect }: ChannelsSectionProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <CreateGroupDialog
+        open={createGroupDialogOpen}
+        onOpenChange={setCreateGroupDialogOpen}
+        onGroupCreated={loadChannels}
+      />
     </div>
   );
 }
