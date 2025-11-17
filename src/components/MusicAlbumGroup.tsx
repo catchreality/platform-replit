@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Music, ChevronDown, ChevronUp, Disc3, Edit } from 'lucide-react';
+import { Music, ChevronDown, ChevronUp, Disc3, Edit, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useMusicPlayer } from '@/contexts/MusicPlayerContext';
 import EditAlbumDialog from './EditAlbumDialog';
 
 interface MusicPost {
@@ -35,6 +36,7 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
   const [editingAlbum, setEditingAlbum] = useState<{ id: string; title: string; description: string | null } | null>(null);
   const [fullAlbums, setFullAlbums] = useState<Array<{ id: string; title: string; description: string | null; cover_photo_url: string | null }>>([]);
   const navigate = useNavigate();
+  const { playTrack } = useMusicPlayer();
 
   // Load full album details when component mounts
   useEffect(() => {
@@ -80,7 +82,20 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
   const renderMusicCard = (post: MusicPost, showAlbumButton: boolean = false, albumData?: Album) => (
     <Card key={post.id} className="glass-card">
       <CardContent className="p-4">
-        <div className="relative w-full aspect-square mb-2">
+        <div 
+          className="relative w-full aspect-square mb-2 group cursor-pointer" 
+          onClick={() => {
+            if (post.media_url) {
+              playTrack({
+                id: post.id,
+                title: post.title || "Untitled",
+                artist: albumData?.title || "Unknown Artist",
+                audioUrl: post.media_url,
+                thumbnailUrl: post.thumbnail_url || undefined
+              });
+            }
+          }}
+        >
           {post.thumbnail_url ? (
             <img
               src={post.thumbnail_url}
@@ -90,6 +105,13 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-teal-600/20 rounded-lg flex items-center justify-center">
               <Music className="h-16 w-16 text-primary" />
+            </div>
+          )}
+          {post.media_url && (
+            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+              <div className="bg-primary rounded-full p-4">
+                <Play className="h-8 w-8 text-primary-foreground" />
+              </div>
             </div>
           )}
         </div>
@@ -110,11 +132,6 @@ export default function MusicAlbumGroup({ posts, albums = [], profileHandle, cha
             <Disc3 className="h-3 w-3 mr-1" />
             Album: {albumData.title}
           </Button>
-        )}
-        {post.media_url && (
-          <audio controls className="w-full">
-            <source src={post.media_url} />
-          </audio>
         )}
       </CardContent>
     </Card>
