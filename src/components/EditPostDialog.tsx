@@ -404,7 +404,7 @@ export default function EditPostDialog({ open, onOpenChange, post, onPostUpdated
         channel_id: selectedChannelId || null,
         soundtrack_url: musicUrl,
         mute_original_audio: muteOriginalAudio,
-        album_id: post.type === 'music' ? selectedAlbumId : null,
+        album_id: post.type === 'music' ? (selectedAlbumId || null) : null,
         featured: featured,
         post_to_channel_content: postToChannelContent,
         post_to_watch: postToWatch
