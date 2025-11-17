@@ -508,17 +508,24 @@ const Channel = () => {
   };
 
   const handleUpdatePost = async (postId: string, updates: any) => {
-    const { error } = await supabase
+    console.log("Updating post with updates:", updates);
+    const { data, error } = await supabase
       .from("posts")
       .update(updates)
-      .eq("id", postId);
+      .eq("id", postId)
+      .select();
 
     if (error) {
       console.error("Error updating post:", error);
-      toast.error("Failed to update post");
+      console.error("Error code:", error.code);
+      console.error("Error message:", error.message);
+      console.error("Error details:", error.details);
+      console.error("Error hint:", error.hint);
+      toast.error(`Failed to update post: ${error.message}`);
       throw error;
     }
 
+    console.log("Post updated successfully:", data);
     toast.success("Post updated successfully");
     loadPosts();
   };
