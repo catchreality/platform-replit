@@ -175,7 +175,9 @@ export default function CreateHotspotDialog({
         mediaUrl = urlInput.trim();
       } else if (selectedFile && contentType !== 'text') {
         // Upload file to appropriate bucket based on content type
-        const bucket = contentType === 'video' ? 'videos' : 'posts-media';
+        const bucket = contentType === 'video' ? 'videos' 
+                     : contentType === '3d-model' ? 'models-3d'
+                     : 'posts-media';
         const uploadResult = await uploadFile(selectedFile, {
           bucket,
           allowedTypes: contentType === 'image' 
@@ -186,7 +188,7 @@ export default function CreateHotspotDialog({
             ? ['model/gltf-binary', 'model/gltf+json', 'application/octet-stream']
             : ['audio/mpeg', 'audio/wav', 'audio/ogg'],
           maxSize: contentType === 'video' ? 100 * 1024 * 1024 : 
-                   contentType === '3d-model' ? 50 * 1024 * 1024 : 
+                   contentType === '3d-model' ? 200 * 1024 * 1024 : 
                    10 * 1024 * 1024
         });
         mediaUrl = uploadResult.url;
