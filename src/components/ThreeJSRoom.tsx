@@ -1,6 +1,6 @@
 import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Text, Box, Sphere, Plane, Environment, useGLTF } from '@react-three/drei';
+import { OrbitControls, Text, Box, Sphere, Plane, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { PointerLockControls as PointerLockControlsImpl } from 'three-stdlib';
 
@@ -309,7 +309,6 @@ export const ThreeJSRoom: React.FC<ThreeJSRoomProps> = ({
             minPolarAngle={Math.PI / 6}
           />
         )}
-        <Environment preset="night" />
         <Room modelUrls={modelUrls} firstPersonMode={firstPersonMode} />
       </Canvas>
     </div>
