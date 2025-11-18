@@ -9,6 +9,7 @@ import Image360Viewer from './Image360Viewer';
 import ContentViewer from './ContentViewer';
 import CreateHotspotDialog from './CreateHotspotDialog';
 import ProfileViewer from './ProfileViewer';
+import Model3DViewerDialog from './Model3DViewerDialog';
 
 interface MapboxMapProps {
   onLocationSelect?: (lat: number, lng: number) => void;
@@ -80,6 +81,8 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
   const [isProfileViewerOpen, setIsProfileViewerOpen] = useState(false);
   const [currentProfileId, setCurrentProfileId] = useState('');
   const [currentHotspotMedia, setCurrentHotspotMedia] = useState('');
+  const [is3DViewerOpen, setIs3DViewerOpen] = useState(false);
+  const [current3DModel, setCurrent3DModel] = useState({ url: '', title: '' });
 
   const validateAndSetToken = () => {
     if (tokenInput.startsWith('pk.')) {
@@ -153,7 +156,11 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
           setCurrent360Image({ url: marker.title, title: marker.description || '' });
           setIsProfileViewerOpen(true);
         } else if (marker.url) {
-          if (marker.is360 && marker.contentType === 'image') {
+          if (marker.contentType === '3d-model') {
+            // Open 3D model viewer
+            setCurrent3DModel({ url: marker.url!, title: marker.title });
+            setIs3DViewerOpen(true);
+          } else if (marker.is360 && marker.contentType === 'image') {
             // Open 360 viewer specifically for 360 images
             setCurrent360Image({ url: marker.url!, title: marker.title });
             setIs360ViewerOpen(true);
@@ -338,6 +345,13 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
         hotspotMedia={currentHotspotMedia}
         hotspotTitle={current360Image.url}
         hotspotDescription={current360Image.title}
+      />
+      
+      <Model3DViewerDialog
+        isOpen={is3DViewerOpen}
+        onClose={() => setIs3DViewerOpen(false)}
+        modelUrl={current3DModel.url}
+        title={current3DModel.title}
       />
     </>
   );
