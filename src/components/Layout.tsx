@@ -53,15 +53,27 @@ export default function Layout({ children }: LayoutProps) {
     }
 
     try {
-      const { data, error } = await supabase
+      // Search profiles
+      const { data: profileData } = await supabase
         .from('profiles')
         .select('*')
-        .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
+        .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%,bio.ilike.%${query}%`)
         .limit(5);
 
-      if (data) {
-        setSearchResults(data);
-      }
+      // Search channels
+      const { data: channelData } = await supabase
+        .from('channels')
+        .select('*')
+        .or(`name.ilike.%${query}%,description.ilike.%${query}%`)
+        .limit(5);
+
+      // Combine results with type indicator
+      const combinedResults = [
+        ...(profileData || []).map(p => ({ ...p, type: 'user' })),
+        ...(channelData || []).map(c => ({ ...c, type: 'channel' }))
+      ];
+
+      setSearchResults(combinedResults);
     } catch (error) {
       console.error('Search error:', error);
       setSearchResults([]);
@@ -74,8 +86,12 @@ export default function Layout({ children }: LayoutProps) {
     searchProfiles(value);
   };
 
-  const handleSearchResultClick = (handle: string) => {
-    navigate(`/profile/${handle}`);
+  const handleSearchResultClick = (result: any) => {
+    if (result.type === 'user') {
+      navigate(`/profile/${result.handle}`);
+    } else if (result.type === 'channel') {
+      navigate(`/channel/${result.id}`);
+    }
     setSearchQuery('');
     setIsSearchOpen(false);
   };
@@ -238,7 +254,7 @@ export default function Layout({ children }: LayoutProps) {
               <div className="hidden sm:flex relative" ref={searchRef}>
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search users..."
+                  placeholder="Search users & channels..."
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10 w-64 bg-muted/30 border-muted focus:border-primary"
@@ -248,21 +264,31 @@ export default function Layout({ children }: LayoutProps) {
                 {isSearchOpen && searchResults.length > 0 && (
                   <Card className="absolute top-full mt-2 w-full z-50 glass-card">
                     <CardContent className="p-2">
-                      {searchResults.map((profile) => (
+                      {searchResults.map((result) => (
                         <div
-                          key={profile.id}
+                          key={result.id}
                           className="flex items-center space-x-3 p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-                          onClick={() => handleSearchResultClick(profile.handle)}
+                          onClick={() => handleSearchResultClick(result)}
                         >
                           <Avatar className="h-8 w-8">
-                            <AvatarImage src={profile.avatar_url} alt={profile.display_name || profile.handle} />
+                            <AvatarImage 
+                              src={result.type === 'user' ? result.avatar_url : result.avatar_url} 
+                              alt={result.type === 'user' ? (result.display_name || result.handle) : result.name} 
+                            />
                             <AvatarFallback>
-                              {(profile.display_name || profile.handle).split(' ').map((n: string) => n[0]).join('')}
+                              {result.type === 'user' 
+                                ? (result.display_name || result.handle).split(' ').map((n: string) => n[0]).join('')
+                                : result.name.split(' ').map((n: string) => n[0]).join('')
+                              }
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{profile.display_name || profile.handle}</p>
-                            <p className="text-sm text-muted-foreground truncate">@{profile.handle}</p>
+                            <p className="font-medium truncate">
+                              {result.type === 'user' ? (result.display_name || result.handle) : result.name}
+                            </p>
+                            <p className="text-sm text-muted-foreground truncate">
+                              {result.type === 'user' ? `@${result.handle}` : 'Channel'}
+                            </p>
                           </div>
                         </div>
                       ))}
