@@ -24,7 +24,7 @@ export default function Model3DViewerDialog({
       <DialogContent className="max-w-6xl max-h-[90vh]">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle>{title || '3D Model Viewer'}</DialogTitle>
             <div className="flex gap-2">
               <Button
                 variant={firstPersonMode ? "default" : "outline"}
@@ -46,9 +46,15 @@ export default function Model3DViewerDialog({
             </div>
           </div>
         </DialogHeader>
-        <div className="h-[600px]">
-          <ThreeJSRoom modelUrls={[modelUrl]} firstPersonMode={firstPersonMode} />
-        </div>
+        {modelUrl ? (
+          <div className="h-[600px]">
+            <ThreeJSRoom modelUrls={[modelUrl]} firstPersonMode={firstPersonMode} />
+          </div>
+        ) : (
+          <div className="h-[600px] flex items-center justify-center bg-muted rounded-lg">
+            <p className="text-muted-foreground">No 3D model available</p>
+          </div>
+        )}
         <p className="text-sm text-muted-foreground text-center">
           {firstPersonMode 
             ? "Click to enter • WASD/Arrows to move • Space/Shift for up/down • ESC to exit"

@@ -35,6 +35,11 @@ interface Model3DProps {
 }
 
 const Model3D: React.FC<Model3DProps> = ({ url, position = [0, 0, 0], scale = 1 }) => {
+  if (!url || url.trim() === '') {
+    console.warn('Model3D: No URL provided');
+    return null;
+  }
+
   try {
     const { scene } = useGLTF(url);
     const clonedScene = useMemo(() => scene.clone(), [scene]);
