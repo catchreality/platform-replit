@@ -155,10 +155,10 @@ const MapboxMap = forwardRef<any, MapboxMapProps>(({ onLocationSelect, markers =
           setCurrentHotspotMedia(marker.media_url || '');
           setCurrent360Image({ url: marker.title, title: marker.description || '' });
           setIsProfileViewerOpen(true);
-        } else if (marker.url) {
+        } else if (marker.url || marker.media_url) {
           if (marker.contentType === '3d-model') {
             // Open 3D model viewer
-            setCurrent3DModel({ url: marker.url!, title: marker.title });
+            setCurrent3DModel({ url: marker.media_url || marker.url || '', title: marker.title });
             setIs3DViewerOpen(true);
           } else if (marker.is360 && marker.contentType === 'image') {
             // Open 360 viewer specifically for 360 images
