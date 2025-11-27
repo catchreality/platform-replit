@@ -86,14 +86,16 @@
   html {
     @apply dark; /* Default to dark theme */
     overflow-x: hidden;
-    max-width: 100vw;
+    overflow-y: auto;
+    width: 100%;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: hidden;
-    max-width: 100vw;
-    position: relative;
+    overflow-y: auto;
+    width: 100%;
+    min-height: 100vh;
     background-image: 
       radial-gradient(circle at 20% 80%, hsla(205, 55%, 45%, 0.1) 0%, transparent 50%),
       radial-gradient(circle at 80% 20%, hsla(10, 50%, 60%, 0.08) 0%, transparent 50%),
