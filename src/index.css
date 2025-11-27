@@ -85,19 +85,10 @@
   
   html {
     @apply dark; /* Default to dark theme */
-    overscroll-behavior: none;
-    touch-action: pan-y pinch-zoom;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    overscroll-behavior: none;
-    touch-action: pan-y pinch-zoom;
-    position: fixed;
-    width: 100%;
-    height: 100vh;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
     background-image: 
       radial-gradient(circle at 20% 80%, hsla(205, 55%, 45%, 0.1) 0%, transparent 50%),
       radial-gradient(circle at 80% 20%, hsla(10, 50%, 60%, 0.08) 0%, transparent 50%),
