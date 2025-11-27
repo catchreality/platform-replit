@@ -420,44 +420,46 @@ export default function Home() {
       <div className="mb-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <TabsList className="glass-card">
-                <TabsTrigger value="for-you" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  For You
-                </TabsTrigger>
-                <TabsTrigger value="following" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  Following
-                </TabsTrigger>
-                <TabsTrigger value="connections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  Connections
-                </TabsTrigger>
-                <TabsTrigger value="favorites" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                  <Star className="h-4 w-4 mr-2" />
-                  Favourites
-                </TabsTrigger>
-              </TabsList>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="overflow-x-auto scrollbar-hide">
+                <TabsList className="glass-card w-full sm:w-auto">
+                  <TabsTrigger value="for-you" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm px-2 sm:px-3">
+                    For You
+                  </TabsTrigger>
+                  <TabsTrigger value="following" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm px-2 sm:px-3">
+                    Following
+                  </TabsTrigger>
+                  <TabsTrigger value="connections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm px-2 sm:px-3">
+                    Connections
+                  </TabsTrigger>
+                  <TabsTrigger value="favorites" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-xs sm:text-sm px-2 sm:px-3">
+                    <Star className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Favourites</span>
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
-              <div className="flex items-center space-x-2">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-32 glass-card border-border/50">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-popover border border-border/50 z-50">
-                  <SelectItem value="recent">Recent</SelectItem>
-                  <SelectItem value="popular">Popular</SelectItem>
-                  <SelectItem value="trending">Trending</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="glass-card border-border/50"
-                onClick={() => setFilterDialogOpen(true)}
-              >
-                <Filter className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center space-x-2 shrink-0">
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-full sm:w-32 glass-card border-border/50">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover border border-border/50 z-50">
+                    <SelectItem value="recent">Recent</SelectItem>
+                    <SelectItem value="popular">Popular</SelectItem>
+                    <SelectItem value="trending">Trending</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="glass-card border-border/50 shrink-0"
+                  onClick={() => setFilterDialogOpen(true)}
+                >
+                  <Filter className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-          </div>
 
           {/* Saved Preference Groups Row */}
           {savedPreferenceGroups.length > 0 && (
