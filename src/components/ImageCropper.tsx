@@ -133,20 +133,36 @@ export default function ImageCropper({
     
     console.log('Transform applied:', { position, scale, scaleX, scaleY, rotation });
     console.log('Crop circle:', { cropSize, cropLeft, cropTop });
-    console.log('Container rect:', containerRect);
+    console.log('Container dimensions:', { 
+      width: containerRect.width, 
+      height: containerRect.height,
+      top: containerRect.top,
+      left: containerRect.left
+    });
     console.log('Original image size:', imageSize);
+    console.log('Image element natural size:', {
+      naturalWidth: imageElement.naturalWidth,
+      naturalHeight: imageElement.naturalHeight,
+      clientWidth: imageElement.clientWidth,
+      clientHeight: imageElement.clientHeight
+    });
     
-    // A point at source coordinates (sx, sy) appears at display position:
-    // displayX = position.x + sx * totalScale
-    // displayY = position.y + sy * totalScaleY
-    
-    // Reverse: to find source coordinates for display position (dx, dy):
-    // sx = (dx - position.x) / totalScale
-    // sy = (dy - position.y) / totalScaleY
+    // The displayed size of the image after CSS transform
+    const displayedWidth = imageElement.naturalWidth * totalScale;
+    const displayedHeight = imageElement.naturalHeight * totalScaleY;
+    console.log('Displayed image size:', { displayedWidth, displayedHeight });
     
     // Find source coordinates for the crop area
-    const sourceX = (cropLeft - position.x) / totalScale;
-    const sourceY = (cropTop - position.y) / totalScaleY;
+    // The crop circle is at (cropLeft, cropTop) in container coordinates
+    // The image's top-left is at (position.x, position.y) in container coordinates
+    // So the crop starts at (cropLeft - position.x, cropTop - position.y) pixels into the displayed image
+    const displayOffsetX = cropLeft - position.x;
+    const displayOffsetY = cropTop - position.y;
+    console.log('Display offset into image:', { displayOffsetX, displayOffsetY });
+    
+    // Convert from displayed pixels to source pixels
+    const sourceX = displayOffsetX / totalScale;
+    const sourceY = displayOffsetY / totalScaleY;
     const sourceWidth = cropSize / totalScale;
     const sourceHeight = cropSize / totalScaleY;
     
