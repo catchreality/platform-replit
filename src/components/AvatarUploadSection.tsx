@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Camera, Upload, Sparkles, Loader2 } from 'lucide-react';
+import { Camera, Upload, Sparkles, Loader2, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,16 +122,29 @@ export default function AvatarUploadSection({
           </AvatarFallback>
         </Avatar>
         
-        {/* Always visible edit button */}
-        <Button
-          size="icon"
-          variant="secondary"
-          onClick={() => document.getElementById('avatar-upload')?.click()}
-          className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg"
-          title="Upload new avatar"
-        >
-          <Camera className="h-4 w-4" />
-        </Button>
+        {/* Always visible action buttons */}
+        <div className="absolute bottom-0 right-0 flex gap-1">
+          {currentAvatarUrl && (
+            <Button
+              size="icon"
+              variant="secondary"
+              onClick={handleEditExisting}
+              className="h-8 w-8 rounded-full bg-background/90 hover:bg-background text-foreground shadow-lg"
+              title="Edit existing avatar"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+          <Button
+            size="icon"
+            variant="secondary"
+            onClick={() => document.getElementById('avatar-upload')?.click()}
+            className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg"
+            title="Upload new avatar"
+          >
+            <Camera className="h-4 w-4" />
+          </Button>
+        </div>
         
         <input
           id="avatar-upload"
@@ -144,7 +157,7 @@ export default function AvatarUploadSection({
 
       {/* AI Generation Dialog */}
       <Dialog open={isAiDialogOpen} onOpenChange={setIsAiDialogOpen}>
-        <DialogContent className="glass-card">
+        <DialogContent className="glass-card" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
