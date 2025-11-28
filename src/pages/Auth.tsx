@@ -20,6 +20,8 @@ export default function Auth() {
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [duplicateAccountId, setDuplicateAccountId] = useState<string | null>(null);
   const [duplicateAccountHandle, setDuplicateAccountHandle] = useState<string | null>(null);
+  const [showEmailVerification, setShowEmailVerification] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -105,9 +107,13 @@ export default function Auth() {
       }
 
       if (data.user && !data.session) {
+        // Email verification is required
+        setShowEmailVerification(true);
+        setVerificationEmail(email);
         toast({
-          title: "Check your email",
-          description: "We sent you a confirmation link to complete your registration."
+          title: "Verify your email",
+          description: "Please check your email and click the verification link to activate your account.",
+          duration: 6000
         });
       } else if (data.session) {
         // Create profile entry (trigger should handle this, but we ensure it's there)
@@ -248,7 +254,51 @@ export default function Auth() {
           <p className="text-muted-foreground mt-2">Join the digital consciousness revolution</p>
         </div>
 
-        <Card className="glass-card glow-hover">
+        {showEmailVerification ? (
+          <Card className="glass-card glow-hover">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Verify Your Email
+              </CardTitle>
+              <CardDescription>
+                Check your inbox to complete registration
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
+                <p className="text-sm">
+                  We've sent a verification link to <strong>{verificationEmail}</strong>
+                </p>
+                <p className="text-sm mt-2 text-muted-foreground">
+                  Click the link in the email to verify your account and complete registration.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  • Check your spam folder if you don't see the email
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  • The verification link will expire in 24 hours
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  • You must verify your email before you can sign in
+                </p>
+              </div>
+              <Button 
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setShowEmailVerification(false);
+                  setVerificationEmail('');
+                }}
+              >
+                Back to Sign In
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="glass-card glow-hover">
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -405,6 +455,7 @@ export default function Auth() {
             </TabsContent>
           </Tabs>
         </Card>
+        )}
 
         {/* Forgot Password Dialog */}
         {showForgotPassword && (
