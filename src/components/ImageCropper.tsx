@@ -127,11 +127,30 @@ export default function ImageCropper({
     const pixelRatioX = imageSize.width / displayedWidth;
     const pixelRatioY = imageSize.height / displayedHeight;
     
-    // Calculate the visible area in the container (what user sees)
-    const visibleSourceX = Math.max(0, -position.x * pixelRatioX);
-    const visibleSourceY = Math.max(0, -position.y * pixelRatioY);
-    const visibleSourceWidth = Math.min(imageSize.width - visibleSourceX, containerWidth * pixelRatioX);
-    const visibleSourceHeight = Math.min(imageSize.height - visibleSourceY, containerHeight * pixelRatioY);
+    // For circular crops (avatars), calculate based on the 400px circle in the center
+    let cropAreaWidth, cropAreaHeight, cropAreaLeft, cropAreaTop;
+    
+    if (aspectRatio === 1) {
+      // Circle dimensions
+      const circleSize = 400;
+      cropAreaWidth = circleSize;
+      cropAreaHeight = circleSize;
+      // Center the crop area
+      cropAreaLeft = (containerWidth - circleSize) / 2;
+      cropAreaTop = (containerHeight - circleSize) / 2;
+    } else {
+      // Use full container for rectangular crops
+      cropAreaWidth = containerWidth;
+      cropAreaHeight = containerHeight;
+      cropAreaLeft = 0;
+      cropAreaTop = 0;
+    }
+    
+    // Calculate the visible area based on the crop area (circle or rectangle)
+    const visibleSourceX = Math.max(0, (-position.x + cropAreaLeft) * pixelRatioX);
+    const visibleSourceY = Math.max(0, (-position.y + cropAreaTop) * pixelRatioY);
+    const visibleSourceWidth = Math.min(imageSize.width - visibleSourceX, cropAreaWidth * pixelRatioX);
+    const visibleSourceHeight = Math.min(imageSize.height - visibleSourceY, cropAreaHeight * pixelRatioY);
 
     // Save context state
     ctx.save();
