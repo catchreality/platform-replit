@@ -123,34 +123,25 @@ export default function ImageCropper({
     const displayedWidth = imageSize.width * scale * scaleX;
     const displayedHeight = imageSize.height * scale * scaleY;
     
-    // Calculate how much of the original image each displayed pixel represents
-    const pixelRatioX = imageSize.width / displayedWidth;
-    const pixelRatioY = imageSize.height / displayedHeight;
+    // For circular crops (avatars), use the 400px circle dimensions
+    let cropSize = aspectRatio === 1 ? 400 : Math.min(containerWidth, containerHeight);
     
-    // For circular crops (avatars), calculate based on the 400px circle in the center
-    let cropAreaWidth, cropAreaHeight, cropAreaLeft, cropAreaTop;
+    // Calculate where the crop area is within the container
+    const cropLeft = (containerWidth - cropSize) / 2;
+    const cropTop = (containerHeight - cropSize) / 2;
     
-    if (aspectRatio === 1) {
-      // Circle dimensions
-      const circleSize = 400;
-      cropAreaWidth = circleSize;
-      cropAreaHeight = circleSize;
-      // Center the crop area
-      cropAreaLeft = (containerWidth - circleSize) / 2;
-      cropAreaTop = (containerHeight - circleSize) / 2;
-    } else {
-      // Use full container for rectangular crops
-      cropAreaWidth = containerWidth;
-      cropAreaHeight = containerHeight;
-      cropAreaLeft = 0;
-      cropAreaTop = 0;
-    }
+    // The image element's top-left corner is at position.x, position.y in the container
+    // We need to find which part of the SOURCE image is visible within the crop area
     
-    // Calculate the visible area based on the crop area (circle or rectangle)
-    const visibleSourceX = Math.max(0, (-position.x + cropAreaLeft) * pixelRatioX);
-    const visibleSourceY = Math.max(0, (-position.y + cropAreaTop) * pixelRatioY);
-    const visibleSourceWidth = Math.min(imageSize.width - visibleSourceX, cropAreaWidth * pixelRatioX);
-    const visibleSourceHeight = Math.min(imageSize.height - visibleSourceY, cropAreaHeight * pixelRatioY);
+    // Offset from the image's displayed position to the crop area
+    const offsetX = cropLeft - position.x;  // pixels into the displayed image
+    const offsetY = cropTop - position.y;
+    
+    // Convert displayed image coordinates to source image coordinates
+    const sourceX = (offsetX / displayedWidth) * imageSize.width;
+    const sourceY = (offsetY / displayedHeight) * imageSize.height;
+    const sourceWidth = (cropSize / displayedWidth) * imageSize.width;
+    const sourceHeight = (cropSize / displayedHeight) * imageSize.height;
 
     // Save context state
     ctx.save();
@@ -162,13 +153,13 @@ export default function ImageCropper({
       ctx.translate(-outputWidth / 2, -outputHeight / 2);
     }
 
-    // Draw the exact visible portion to fill the output canvas
+    // Draw the cropped portion to fill the output canvas
     ctx.drawImage(
       imageRef.current,
-      visibleSourceX,
-      visibleSourceY,
-      visibleSourceWidth,
-      visibleSourceHeight,
+      sourceX,
+      sourceY,
+      sourceWidth,
+      sourceHeight,
       0,
       0,
       outputWidth,
