@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -30,6 +30,24 @@ export default function CreateProfileDialog({ open, onOpenChange, onProfileCreat
     websiteUrl: '',
     location: ''
   });
+
+  // Load user metadata to pre-fill handle and displayName
+  useEffect(() => {
+    const loadUserMetadata = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.user_metadata) {
+        setFormData(prev => ({
+          ...prev,
+          handle: user.user_metadata.handle || '',
+          displayName: user.user_metadata.full_name || ''
+        }));
+      }
+    };
+    
+    if (open) {
+      loadUserMetadata();
+    }
+  }, [open]);
 
   const handleAvatarUpload = async (file: File) => {
     if (!file) return;
