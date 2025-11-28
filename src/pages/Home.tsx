@@ -455,9 +455,7 @@ export default function Home() {
             {/* Trending Section */}
             <Card className="glass-card glow-hover">
               
-              <CardContent>
-                
-              </CardContent>
+              
             </Card>
 
             {/* Feed Posts */}
