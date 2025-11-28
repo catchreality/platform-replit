@@ -114,16 +114,10 @@ export default function ImageCropper({
     canvas.width = outputWidth;
     canvas.height = outputHeight;
 
-    // Save context state
-    ctx.save();
-    
-    // Move to center of canvas for rotation
-    ctx.translate(outputWidth / 2, outputHeight / 2);
-    ctx.rotate((rotation * Math.PI) / 180);
-    ctx.translate(-outputWidth / 2, -outputHeight / 2);
-
-    // Calculate the source rectangle from the positioned/scaled image
+    // Get container dimensions
     const containerRect = container.getBoundingClientRect();
+    const containerWidth = containerRect.width;
+    const containerHeight = containerRect.height;
     
     // Get the displayed size of the image element
     const displayedWidth = imageSize.width * scale * scaleX;
@@ -133,19 +127,29 @@ export default function ImageCropper({
     const pixelRatioX = imageSize.width / displayedWidth;
     const pixelRatioY = imageSize.height / displayedHeight;
     
-    // Calculate the source rectangle in the original image coordinates
-    const sourceX = Math.max(0, -position.x * pixelRatioX);
-    const sourceY = Math.max(0, -position.y * pixelRatioY);
-    const sourceWidth = Math.min(imageSize.width - sourceX, containerRect.width * pixelRatioX);
-    const sourceHeight = Math.min(imageSize.height - sourceY, containerRect.height * pixelRatioY);
+    // Calculate the visible area in the container (what user sees)
+    const visibleSourceX = Math.max(0, -position.x * pixelRatioX);
+    const visibleSourceY = Math.max(0, -position.y * pixelRatioY);
+    const visibleSourceWidth = Math.min(imageSize.width - visibleSourceX, containerWidth * pixelRatioX);
+    const visibleSourceHeight = Math.min(imageSize.height - visibleSourceY, containerHeight * pixelRatioY);
 
-    // Draw the cropped portion
+    // Save context state
+    ctx.save();
+    
+    // Apply rotation if any
+    if (rotation !== 0) {
+      ctx.translate(outputWidth / 2, outputHeight / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-outputWidth / 2, -outputHeight / 2);
+    }
+
+    // Draw the exact visible portion to fill the output canvas
     ctx.drawImage(
       imageRef.current,
-      sourceX,
-      sourceY,
-      sourceWidth,
-      sourceHeight,
+      visibleSourceX,
+      visibleSourceY,
+      visibleSourceWidth,
+      visibleSourceHeight,
       0,
       0,
       outputWidth,
