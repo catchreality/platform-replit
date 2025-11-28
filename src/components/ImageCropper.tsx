@@ -51,12 +51,17 @@ export default function ImageCropper({
         if (containerRef.current) {
           const containerWidth = containerRef.current.clientWidth;
           const containerHeight = containerRef.current.clientHeight;
-          const scaledWidth = img.width;
-          const scaledHeight = img.height;
           
+          // For circular crops, we want to center the image in the 400px circle
+          // The circle is centered in the container
+          const cropSize = aspectRatio === 1 ? 400 : Math.min(containerWidth, containerHeight);
+          const cropCenterX = containerWidth / 2;
+          const cropCenterY = containerHeight / 2;
+          
+          // Position the image so its center aligns with the crop circle center
           setPosition({
-            x: (containerWidth - scaledWidth) / 2,
-            y: (containerHeight - scaledHeight) / 2
+            x: cropCenterX - img.width / 2,
+            y: cropCenterY - img.height / 2
           });
         }
       };
