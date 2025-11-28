@@ -130,6 +130,13 @@ export default function ImageCropper({
     const cropLeft = (containerWidth - cropSize) / 2;
     const cropTop = (containerHeight - cropSize) / 2;
     
+    console.log('Container dimensions:', containerWidth, containerHeight);
+    console.log('Crop area:', { cropSize, cropLeft, cropTop });
+    console.log('Image position:', position);
+    console.log('Image size (original):', imageSize);
+    console.log('Image size (displayed):', { displayedWidth, displayedHeight });
+    console.log('Scale factors:', { scale, scaleX, scaleY });
+    
     // The image element's top-left corner is at position.x, position.y in the container
     // We need to find which part of the SOURCE image is visible within the crop area
     
@@ -137,11 +144,16 @@ export default function ImageCropper({
     const offsetX = cropLeft - position.x;  // pixels into the displayed image
     const offsetY = cropTop - position.y;
     
+    console.log('Offset into displayed image:', { offsetX, offsetY });
+    
     // Convert displayed image coordinates to source image coordinates
     const sourceX = (offsetX / displayedWidth) * imageSize.width;
     const sourceY = (offsetY / displayedHeight) * imageSize.height;
     const sourceWidth = (cropSize / displayedWidth) * imageSize.width;
     const sourceHeight = (cropSize / displayedHeight) * imageSize.height;
+    
+    console.log('Source crop coordinates:', { sourceX, sourceY, sourceWidth, sourceHeight });
+    console.log('Output dimensions:', { outputWidth, outputHeight });
 
     // Save context state
     ctx.save();
