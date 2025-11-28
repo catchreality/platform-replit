@@ -206,10 +206,27 @@ export default function ImageCropper({
             />
             
             {/* Guide overlay */}
-            <div className="absolute inset-0 pointer-events-none border-2 border-primary/50">
-              <div className="absolute top-1/2 left-0 right-0 h-px bg-primary/30" />
-              <div className="absolute left-1/2 top-0 bottom-0 w-px bg-primary/30" />
-            </div>
+            {aspectRatio === 1 ? (
+              // Circular overlay for avatar cropping
+              <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div 
+                    className="rounded-full border-2 border-primary"
+                    style={{
+                      width: '400px',
+                      height: '400px',
+                      boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.5)'
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              // Rectangular guide for banner cropping
+              <div className="absolute inset-0 pointer-events-none border-2 border-primary/50">
+                <div className="absolute top-1/2 left-0 right-0 h-px bg-primary/30" />
+                <div className="absolute left-1/2 top-0 bottom-0 w-px bg-primary/30" />
+              </div>
+            )}
           </div>
 
           <div className="space-y-4">
