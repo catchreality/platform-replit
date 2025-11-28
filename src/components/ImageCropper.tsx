@@ -52,21 +52,29 @@ export default function ImageCropper({
           const containerWidth = containerRef.current.clientWidth;
           const containerHeight = containerRef.current.clientHeight;
           
-          // For circular crops, we want to center the image in the 400px circle
-          // The circle is centered in the container
+          // For circular crops, calculate to fit the image nicely in the crop area
           const cropSize = aspectRatio === 1 ? 400 : Math.min(containerWidth, containerHeight);
+          
+          // Calculate initial scale to fit image in crop area (with some margin)
+          const scaleToFit = Math.min(cropSize / img.width, cropSize / img.height) * 0.9;
+          const initialScale = Math.max(0.5, Math.min(1, scaleToFit));
+          
+          setScale(initialScale);
+          
+          // Center the scaled image in the crop circle
+          const scaledWidth = img.width * initialScale;
+          const scaledHeight = img.height * initialScale;
           const cropCenterX = containerWidth / 2;
           const cropCenterY = containerHeight / 2;
           
-          // Position the image so its center aligns with the crop circle center
           setPosition({
-            x: cropCenterX - img.width / 2,
-            y: cropCenterY - img.height / 2
+            x: cropCenterX - scaledWidth / 2,
+            y: cropCenterY - scaledHeight / 2
           });
         }
       };
     }
-  }, [open, imageUrl]);
+  }, [open, imageUrl, aspectRatio]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -224,8 +232,8 @@ export default function ImageCropper({
             ref={containerRef}
             className="relative bg-muted rounded-lg overflow-hidden cursor-move mx-auto"
             style={{ 
-              width: aspectRatio === 1 ? '400px' : '100%',
-              height: '400px',
+              width: aspectRatio === 1 ? '600px' : '100%',
+              height: '600px',
               maxWidth: '100%'
             }}
             onMouseDown={handleMouseDown}
@@ -248,7 +256,7 @@ export default function ImageCropper({
             
             {/* Guide overlay */}
             {aspectRatio === 1 ? (
-              // Circular overlay for avatar cropping
+              // Circular overlay for avatar cropping - 400px circle in 600px container
               <div className="absolute inset-0 pointer-events-none">
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div 
