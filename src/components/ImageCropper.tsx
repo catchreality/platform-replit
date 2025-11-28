@@ -170,12 +170,12 @@ export default function ImageCropper({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Crop {aspectRatio === 1 ? 'Avatar' : 'Banner'} Image</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto flex-1 px-1">
           <div
             ref={containerRef}
             className="relative w-full bg-muted rounded-lg overflow-hidden cursor-move"
