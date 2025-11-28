@@ -114,46 +114,43 @@ export default function ImageCropper({
     canvas.width = outputWidth;
     canvas.height = outputHeight;
 
-    // Get container dimensions
+    // Get the actual rendered dimensions and positions
     const containerRect = container.getBoundingClientRect();
-    const containerWidth = containerRect.width;
-    const containerHeight = containerRect.height;
+    const imageElement = imageRef.current;
     
-    // Get the displayed size of the image element
-    const displayedWidth = imageSize.width * scale * scaleX;
-    const displayedHeight = imageSize.height * scale * scaleY;
+    // The image is positioned and scaled using CSS transforms
+    // We need to determine what part of the SOURCE image is visible in the crop circle
     
-    // For circular crops (avatars), use the 400px circle dimensions
-    let cropSize = aspectRatio === 1 ? 400 : Math.min(containerWidth, containerHeight);
+    // For circular crops (avatars), the crop circle is 400x400 centered in the container
+    const cropSize = aspectRatio === 1 ? 400 : Math.min(containerRect.width, containerRect.height);
+    const cropLeft = (containerRect.width - cropSize) / 2;
+    const cropTop = (containerRect.height - cropSize) / 2;
     
-    // Calculate where the crop area is within the container
-    const cropLeft = (containerWidth - cropSize) / 2;
-    const cropTop = (containerHeight - cropSize) / 2;
+    // Calculate the transform that's applied to the image
+    // transform: translate(x, y) scale(sx, sy) with transform-origin: 0 0
+    const totalScale = scale * scaleX;
+    const totalScaleY = scale * scaleY;
     
-    console.log('Container dimensions:', containerWidth, containerHeight);
-    console.log('Crop area:', { cropSize, cropLeft, cropTop });
-    console.log('Image position:', position);
-    console.log('Image size (original):', imageSize);
-    console.log('Image size (displayed):', { displayedWidth, displayedHeight });
-    console.log('Scale factors:', { scale, scaleX, scaleY });
+    console.log('Transform applied:', { position, scale, scaleX, scaleY, rotation });
+    console.log('Crop circle:', { cropSize, cropLeft, cropTop });
+    console.log('Container rect:', containerRect);
+    console.log('Original image size:', imageSize);
     
-    // The image element's top-left corner is at position.x, position.y in the container
-    // We need to find which part of the SOURCE image is visible within the crop area
+    // A point at source coordinates (sx, sy) appears at display position:
+    // displayX = position.x + sx * totalScale
+    // displayY = position.y + sy * totalScaleY
     
-    // Offset from the image's displayed position to the crop area
-    const offsetX = cropLeft - position.x;  // pixels into the displayed image
-    const offsetY = cropTop - position.y;
+    // Reverse: to find source coordinates for display position (dx, dy):
+    // sx = (dx - position.x) / totalScale
+    // sy = (dy - position.y) / totalScaleY
     
-    console.log('Offset into displayed image:', { offsetX, offsetY });
+    // Find source coordinates for the crop area
+    const sourceX = (cropLeft - position.x) / totalScale;
+    const sourceY = (cropTop - position.y) / totalScaleY;
+    const sourceWidth = cropSize / totalScale;
+    const sourceHeight = cropSize / totalScaleY;
     
-    // Convert displayed image coordinates to source image coordinates
-    const sourceX = (offsetX / displayedWidth) * imageSize.width;
-    const sourceY = (offsetY / displayedHeight) * imageSize.height;
-    const sourceWidth = (cropSize / displayedWidth) * imageSize.width;
-    const sourceHeight = (cropSize / displayedHeight) * imageSize.height;
-    
-    console.log('Source crop coordinates:', { sourceX, sourceY, sourceWidth, sourceHeight });
-    console.log('Output dimensions:', { outputWidth, outputHeight });
+    console.log('Calculated source region:', { sourceX, sourceY, sourceWidth, sourceHeight });
 
     // Save context state
     ctx.save();
@@ -167,7 +164,7 @@ export default function ImageCropper({
 
     // Draw the cropped portion to fill the output canvas
     ctx.drawImage(
-      imageRef.current,
+      imageElement,
       sourceX,
       sourceY,
       sourceWidth,
