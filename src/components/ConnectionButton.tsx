@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { UserPlus, UserCheck, Clock } from 'lucide-react';
+import { UserPlus, UserCheck, Clock, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import { useNavigate } from 'react-router-dom';
 
 interface ConnectionButtonProps {
   targetUserId: string;
@@ -28,6 +29,7 @@ export default function ConnectionButton({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [message, setMessage] = useState('');
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (currentUser && targetUserId && currentUser.id !== targetUserId) {
@@ -138,15 +140,26 @@ export default function ConnectionButton({
 
   if (connectionStatus === 'accepted') {
     return (
-      <Button
-        variant={variant}
-        size={size}
-        disabled
-        className={className}
-      >
-        <UserCheck className="h-4 w-4 mr-2" />
-        Connected
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          variant={variant}
+          size={size}
+          disabled
+          className={className}
+        >
+          <UserCheck className="h-4 w-4 mr-2" />
+          Connected
+        </Button>
+        <Button
+          variant="default"
+          size={size}
+          onClick={() => navigate('/messages', { state: { selectedUserId: targetUserId } })}
+          className={className}
+        >
+          <MessageCircle className="h-4 w-4 mr-2" />
+          Message
+        </Button>
+      </div>
     );
   }
 

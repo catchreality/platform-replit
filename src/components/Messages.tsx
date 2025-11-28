@@ -11,6 +11,7 @@ import { Send, ArrowLeft, MessageCircle, Plus, Video } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import NewMessageDialog from './NewMessageDialog';
 import DraggableVideoChat from './DraggableVideoChat';
+import { useLocation } from 'react-router-dom';
 
 interface Message {
   id: string;
@@ -50,6 +51,7 @@ interface MessagesProps {
 
 const Messages: React.FC<MessagesProps> = ({ user }) => {
   const { toast } = useToast();
+  const location = useLocation();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -198,6 +200,23 @@ const Messages: React.FC<MessagesProps> = ({ user }) => {
       }) || [];
 
       setConversations(conversationsWithOtherParticipant);
+      
+      // Check if we should open a conversation with a specific user from navigation
+      const locationState = location.state as { selectedUserId?: string } | null;
+      if (locationState?.selectedUserId) {
+        const conversationWithUser = conversationsWithOtherParticipant.find(conv => 
+          conv.participant_1 === locationState.selectedUserId || 
+          conv.participant_2 === locationState.selectedUserId
+        );
+        
+        if (conversationWithUser) {
+          setSelectedConversation(conversationWithUser);
+          loadMessages(conversationWithUser.id);
+        }
+        
+        // Clear the location state
+        window.history.replaceState({}, document.title);
+      }
     } catch (error) {
       console.error('Error loading conversations:', error);
       toast({
