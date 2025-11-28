@@ -121,7 +121,6 @@ interface Profile {
   handle: string;
   display_name: string | null;
   avatar_url: string | null;
-  email: string | null;
 }
 
 interface Collaborator {
@@ -300,7 +299,7 @@ const Channel = () => {
   const loadAllProfiles = async () => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("user_id, handle, display_name, avatar_url, email")
+      .select("user_id, handle, display_name, avatar_url")
       .order("display_name");
 
     if (!error && data) {
@@ -312,8 +311,7 @@ const Channel = () => {
     const searchLower = adminSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
-      (profile.display_name || "").toLowerCase().includes(searchLower) ||
-      (profile.email || "").toLowerCase().includes(searchLower)
+      (profile.display_name || "").toLowerCase().includes(searchLower)
     );
   });
 
@@ -321,8 +319,7 @@ const Channel = () => {
     const searchLower = collaboratorSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
-      (profile.display_name || "").toLowerCase().includes(searchLower) ||
-      (profile.email || "").toLowerCase().includes(searchLower)
+      (profile.display_name || "").toLowerCase().includes(searchLower)
     );
   });
 
@@ -418,7 +415,7 @@ const Channel = () => {
       if (userIds.length > 0) {
         const { data: profilesData } = await supabase
           .from("profiles")
-          .select("user_id, handle, display_name, avatar_url, email")
+          .select("user_id, handle, display_name, avatar_url")
           .in("user_id", userIds);
         
         if (profilesData) {

@@ -21,7 +21,6 @@ interface Profile {
   handle: string;
   display_name: string | null;
   avatar_url: string | null;
-  email: string | null;
 }
 
 interface Collaborator {
@@ -286,8 +285,7 @@ export default function EditChannelDialog({
     const searchLower = adminSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
-      (profile.display_name || "").toLowerCase().includes(searchLower) ||
-      (profile.email || "").toLowerCase().includes(searchLower)
+      (profile.display_name || "").toLowerCase().includes(searchLower)
     );
   });
 
@@ -295,8 +293,7 @@ export default function EditChannelDialog({
     const searchLower = collaboratorSearchQuery.toLowerCase();
     return (
       profile.handle.toLowerCase().includes(searchLower) ||
-      (profile.display_name || "").toLowerCase().includes(searchLower) ||
-      (profile.email || "").toLowerCase().includes(searchLower)
+      (profile.display_name || "").toLowerCase().includes(searchLower)
     );
   });
 
