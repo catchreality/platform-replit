@@ -29,7 +29,7 @@ export default function ImageCropper({
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-  const [keepAspectRatio, setKeepAspectRatio] = useState(true);
+  const [keepAspectRatio, setKeepAspectRatio] = useState(false);
   
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -41,7 +41,7 @@ export default function ImageCropper({
       setScaleX(1);
       setScaleY(1);
       setRotation(0);
-      setKeepAspectRatio(true);
+      setKeepAspectRatio(false);
       
       const img = new Image();
       img.src = imageUrl;
@@ -170,7 +170,7 @@ export default function ImageCropper({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-4xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Crop {aspectRatio === 1 ? 'Avatar' : 'Banner'} Image</DialogTitle>
         </DialogHeader>
