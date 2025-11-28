@@ -222,10 +222,11 @@ export default function ImageCropper({
         <div className="space-y-4 overflow-y-auto flex-1 px-1">
           <div
             ref={containerRef}
-            className="relative w-full bg-muted rounded-lg overflow-hidden cursor-move"
+            className="relative bg-muted rounded-lg overflow-hidden cursor-move mx-auto"
             style={{ 
+              width: aspectRatio === 1 ? '400px' : '100%',
               height: '400px',
-              aspectRatio: aspectRatio.toString()
+              maxWidth: '100%'
             }}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
