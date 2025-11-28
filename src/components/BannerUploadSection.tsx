@@ -161,7 +161,7 @@ export default function BannerUploadSection({
 
       {/* AI Generation Dialog */}
       <Dialog open={isAiDialogOpen} onOpenChange={setIsAiDialogOpen}>
-        <DialogContent className="glass-card">
+        <DialogContent className="glass-card" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
