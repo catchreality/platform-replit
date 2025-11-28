@@ -170,6 +170,17 @@ const UsersTab: React.FC<UsersTabProps> = ({ currentUser }) => {
                       <Button 
                         variant="outline" 
                         size="sm"
+                        onClick={() => {
+                          if (!currentUser) {
+                            toast({
+                              title: "Sign in required",
+                              description: "Please sign in to send messages.",
+                              variant: "destructive"
+                            });
+                            return;
+                          }
+                          navigate('/messages', { state: { selectedUserId: user.user_id } });
+                        }}
                         className="glass-card border-border/50"
                       >
                         <MessageCircle className="h-4 w-4" />

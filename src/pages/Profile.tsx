@@ -1228,9 +1228,7 @@ export default function Profile() {
                       </div>
                       <div className="flex items-center space-x-2">
                         <FollowButton targetUserId={connection.user_id} currentUser={user} variant="outline" size="sm" />
-                        <Badge variant="secondary" className="text-xs">
-                          Connected
-                        </Badge>
+                        <ConnectionButton targetUserId={connection.user_id} currentUser={user} variant="outline" size="sm" />
                       </div>
                     </div>
                   </CardContent>
