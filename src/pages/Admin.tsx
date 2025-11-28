@@ -16,7 +16,7 @@ interface Profile {
   user_id: string;
   handle: string;
   display_name: string | null;
-  email: string | null;
+  email: string | null; // Fetched from user_emails table
 }
 
 export default function Admin() {
@@ -50,13 +50,29 @@ export default function Admin() {
 
   const loadProfiles = async () => {
     try {
-      const { data, error } = await supabase
+      // Get profiles
+      const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
-        .select('user_id, handle, display_name, email')
+        .select('user_id, handle, display_name')
         .order('handle');
 
-      if (error) throw error;
-      setProfiles(data || []);
+      if (profilesError) throw profilesError;
+
+      // Get emails from user_emails table
+      const { data: emailsData, error: emailsError } = await supabase
+        .from('user_emails')
+        .select('user_id, email');
+
+      if (emailsError) throw emailsError;
+
+      // Merge profiles with emails
+      const emailMap = new Map(emailsData?.map(e => [e.user_id, e.email]) || []);
+      const mergedData = profilesData?.map(p => ({
+        ...p,
+        email: emailMap.get(p.user_id) || null
+      })) || [];
+
+      setProfiles(mergedData);
     } catch (error: any) {
       toast({
         title: "Error loading profiles",
@@ -71,15 +87,15 @@ export default function Admin() {
   const findDuplicateEmails = async () => {
     try {
       const { data, error } = await supabase
-        .from('profiles')
+        .from('user_emails')
         .select('email');
 
       if (error) throw error;
 
       const emailCounts: { [key: string]: number } = {};
-      data?.forEach((profile) => {
-        if (profile.email) {
-          emailCounts[profile.email] = (emailCounts[profile.email] || 0) + 1;
+      data?.forEach((item) => {
+        if (item.email) {
+          emailCounts[item.email] = (emailCounts[item.email] || 0) + 1;
         }
       });
 

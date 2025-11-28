@@ -116,21 +116,7 @@ export default function Auth() {
           duration: 6000
         });
       } else if (data.session) {
-        // Create profile entry (trigger should handle this, but we ensure it's there)
-        const { error: profileInsertError } = await supabase
-          .from('profiles')
-          .upsert({
-            user_id: data.user!.id,
-            handle: handle,
-            display_name: displayName || handle,
-            email: email
-          }, {
-            onConflict: 'user_id'
-          });
-
-        if (profileInsertError) {
-          console.error('Profile creation error:', profileInsertError);
-        }
+        // Profile entry is created by the handle_new_user trigger
 
         toast({
           title: "Welcome!",
@@ -167,14 +153,14 @@ export default function Auth() {
       // Check if input is email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(emailOrUsername)) {
-        // Input is username/handle, look up email from profiles
+        // Input is username/handle, look up user_id from profiles, then email from user_emails
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
-          .select('email')
+          .select('user_id')
           .eq('handle', emailOrUsername.toLowerCase())
           .maybeSingle();
 
-        if (profileError || !profile || !profile.email) {
+        if (profileError || !profile) {
           toast({
             title: "Sign in failed",
             description: "Username not found. Please check your username or use your email.",
@@ -183,8 +169,25 @@ export default function Auth() {
           setLoading(false);
           return;
         }
+
+        // Get email from user_emails table
+        const { data: emailData, error: emailError } = await supabase
+          .from('user_emails')
+          .select('email')
+          .eq('user_id', profile.user_id)
+          .maybeSingle();
+
+        if (emailError || !emailData || !emailData.email) {
+          toast({
+            title: "Sign in failed",
+            description: "Email not found for this username.",
+            variant: "destructive"
+          });
+          setLoading(false);
+          return;
+        }
         
-        loginEmail = profile.email;
+        loginEmail = emailData.email;
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
