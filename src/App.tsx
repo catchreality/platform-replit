@@ -11,6 +11,7 @@ import PasswordProtection from "@/components/PasswordProtection";
 import Layout from "./components/Layout";
 import DraggableVideoChat from "./components/DraggableVideoChat";
 import MiniMusicPlayer from "./components/MiniMusicPlayer";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { useWatchParty } from "@/contexts/WatchPartyContext";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
@@ -34,6 +35,7 @@ const AppContent = () => {
   return (
     <>
       <BrowserRouter>
+        <ScrollToTop />
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
