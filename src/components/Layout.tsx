@@ -214,7 +214,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background overflow-x-hidden w-full">
       {/* Header */}
-      <header className="glass-card sticky top-0 z-50 rounded-none border-b border-border/50">
+      <header className="glass-card fixed top-0 left-0 right-0 z-50 rounded-none border-b border-border/50">
         <div className="container mx-auto px-4">
           <div className="flex h-16 items-center justify-between">
             {/* Logo */}
@@ -446,7 +446,7 @@ export default function Layout({ children }: LayoutProps) {
       )}
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6 w-full">
+      <main className="container mx-auto px-4 py-6 w-full pt-16">
         <div className="overflow-x-hidden w-full max-w-full">
           {children}
         </div>
