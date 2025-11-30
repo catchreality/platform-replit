@@ -393,6 +393,17 @@ export default function Watch() {
       );
     }
 
+    // Filter by duration (convert minutes to seconds)
+    const minDurationSeconds = durationRange[0] * 60;
+    const maxDurationSeconds = durationRange[1] * 60;
+    filtered = filtered.filter(post => {
+      // Skip filtering for posts without duration (like live streams)
+      if (post.duration_seconds === null || post.duration_seconds === undefined) {
+        return true;
+      }
+      return post.duration_seconds >= minDurationSeconds && post.duration_seconds <= maxDurationSeconds;
+    });
+
     // Filter by price
     if (showFreeOnly) {
       filtered = filtered.filter(post => post.price_cents === 0 && !post.subscription_required);
@@ -410,7 +421,7 @@ export default function Watch() {
     }
 
     setFilteredPosts(filtered);
-  }, [posts, selectedContentType, selectedCategories, showFreeOnly, includeSubscriptionContent, sortBy]);
+  }, [posts, selectedContentType, selectedCategories, showFreeOnly, includeSubscriptionContent, sortBy, durationRange]);
 
   const formatViews = (views: number) => {
     if (views >= 1000000) {
