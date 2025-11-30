@@ -200,12 +200,22 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
   };
 
   const handleShare = async () => {
+    // Generate a shareable URL based on the post author
+    const baseUrl = window.location.origin;
+    const authorHandle = post.profiles?.handle;
+    const shareUrl = authorHandle 
+      ? `${baseUrl}/profile/${authorHandle}?postId=${post.id}`
+      : `${window.location.href}#post-${post.id}`;
+    
+    const shareTitle = post.title || `Post by ${post.profiles?.display_name || post.profiles?.handle}`;
+    const shareText = post.body ? `${post.body.slice(0, 100)}${post.body.length > 100 ? '...' : ''}` : shareTitle;
+    
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Post by ${post.profiles?.display_name || post.profiles?.handle}`,
-          text: post.body,
-          url: window.location.href
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl
         });
       } catch (error) {
         console.error('Error sharing:', error);
@@ -213,13 +223,18 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
     } else {
       // Fallback to clipboard
       try {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(shareUrl);
         toast({
           title: "Link copied",
           description: "Post link copied to clipboard.",
         });
       } catch (error) {
         console.error('Error copying to clipboard:', error);
+        toast({
+          title: "Error",
+          description: "Failed to copy link to clipboard.",
+          variant: "destructive"
+        });
       }
     }
   };
