@@ -40,6 +40,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [mediaDuration, setMediaDuration] = useState<number | null>(null);
   const [isAIInfoOpen, setIsAIInfoOpen] = useState(false);
   const [channels, setChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [albums, setAlbums] = useState<Array<{ id: string; title: string }>>([]);
@@ -166,10 +167,44 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     }
   }, [channelId]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const extractMediaDuration = (file: File): Promise<number> => {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const mediaElement = file.type.startsWith('video/') 
+        ? document.createElement('video')
+        : document.createElement('audio');
+      
+      mediaElement.preload = 'metadata';
+      mediaElement.onloadedmetadata = () => {
+        URL.revokeObjectURL(url);
+        const duration = Math.floor(mediaElement.duration);
+        resolve(duration);
+      };
+      mediaElement.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Failed to load media'));
+      };
+      mediaElement.src = url;
+    });
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setMediaFile(file);
+      
+      // Extract duration for video and audio files
+      if (file.type.startsWith('video/') || file.type.startsWith('audio/')) {
+        try {
+          const duration = await extractMediaDuration(file);
+          setMediaDuration(duration);
+        } catch (error) {
+          console.error('Failed to extract duration:', error);
+          setMediaDuration(null);
+        }
+      } else {
+        setMediaDuration(null);
+      }
       
       if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
         const reader = new FileReader();
@@ -185,6 +220,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
     setMediaFile(null);
     setMediaPreview(null);
     setThumbnailFile(null);
+    setMediaDuration(null);
   };
 
   const handleThumbnailSelect = (file: File) => {
@@ -353,7 +389,8 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
           display_order: displayOrder,
           soundtrack_url: activeTab === 'video' ? musicUrl : null,
           mute_original_audio: activeTab === 'video' ? muteOriginalAudio : false,
-          album_id: activeTab === 'music' ? selectedAlbumId : null
+          album_id: activeTab === 'music' ? selectedAlbumId : null,
+          duration_seconds: mediaDuration
         });
 
       if (error) throw error;
@@ -383,6 +420,7 @@ export default function CreatePostDialog({ open, onOpenChange, onPostCreated, up
       setMediaFile(null);
       setMediaPreview(null);
       setThumbnailFile(null);
+      setMediaDuration(null);
       setMusicUrl(null);
       setMusicPrompt('');
       setMuteOriginalAudio(false);
