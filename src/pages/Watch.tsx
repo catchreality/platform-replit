@@ -397,9 +397,13 @@ export default function Watch() {
     const minDurationSeconds = durationRange[0] * 60;
     const maxDurationSeconds = durationRange[1] * 60;
     filtered = filtered.filter(post => {
-      // Skip filtering for posts without duration (like live streams)
-      if (post.duration_seconds === null || post.duration_seconds === undefined) {
+      // Only skip duration filtering for live streams or if duration filter is at maximum
+      if (post.type === 'live_stream') {
         return true;
+      }
+      // If post doesn't have duration info, only show it when filter is at maximum
+      if (post.duration_seconds === null || post.duration_seconds === undefined) {
+        return durationRange[1] === 180;
       }
       return post.duration_seconds >= minDurationSeconds && post.duration_seconds <= maxDurationSeconds;
     });
