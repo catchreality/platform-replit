@@ -210,6 +210,7 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
     const shareTitle = post.title || `Post by ${post.profiles?.display_name || post.profiles?.handle}`;
     const shareText = post.body ? `${post.body.slice(0, 100)}${post.body.length > 100 ? '...' : ''}` : shareTitle;
     
+    // Try Web Share API first (if available and allowed)
     if (navigator.share) {
       try {
         await navigator.share({
@@ -217,25 +218,29 @@ export default function PostActions({ post, user, className = '', onStartWatchPa
           text: shareText,
           url: shareUrl
         });
-      } catch (error) {
-        console.error('Error sharing:', error);
+        return; // Success, exit early
+      } catch (error: any) {
+        // If user cancelled or permission denied, fall through to clipboard
+        if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+          console.error('Error sharing:', error);
+        }
       }
-    } else {
-      // Fallback to clipboard
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        toast({
-          title: "Link copied",
-          description: "Post link copied to clipboard.",
-        });
-      } catch (error) {
-        console.error('Error copying to clipboard:', error);
-        toast({
-          title: "Error",
-          description: "Failed to copy link to clipboard.",
-          variant: "destructive"
-        });
-      }
+    }
+    
+    // Fallback to clipboard (or if Web Share API failed)
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({
+        title: "Link copied",
+        description: "Post link copied to clipboard.",
+      });
+    } catch (error) {
+      console.error('Error copying to clipboard:', error);
+      toast({
+        title: "Error",
+        description: "Failed to copy link to clipboard.",
+        variant: "destructive"
+      });
     }
   };
 
