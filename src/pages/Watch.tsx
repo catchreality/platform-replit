@@ -393,19 +393,19 @@ export default function Watch() {
       );
     }
 
-    // Filter by duration (convert minutes to seconds)
-    const minDurationSeconds = durationRange[0] * 60;
+    // Filter by duration - exclude content longer than the max threshold
     const maxDurationSeconds = durationRange[1] * 60;
     filtered = filtered.filter(post => {
-      // Only skip duration filtering for live streams or if duration filter is at maximum
+      // Always include live streams
       if (post.type === 'live_stream') {
         return true;
       }
-      // If post doesn't have duration info, only show it when filter is at maximum
+      // Include posts without duration info
       if (post.duration_seconds === null || post.duration_seconds === undefined) {
-        return durationRange[1] === 180;
+        return true;
       }
-      return post.duration_seconds >= minDurationSeconds && post.duration_seconds <= maxDurationSeconds;
+      // Exclude only if duration exceeds the maximum
+      return post.duration_seconds <= maxDurationSeconds;
     });
 
     // Filter by price
